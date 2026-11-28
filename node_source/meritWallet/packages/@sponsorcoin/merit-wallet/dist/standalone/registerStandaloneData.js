@@ -4,7 +4,7 @@
 // This is the extension's src/bundledFeeds.ts as a function of the snapshot, so the wallet never asks a hosted app for anything: the feeds answer from the snapshot first (bundledFirst, hostedAllowed false) and the engine's network helpers read the same data.
 // The snapshot is a parameter, not an import, so this package stays small and a host can supply a newer one. Call it once before the wallet mounts (registering twice is harmless).
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
-import { createBundledTokensStore, createTokensApi } from '@sponsorcoin/spcoin-feeds/api';
+import { createAccountsApi, createBundledAccountsStore, createBundledTokensStore, createTokensApi } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import { loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerNetworkData, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
 /** The chains the bundled token lists cover (the snapshot's own set). */
@@ -44,6 +44,9 @@ export function registerStandaloneData(snapshot) {
     const store = createBundledTokensStore(data, { supportedChainIds: () => configured.map((n) => n.chainId), diskChainId: (chainId) => resolveSpCoinDiskChainId(chainId) });
     const tokensApi = createTokensApi(store);
     registerLocalApi('/api/spCoin/tokens', { get: tokensApi.list, post: tokensApi.batch });
+    // 2026-11-28 (owner: no accounts in Send): the account directory (the Send recipient list and the sponsors list read it) is answered in-process the same way, from the account profiles the snapshot carries
+    const accountsApi = createAccountsApi(createBundledAccountsStore(data));
+    registerLocalApi('/api/spCoin/accounts', { get: accountsApi.list, post: accountsApi.batch });
     // the active spCoin of each chain, answered in-process
     for (const { chainId } of configured) {
         const record = data[`/api/spCoin/lab/networks/${chainId}/activeSpCoin`];

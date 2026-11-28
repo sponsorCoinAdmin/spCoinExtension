@@ -59,6 +59,10 @@ function save(percent) {
 export function applyDisplayPercent(percent) {
     // 2026-11-26 (owner): times the browser-zoom compensation, so a window looks the same size as the extension whatever its browser zoom (see merit-wallet walletFrameScale.tsx)
     document.documentElement.style.zoom = String((percent / 100) * DISPLAY_BASE_FACTOR * browserZoomCompensation());
+    // 2026-11-28 (owner: on the iPhone the panels scaled but the text stayed the same size; the iPhone's own debug dump settled the cause): in iOS Safari a text-size-adjust of 100% or none makes the text IGNORE the CSS zoom while the boxes follow it, and auto lets the text follow. Tailwind's base styles set 100% on the page, so it is set back to auto here.
+    const rootStyle = document.documentElement.style;
+    rootStyle.webkitTextSizeAdjust = 'auto';
+    rootStyle.setProperty('text-size-adjust', 'auto');
 }
 /** The size this browser uses (its saved choice, else the default for this screen), applied to the page; `setPercent` is the person's choice, `reset` returns to the default. */
 export function useDisplayScale() {

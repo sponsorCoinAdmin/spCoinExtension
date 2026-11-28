@@ -7,7 +7,7 @@
 // (the feeds ask the network first; fresh data wins). Import this file once at startup, before any feed is read.
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
 import { registerBundledFeeds as registerEngineBundledFeeds, registerNetworkData, registerLocalApi, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
-import { createTokensApi, createBundledTokensStore } from '@sponsorcoin/spcoin-feeds/api';
+import { createTokensApi, createBundledTokensStore, createAccountsApi, createBundledAccountsStore } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import snapshot from '../node_source/spCoinData/packages/@sponsorcoin/spcoin-data/bundledFeedData.json';
 
@@ -57,6 +57,9 @@ registerNetworkData({
 const bundledTokensStore = createBundledTokensStore(data, { supportedChainIds: () => configured.map((n) => n.chainId), diskChainId: (chainId) => resolveSpCoinDiskChainId(chainId) });
 const bundledTokensApi = createTokensApi(bundledTokensStore);
 registerLocalApi('/api/spCoin/tokens', { get: bundledTokensApi.list, post: bundledTokensApi.batch });
+// 2026-11-28 (owner: no accounts in Send): the account directory (the Send recipient list and the sponsors list read it) is answered in-process the same way, from the account profiles the bundle carries
+const bundledAccountsApi = createAccountsApi(createBundledAccountsStore(data));
+registerLocalApi('/api/spCoin/accounts', { get: bundledAccountsApi.list, post: bundledAccountsApi.batch });
 // 2026-10-20 (docs/meritMigration.txt row 27): the active spCoin of each chain, the record the web app serves at /api/spCoin/lab/networks/<chainId>/activeSpCoin. The engine's fetchServerActiveSpCoin asks the in-process API first, so the extension no longer carries its own lookup.
 for (const { chainId } of configured) {
   const record = data[`/api/spCoin/lab/networks/${chainId}/activeSpCoin`];

@@ -11,6 +11,7 @@ import { MeritWalletType, accountDetailHostFromProfile, ensureAbsoluteAssetURL, 
 import { DisplaySizePanel, DisplayScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { DISPLAY_PERCENT_MAX, DISPLAY_PERCENT_MIN, useDisplayScale } from './displayScale';
 import { reloadFromServer } from './reloadFromServer';
+import { zoomProbe } from './zoomProbe';
 import { claimBrowserStorage } from './claimBrowserStorage';
 import { useBackButtonSync } from './useBackButtonSync';
 import { publicClientFor } from './chainClients';
@@ -121,6 +122,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     // the ladybug's dump: the chain the wallet is on now and where its endpoint came from (host only)
     const chainRef = useRef(chain);
     chainRef.current = chain;
+    useState(() => meritDebug.setSection('zoomProbe', zoomProbe));
     useState(() => meritDebug.setSection('network', () => {
         const c = chainRef.current;
         const host = (() => { try {
@@ -242,6 +244,18 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
             },
         }
         : undefined;
+    // 2026-11-27 (owner: "Remove Account does nothing on sponsorcoin.org"): the browser wallet had no delete or change-password call, so those Config buttons did nothing. Both are the vault's own (it re-checks the password first); deleting wipes this browser's vault and the wallet returns to its first-run screen.
+    const walletSession = ({
+        changePassword: (current, next) => core.vault.changeCredential({ kind: 'password', value: current }, { kind: 'password', value: next }),
+        changePasswordNote: "Changing this re-encrypts the vault in this browser under the new password.",
+        deleteWallet: (password) => core.vault.deleteWallet({ kind: 'password', value: password }),
+        deleteWording: {
+            title: 'Remove Merit Wallet',
+            confirmLabel: 'Remove Permanently',
+            warning: 'This permanently removes your Merit Wallet from this browser: all accounts and their private keys are deleted and the wallet password is removed. Only your Secret Recovery Phrase can bring them back.',
+        },
+        deleteButton: 'removeAccount',
+    });
     const view = React.createElement(MeritWalletHostView, {
         host: {
             layout: { walletType, docked, fullWidth, onClose, onRefresh, refreshing: reloading, onNavigationChange, seedTabOnStack: true },
@@ -256,11 +270,13 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
             },
             actions: { sendAmount, onSendAmountChange: setSendAmount, sendBusy, onSendSubmit, tradeHost },
             lock: { onboarding, passwordIconSrc: brandLogoSrc, securitySetup },
+            config: { walletSession },
             platform: platform ? { platform } : undefined,
         },
     });
     // The wallet draws its own dark card (border, fill, rounded corners) around its screens, but the first-run setup screen is returned bare (the extension's side panel is that screen's card). On a page it needs the same card, so it gets the wallet's own frame here.
-    const framed = onboarding ? React.createElement('div', { className: walletFrameClassName, style: walletFrameStyle.frame(fullWidth, docked) }, view) : view;
+    // 2026-11-27 (owner: the recovery phrase page was cut off at the bottom with no way to scroll, so the next step was out of reach): the first-run screens sit in this scroll region, so a page taller than the window scrolls (the frame itself clips).
+    const framed = onboarding ? React.createElement('div', { className: walletFrameClassName, style: walletFrameStyle.frame(fullWidth, docked) }, React.createElement('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } }, view)) : view;
     // The wallet reads its panel tree, display stack and exchange context from its surroundings: mounted here, from the page's own storage, so it never depends on (or shares state with) an app around it.
     // 2026-11-24 (owner): a pinch on a header bar changes this page's Display Size (the same one the Config slider sets; a size equal to the screen's default is the default again)
     const pinchDisplay = (next) => (next === displayScale.defaultPercent ? displayScale.reset() : displayScale.setPercent(next));

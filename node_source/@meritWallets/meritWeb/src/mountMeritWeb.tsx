@@ -9,6 +9,8 @@ import type { BrowserWallet } from './createBrowserWallet';
 import { MeritWalletType, domPlatform, type MeritPlatform } from '@sponsorcoin/merit-wallet';
 import { resolveWalletType } from './walletType';
 import { disableBrowserZoom } from './disableBrowserZoom';
+import { closeWallet } from './closeWindow';
+import CloseConfirm from './CloseConfirm';
 import { recordPopupTimeline } from './popupLog';
 import { mountPiecesFromInjectables, type MeritWebInjectables } from './injectables';
 
@@ -27,6 +29,17 @@ export interface MountMeritWebOptions {
   /** test-only sections a test page may inject (Test Accounts, Test Sites). The package has none of its own: a release page passes nothing. */
   configTestAccountsContent?: React.ReactNode;
   configTestSitesContent?: React.ReactNode;
+}
+
+// 2026-11-27 (owner): the X asks first, then closes the way closeWindow.ts says; a host that injects its own close (the extension, the phones) keeps its own behaviour with no question.
+function ClosableWallet({ close, children }: { close: (() => void) | undefined; children: (onClose: () => void) => React.ReactNode }) {
+  const [asking, setAsking] = React.useState(false);
+  return (
+    <>
+      {children(close ?? (() => setAsking(true)))}
+      {asking && <CloseConfirm onConfirm={() => { setAsking(false); closeWallet(); }} onCancel={() => setAsking(false)} />}
+    </>
+  );
 }
 
 export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }: MountMeritWebOptions): void {
@@ -58,7 +71,9 @@ export function mountMeritWeb({ element, core, snapshot, injectables, walletType
   // the wallet fills its window, side to side and top to bottom, with square corners: the holding container is the one that rounds them
   createRoot(element).render(
     <div style={{ height: '100%' }}>
-      <MeritWalletBrowser core={core} walletType={type} platform={merged} docked fullWidth data={snapshot} configTestAccountsContent={configTestAccountsContent} configTestSitesContent={configTestSitesContent} onClose={close ?? (() => undefined)} />
+      <ClosableWallet close={close}>
+        {(onClose) => <MeritWalletBrowser core={core} walletType={type} platform={merged} docked fullWidth data={snapshot} configTestAccountsContent={configTestAccountsContent} configTestSitesContent={configTestSitesContent} onClose={onClose} />}
+      </ClosableWallet>
     </div>,
   );
 }

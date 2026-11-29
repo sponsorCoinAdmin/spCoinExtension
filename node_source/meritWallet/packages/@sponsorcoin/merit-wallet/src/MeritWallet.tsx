@@ -2984,7 +2984,7 @@ function MeritWalletInner({
   // 2026-11-29 (owner): a token list opened from the Uniswap or the Zero X buy panel names the side and the engine, "Select Token to Buy (Uniswap V3)", the engine in the same amber small type as its tag on the Trading Station. The wallet's own sell / buy pills keep their titles (they have a list slot).
   // a notation after the title: 8.5 px and raised 6 px
   const engineTitle = (side: 'Buy' | 'Sell', engine: string): React.ReactNode =>
-    React.createElement(React.Fragment, null, `Select Token to ${side} `, React.createElement('span', { style: { ...engineTagStyle.base, ...engineTagStyle.onRow, position: 'relative', top: -6, left: 0, fontSize: 8.5 } }, `(${engine})`));
+    React.createElement(React.Fragment, null, `Select Token to ${side} `, React.createElement('span', { style: engineTagStyle.inTitle }, `(${engine})`));
   const engineTokenTitle: React.ReactNode = (() => {
     // the wallet's own Buy pill is the Zero X engine's buy token (see its list params: 'Zero X Buy Token Select')
     if (listPanelOpen && activeListMode === 'buyToken') return engineTitle('Buy', 'Zero X');

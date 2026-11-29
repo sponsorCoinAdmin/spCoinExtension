@@ -10,10 +10,12 @@
 //   - buildDump()                    all of it as plain text, sections in a fixed order, keys sorted inside a section
 // The dump never contains a password, a key or a recovery phrase: sections hold what the wallet DISPLAYS (addresses, amounts, times, flags), and `redact` removes any field whose name looks like a secret.
 // This file holds no device access (it runs on the DOM, a phone, a test); the device facts, hotkey and error hooks come from the platform (platform.ts).
-const MAX_LINES = 300;
+// 2026-11-29 (owner: the dump was too large to paste): the newest 150 lines, each cut to 200 characters, and the panel-visibility writes (the longest and most frequent line, with a stack trace) are left out.
+const MAX_LINES = 150;
+const MAX_LINE_CHARS = 200;
 const MAX_ERRORS = 50;
 /** Events that fire many times a second and say nothing about a number: kept out of the trace so the useful lines stay on screen. */
-const NOISE = /useStepPanel:(hide|hostMounted|hostUnmounted)|TradeButtonSlot:|useConfirmPopupFlow:|SellSelectPanelLayoutContainer:balance/;
+const NOISE = /useStepPanel:(hide|hostMounted|hostUnmounted)|TradeButtonSlot:|useConfirmPopupFlow:|SellSelectPanelLayoutContainer:balance|setExchangeContext:write.*"changedTopLevelKeys":\["displayPanels"\]/;
 const SECRET_KEY = /password|passphrase|mnemonic|phrase|private|secret|seed|keystore|totp|credential/i;
 /** The fixed order of the dump; a section a host did not register is printed as "(not provided)" so the two dumps always have the same lines. */
 export const DEBUG_SECTIONS = ['app', 'device', 'chain', 'clock', 'account', 'rewards', 'worker'];
@@ -46,7 +48,20 @@ export function createDebugStore(clock = () => Date.now()) {
     let counter = 0;
     const sections = new Map();
     const listeners = new Set();
+    // 2026-11-29: the lines are kept at once, but the listeners (the ladybug button) are told right after, not inside the call: engineTrace is also called while a component renders, and a listener that sets state then made React report "Cannot update a component while rendering a different component". Many logs in one tick tell the listeners once.
+    let notifyQueued = false;
     const bump = () => {
+        counter += 1;
+        if (notifyQueued)
+            return;
+        notifyQueued = true;
+        queueMicrotask(() => {
+            notifyQueued = false;
+            listeners.forEach((listener) => listener());
+        });
+    };
+    // the on/off switch is only ever pressed from an event handler, never while rendering: it tells its listeners at once
+    const bumpNow = () => {
         counter += 1;
         listeners.forEach((listener) => listener());
     };
@@ -54,7 +69,8 @@ export function createDebugStore(clock = () => Date.now()) {
         log(who, what) {
             if (NOISE.test(`${who}:${what}`) || NOISE.test(what))
                 return;
-            lines.push(`${stamp(clock())} ${who}: ${what}`);
+            const text = `${who}: ${what}`;
+            lines.push(`${stamp(clock())} ${text.length > MAX_LINE_CHARS ? `${text.slice(0, MAX_LINE_CHARS)}…` : text}`);
             if (lines.length > MAX_LINES)
                 lines = lines.slice(-MAX_LINES);
             bump();
@@ -127,7 +143,7 @@ export function createDebugStore(clock = () => Date.now()) {
             if (enabled === next)
                 return;
             enabled = next;
-            bump();
+            bumpNow();
         },
     };
 }

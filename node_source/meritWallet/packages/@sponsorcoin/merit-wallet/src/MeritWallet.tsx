@@ -34,8 +34,9 @@
 
 'use client';
 
+import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
-import { lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
+import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
 import { PlatformCopyProvider } from '@sponsorcoin/spcoin-panels';
@@ -55,6 +56,7 @@ import {
   usePanelVisible,
   useOpenActiveListPanel,
   useActiveListPanelChild,
+  useRegisterListReceivers,
   useEnforceRadioPanelGroups,
   useEnforcePanelAncestorVisibility,
   useAgentAccount,
@@ -1358,6 +1360,8 @@ function MeritWalletInner({
   // which read the two leaky child flags directly) and below, for
   // sharedListHost — one read, two consumers, so they can never disagree.
   const activeChild = useActiveListPanelChild();
+  // 2026-11-29 (owner): the callers a list returns its pick to are registered here, once, so an open list still has its caller after a page refresh (listReceivers.ts in the engine)
+  useRegisterListReceivers();
   // The wallet's own list overlays are not radio members: the tab stays the main overlay while one is open, and the list the person just opened must show.
   // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says it is open): the selection slot is not state about what is on screen, it is the picker destination. It counts only while the list's own panel,
   // ASSET_SELECT_LIST_PANEL, is visible. Without this, a tab switch (which no longer clears the slot) left the account list drawn over the Swap tab.
@@ -2079,18 +2083,10 @@ function MeritWalletInner({
           const token = asset as TokenContract;
           const address = toChecksumAddress(token.address as unknown as string);
           if (mode === 'sellToken' || mode === 'buyToken') {
-            const contract: TokenContract | undefined = address
-              ? {
-                  address: address as TokenContract['address'],
-                  symbol: token.symbol,
-                  name: token.name,
-                  decimals: token.decimals,
-                  logoURL: token.logoURL,
-                  balance: BigInt(0),
-                }
-              : undefined;
-            if (mode === 'sellToken') setSellTokenContract(contract);
-            else setBuyTokenContract(contract);
+            // 2026-11-29 (owner: one source of truth up to the trading engine): the same receiver the engine's own Sell / Buy / Uniswap pills use, so no pick has a path of its own
+            engineTrace('activeList:slotCommit', { mode, address: String(address ?? '') });
+            if (address) commitViaReceiver(mode === 'sellToken' ? 'sell' : 'buy|Zero X', (a) => (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(a as TokenContract))(asset);
+            else (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(undefined);
           } else {
             setSelections((prev) => ({
               ...prev,
@@ -2168,6 +2164,24 @@ function MeritWalletInner({
     // account | network
     return null;
   };
+
+  // 2026-11-29 (owner: after a refresh the open list did not return its pick to the field that opened it): the slot and the panel tree come back after a refresh, the list's parameters (its commit action above) do not. A slot list that is showing with no parameters is given the same ones its field would have opened it with.
+  // The restored list is made once, at boot, but a pick comes much later: its commit must act on the NEWEST state (the same stale-closure rule the comment above describes), so it calls whatever paramsForMode is on the latest render.
+  const paramsForModeRef = useRef(paramsForMode);
+  paramsForModeRef.current = paramsForMode;
+  useEffect(() => {
+    if (!slotShowing || !activeListModeLocal || activeListPanelStore.get() !== null) return;
+    const mode = activeListModeLocal;
+    const restored = paramsForMode(mode);
+    engineTrace('activeList:slotRestore', { slot: mode, built: !!restored });
+    if (restored) {
+      activeListPanelStore.set({
+        ...restored,
+        onCommit: (asset: TokenContract | spCoinAccount) => paramsForModeRef.current(mode)?.onCommit(asset),
+      } as Parameters<typeof activeListPanelStore.set>[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slotShowing, activeListModeLocal]);
 
   // 2026-09-29 — StakingControllerPanel's own opaque-slot inputs
   // (configCog/recipientContent) removed along with its render below
@@ -2967,6 +2981,18 @@ function MeritWalletInner({
   // component already shows the state in PanelTitle; passwordMode drives both.
   // 2026-10-15 (owner request): "Select Software Wallet" / "Select Hardware Wallet" / "Select Wallet", by the list's two footer boxes
   const walletListScreenTitle = useWalletListTitle(nativeWalletId === 'localVault' ? 'Extension' : nativeWalletId === 'serverKeystore' ? 'Web App' : undefined);
+  // 2026-11-29 (owner): a token list opened from the Uniswap or the Zero X buy panel names the side and the engine, "Select Token to Buy (Uniswap V3)", the engine in the same amber small type as its tag on the Trading Station. The wallet's own sell / buy pills keep their titles (they have a list slot).
+  // a notation after the title: 8.5 px and raised 6 px
+  const engineTitle = (side: 'Buy' | 'Sell', engine: string): React.ReactNode =>
+    React.createElement(React.Fragment, null, `Select Token to ${side} `, React.createElement('span', { style: { ...engineTagStyle.base, ...engineTagStyle.onRow, position: 'relative', top: -6, left: 0, fontSize: 8.5 } }, `(${engine})`));
+  const engineTokenTitle: React.ReactNode = (() => {
+    // the wallet's own Buy pill is the Zero X engine's buy token (see its list params: 'Zero X Buy Token Select')
+    if (listPanelOpen && activeListMode === 'buyToken') return engineTitle('Buy', 'Zero X');
+    if (!listPanelOpen || activeListMode || activeListParams?.feedType !== FEED_TYPE.REMOTE_TOKEN_LIST) return undefined;
+    const m = /^(Uniswap|Zero X) (Buy|Sell) Token Select$/.exec(String(activeListParams?.title ?? ''));
+    if (!m) return undefined;
+    return engineTitle(m[2] as 'Buy' | 'Sell', m[1] === 'Uniswap' ? 'Uniswap V3' : 'Zero X');
+  })();
   const panelTitle = messageVisible && confirmTitle
     ? confirmTitle
     : stepContentUp && stepTitle
@@ -3001,6 +3027,8 @@ function MeritWalletInner({
       ? 'Token Details'
       : networkDetailVisible
         ? 'Network Details'
+        : engineTokenTitle
+        ? engineTokenTitle
         : activeListMode === 'sellToken' ||
     activeListMode === 'buyToken' ||
     activeListMode === 'sendToken'

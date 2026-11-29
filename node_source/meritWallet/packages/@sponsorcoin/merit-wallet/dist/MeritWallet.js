@@ -33,8 +33,9 @@
 // Whether/when to render this component at all stays the host's call.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
-import { lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
+import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configTitle } from './walletType';
 import { PlatformCopyProvider } from '@sponsorcoin/spcoin-panels';
@@ -47,7 +48,7 @@ import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider } from '@sponsorcoin/spcoin-panels';
-import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useEnforceRadioPanelGroups, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useActiveListPanelParams, useUniBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS, } from '@sponsorcoin/spcoin-exchange-engine';
+import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforceRadioPanelGroups, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useActiveListPanelParams, useUniBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS, } from '@sponsorcoin/spcoin-exchange-engine';
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar } from '@sponsorcoin/spcoin-panels';
 import { domPlatform } from './platform/domPlatform';
 import { MeritPlatformContext, usePlatform } from './platform/platform';
@@ -680,6 +681,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // which read the two leaky child flags directly) and below, for
     // sharedListHost — one read, two consumers, so they can never disagree.
     const activeChild = useActiveListPanelChild();
+    // 2026-11-29 (owner): the callers a list returns its pick to are registered here, once, so an open list still has its caller after a page refresh (listReceivers.ts in the engine)
+    useRegisterListReceivers();
     // The wallet's own list overlays are not radio members: the tab stays the main overlay while one is open, and the list the person just opened must show.
     // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says it is open): the selection slot is not state about what is on screen, it is the picker destination. It counts only while the list's own panel,
     // ASSET_SELECT_LIST_PANEL, is visible. Without this, a tab switch (which no longer clears the slot) left the account list drawn over the Swap tab.
@@ -1369,20 +1372,12 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                     const token = asset;
                     const address = toChecksumAddress(token.address);
                     if (mode === 'sellToken' || mode === 'buyToken') {
-                        const contract = address
-                            ? {
-                                address: address,
-                                symbol: token.symbol,
-                                name: token.name,
-                                decimals: token.decimals,
-                                logoURL: token.logoURL,
-                                balance: BigInt(0),
-                            }
-                            : undefined;
-                        if (mode === 'sellToken')
-                            setSellTokenContract(contract);
+                        // 2026-11-29 (owner: one source of truth up to the trading engine): the same receiver the engine's own Sell / Buy / Uniswap pills use, so no pick has a path of its own
+                        engineTrace('activeList:slotCommit', { mode, address: String(address ?? '') });
+                        if (address)
+                            commitViaReceiver(mode === 'sellToken' ? 'sell' : 'buy|Zero X', (a) => (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(a))(asset);
                         else
-                            setBuyTokenContract(contract);
+                            (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(undefined);
                     }
                     else {
                         setSelections((prev) => ({
@@ -1461,6 +1456,24 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         // account | network
         return null;
     };
+    // 2026-11-29 (owner: after a refresh the open list did not return its pick to the field that opened it): the slot and the panel tree come back after a refresh, the list's parameters (its commit action above) do not. A slot list that is showing with no parameters is given the same ones its field would have opened it with.
+    // The restored list is made once, at boot, but a pick comes much later: its commit must act on the NEWEST state (the same stale-closure rule the comment above describes), so it calls whatever paramsForMode is on the latest render.
+    const paramsForModeRef = useRef(paramsForMode);
+    paramsForModeRef.current = paramsForMode;
+    useEffect(() => {
+        if (!slotShowing || !activeListModeLocal || activeListPanelStore.get() !== null)
+            return;
+        const mode = activeListModeLocal;
+        const restored = paramsForMode(mode);
+        engineTrace('activeList:slotRestore', { slot: mode, built: !!restored });
+        if (restored) {
+            activeListPanelStore.set({
+                ...restored,
+                onCommit: (asset) => paramsForModeRef.current(mode)?.onCommit(asset),
+            });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [slotShowing, activeListModeLocal]);
     // 2026-09-29 — StakingControllerPanel's own opaque-slot inputs
     // (configCog/recipientContent) removed along with its render below
     // (see that render site's own doc comment for why: pure duplicate
@@ -2240,6 +2253,20 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // component already shows the state in PanelTitle; passwordMode drives both.
     // 2026-10-15 (owner request): "Select Software Wallet" / "Select Hardware Wallet" / "Select Wallet", by the list's two footer boxes
     const walletListScreenTitle = useWalletListTitle(nativeWalletId === 'localVault' ? 'Extension' : nativeWalletId === 'serverKeystore' ? 'Web App' : undefined);
+    // 2026-11-29 (owner): a token list opened from the Uniswap or the Zero X buy panel names the side and the engine, "Select Token to Buy (Uniswap V3)", the engine in the same amber small type as its tag on the Trading Station. The wallet's own sell / buy pills keep their titles (they have a list slot).
+    // a notation after the title: 8.5 px and raised 6 px
+    const engineTitle = (side, engine) => React.createElement(React.Fragment, null, `Select Token to ${side} `, React.createElement('span', { style: { ...engineTagStyle.base, ...engineTagStyle.onRow, position: 'relative', top: -6, left: 0, fontSize: 8.5 } }, `(${engine})`));
+    const engineTokenTitle = (() => {
+        // the wallet's own Buy pill is the Zero X engine's buy token (see its list params: 'Zero X Buy Token Select')
+        if (listPanelOpen && activeListMode === 'buyToken')
+            return engineTitle('Buy', 'Zero X');
+        if (!listPanelOpen || activeListMode || activeListParams?.feedType !== FEED_TYPE.REMOTE_TOKEN_LIST)
+            return undefined;
+        const m = /^(Uniswap|Zero X) (Buy|Sell) Token Select$/.exec(String(activeListParams?.title ?? ''));
+        if (!m)
+            return undefined;
+        return engineTitle(m[2], m[1] === 'Uniswap' ? 'Uniswap V3' : 'Zero X');
+    })();
     const panelTitle = messageVisible && confirmTitle
         ? confirmTitle
         : stepContentUp && stepTitle
@@ -2274,36 +2301,38 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                 ? 'Token Details'
                                                                 : networkDetailVisible
                                                                     ? 'Network Details'
-                                                                    : activeListMode === 'sellToken' ||
-                                                                        activeListMode === 'buyToken' ||
-                                                                        activeListMode === 'sendToken'
-                                                                        // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
-                                                                        ? (activeListMode === 'sellToken' ? 'Select Token to Sell' : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
-                                                                        : activeListMode === 'rewardsAccount'
-                                                                            ? (activeListParams?.title ?? 'Select Rewards Account')
-                                                                            : activeListMode === 'sendRecipient'
-                                                                                ? 'Select Recipient to Receive Token'
-                                                                                : activeListMode === 'account'
-                                                                                    // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
-                                                                                    ? 'Select Active Sponsor Account'
-                                                                                    : activeListMode === 'network'
-                                                                                        ? 'Select Network'
-                                                                                        : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST
-                                                                                            // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
-                                                                                            ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
-                                                                                            : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST
-                                                                                                ? 'Select Active Agent Account'
-                                                                                                : activeTab === 'SWAP'
-                                                                                                    ? 'Trading Station'
-                                                                                                    : activeTab === 'SEND'
-                                                                                                        ? 'Send Token'
-                                                                                                        : activeTab === 'SPONSOR'
-                                                                                                            ? 'Add Sponsorship'
-                                                                                                            : activeTab === 'REWARDS'
-                                                                                                                ? stakingListVisible
-                                                                                                                    ? stakingListMode.kind === 'claim' ? `Claim ${stakingListMode.role} Rewards` : 'Unstake Sponsor Rewards'
-                                                                                                                    : 'Rewards Management'
-                                                                                                                : configTitle(walletType);
+                                                                    : engineTokenTitle
+                                                                        ? engineTokenTitle
+                                                                        : activeListMode === 'sellToken' ||
+                                                                            activeListMode === 'buyToken' ||
+                                                                            activeListMode === 'sendToken'
+                                                                            // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
+                                                                            ? (activeListMode === 'sellToken' ? 'Select Token to Sell' : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
+                                                                            : activeListMode === 'rewardsAccount'
+                                                                                ? (activeListParams?.title ?? 'Select Rewards Account')
+                                                                                : activeListMode === 'sendRecipient'
+                                                                                    ? 'Select Recipient to Receive Token'
+                                                                                    : activeListMode === 'account'
+                                                                                        // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
+                                                                                        ? 'Select Active Sponsor Account'
+                                                                                        : activeListMode === 'network'
+                                                                                            ? 'Select Network'
+                                                                                            : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST
+                                                                                                // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
+                                                                                                ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
+                                                                                                : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST
+                                                                                                    ? 'Select Active Agent Account'
+                                                                                                    : activeTab === 'SWAP'
+                                                                                                        ? 'Trading Station'
+                                                                                                        : activeTab === 'SEND'
+                                                                                                            ? 'Send Token'
+                                                                                                            : activeTab === 'SPONSOR'
+                                                                                                                ? 'Add Sponsorship'
+                                                                                                                : activeTab === 'REWARDS'
+                                                                                                                    ? stakingListVisible
+                                                                                                                        ? stakingListMode.kind === 'claim' ? `Claim ${stakingListMode.role} Rewards` : 'Unstake Sponsor Rewards'
+                                                                                                                        : 'Rewards Management'
+                                                                                                                    : configTitle(walletType);
     // 2026-11-09 (owner design): the refresh tree of this wallet (refresh/refreshTree.ts); every screen's loaded data is a node in it
     const refreshTreeRef = useRef(undefined);
     if (!refreshTreeRef.current)

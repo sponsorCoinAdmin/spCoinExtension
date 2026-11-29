@@ -4,7 +4,7 @@
 // executeUniswapV3Swap.ts with the vault authenticator in place of the extension's worker: a swap's approve and swap transactions go to the vault's approval queue (the approval page asks first), then the vault signs and broadcasts, and this waits for the block.
 // Without it the Swap button reports "This app has not registered a signer for Uniswap swaps."
 import { createPublicClient, formatUnits, http } from 'viem';
-import { decodeSpCoinErrorFromError, executeMultiHopUniswapV3Swap as executeMultiHopPortable, executeUniswapV3Swap as executeSwapPortable, setApiProviderHook, setQuoteService, setSwapFunctionsHook, setUniswapSwapIoHook, useActiveSpCoinAddress, useBuyTokenContract, useExchangeContext, useSwapFunctions, useUniswapV3CombinedQuote, } from '@sponsorcoin/spcoin-exchange-engine';
+import { decodeSpCoinErrorFromError, executeMultiHopUniswapV3Swap as executeMultiHopPortable, executeUniswapV3Swap as executeSwapPortable, setApiProviderHook, setQuoteService, setSwapFunctionsHook, setUniswapSwapIoHook, useActiveSpCoinAddress, useBuyTokenContract, useExchangeContext, useSwapFunctions, useUniswapV3CombinedQuote, setSpCoinReadStep, httpRunSpCoinReadStep, } from '@sponsorcoin/spcoin-exchange-engine';
 import { useConnectMode } from '@sponsorcoin/spcoin-panels';
 import { createDirectReadStep } from '../chain/directReads';
 import { SPOIN_STAKE_ABI } from '../chain/spCoinStakeAbi';
@@ -60,6 +60,10 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
             return directReads.read({ contractAddress: params.contractAddress, rpcUrl: params.rpcUrl }, method, args);
         throw new Error(`The wallet cannot read ${method} on its own.`);
     };
+    // 2026-11-28 (owner: Sponsored Balance read 0 right after a stake in the browser wallet): the sponsor library's reads (the Sponsored Balance row, the rate keys) default to the web server's run-script route, which a host with no server does not have, and the balance helper turns that failure into 0. The wallet answers them from the chain itself, as it does for the stake's rate increments; a method the wallet cannot read directly keeps the default.
+    setSpCoinReadStep((params, method, args = [], options) => (directReads.handles(method) && params.rpcUrl
+        ? directReads.read({ contractAddress: params.contractAddress, rpcUrl: params.rpcUrl }, method, args)
+        : httpRunSpCoinReadStep(params, method, args, options)));
     function useVaultSwapFunctions() {
         const { exchangeContext } = useExchangeContext();
         const { activeAddress: hostActiveAddress } = useConnectMode(); // 2026-11-21: the wallet's own active account, for when the exchange context has not caught up

@@ -38,6 +38,8 @@ export default function ConnectedAgentSelectDropDown({ panelGateId, label = 'Sel
             onCommit: (asset) => setAgentAccount(asset),
             selectOnLogoClick: true,
             currentTokenAddress: address || undefined,
+            // 2026-11-29: names the caller, so the list keeps it across a refresh (listReceivers.ts)
+            ownerId: 'agent',
             validateSelection: (addr) => validateAccount('AGENT', addr, exchangeContext?.apiCoreSyncedMembers?.accounts ?? {}),
         }, 'AgentSelectDropDown:openAgentList', SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST);
     }, [agentListVisible, openActiveListPanel, closeActiveListPanel, setAgentAccount, exchangeContext?.apiCoreSyncedMembers?.accounts, address]);

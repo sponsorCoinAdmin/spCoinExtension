@@ -22,6 +22,8 @@ import {
   type TradeExecutor,
   type TradeExecutorContext,
   type UseSwapFunctionsParams,
+  setSpCoinReadStep,
+  httpRunSpCoinReadStep,
 } from '@sponsorcoin/spcoin-exchange-engine';
 import { useConnectMode } from '@sponsorcoin/spcoin-panels';
 import { createDirectReadStep } from '../chain/directReads';
@@ -92,6 +94,13 @@ export function registerTradeEngineHosts(authenticator: Authenticator, rpcOf: (c
     if (directReads.handles(method) && params.rpcUrl) return directReads.read({ contractAddress: params.contractAddress, rpcUrl: params.rpcUrl }, method, args);
     throw new Error(`The wallet cannot read ${method} on its own.`);
   };
+
+  // 2026-11-28 (owner: Sponsored Balance read 0 right after a stake in the browser wallet): the sponsor library's reads (the Sponsored Balance row, the rate keys) default to the web server's run-script route, which a host with no server does not have, and the balance helper turns that failure into 0. The wallet answers them from the chain itself, as it does for the stake's rate increments; a method the wallet cannot read directly keeps the default.
+  setSpCoinReadStep((params, method, args = [], options) => (
+    directReads.handles(method) && params.rpcUrl
+      ? directReads.read({ contractAddress: params.contractAddress, rpcUrl: params.rpcUrl }, method, args)
+      : httpRunSpCoinReadStep(params, method, args, options)
+  ));
 
   function useVaultSwapFunctions(): ReturnType<typeof useSwapFunctions> {
     const { exchangeContext } = useExchangeContext();

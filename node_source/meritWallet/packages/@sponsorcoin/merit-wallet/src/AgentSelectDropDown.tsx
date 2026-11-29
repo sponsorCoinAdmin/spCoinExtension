@@ -65,6 +65,8 @@ export default function ConnectedAgentSelectDropDown({
           onCommit: (asset) => setAgentAccount(asset as spCoinAccount),
           selectOnLogoClick: true,
           currentTokenAddress: address || undefined,
+          // 2026-11-29: names the caller, so the list keeps it across a refresh (listReceivers.ts)
+          ownerId: 'agent',
           validateSelection: (addr) =>
             validateAccount('AGENT', addr, exchangeContext?.apiCoreSyncedMembers?.accounts ?? {}),
         },

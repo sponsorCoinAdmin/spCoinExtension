@@ -19,5 +19,11 @@ export interface NetworkSelectDropDownProps {
     symbol?: string;
     name?: string;
     id?: string | number;
+    /** 2026-11-30 (owner: the Settings pane's Network row is this dropdown): the element id of this pill (the header's is the default; a second one on the page names its own). */
+    rootId?: string;
+    /** Only the chevron opens the list; the address (here the chain id, which has nothing to expand) does not. Default false: the whole pill opens it, as in the header. */
+    restrictRowClickToChevron?: boolean;
+    /** The icon is as tall as the text beside it (see AssetSelectDropDown's iconFitsText). Default false. */
+    iconFitsText?: boolean;
 }
-export default function NetworkSelectDropDown({ icon, label, onSelectClick, onIconClick, onIconContextMenu, chevronUp, symbol, name, id, }: NetworkSelectDropDownProps): React.JSX.Element;
+export default function NetworkSelectDropDown({ icon, label, onSelectClick, onIconClick, onIconContextMenu, chevronUp, symbol, name, id, rootId, restrictRowClickToChevron, iconFitsText, }: NetworkSelectDropDownProps): React.JSX.Element;

@@ -8,7 +8,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // The result is spread onto the shared WalletConfigPanel (spcoin-panels). Nothing here imports web code.
 import { timeLimitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ScrollableDropdown } from '@sponsorcoin/spcoin-panels';
-import { clampPersistedPasswordTimeoutHours, extensionDownloadPathFor, passwordDescriptionFor, syncDescriptionFor, useWalletConfig } from './walletConfig';
+import { clampPersistedPasswordTimeoutHours, extensionDownloadPathFor, passwordDescriptionFor, useWalletConfig } from './walletConfig';
 export const HOUR_OPTIONS = Array.from({ length: 25 }, (_, h) => h); // 0-24
 export const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, m) => m); // 0-59
 /** A persisted-password time limit in hours as the two numbers the pickers show (hours 0-24, minutes 0-59 of the remainder). */
@@ -28,7 +28,7 @@ export function PersistedTimeoutPicker({ hours, onChange }) {
 }
 export function useWalletConfigPanelProps({ adapter, engine }) {
     const { state: config, set: setConfig } = useWalletConfig(adapter);
-    const { showBackgroundPage, modalMode, location, passwordMode, persistedPasswordTimeoutHours, mandatorySecurity, mandatoryApproval, syncMode, extensionChannel } = config;
+    const { showBackgroundPage, modalMode, location, passwordMode, persistedPasswordTimeoutHours, mandatorySecurity, mandatoryApproval, extensionChannel } = config;
     return {
         passwordMode,
         onPasswordModeChange: (mode) => setConfig({ passwordMode: mode }),
@@ -39,9 +39,6 @@ export function useWalletConfigPanelProps({ adapter, engine }) {
         onMandatorySecurityChange: (mandatory) => setConfig({ mandatorySecurity: mandatory }),
         mandatoryApproval,
         onMandatoryApprovalChange: (mandatory) => setConfig({ mandatoryApproval: mandatory }),
-        syncMode,
-        onSyncModeChange: (mode) => setConfig({ syncMode: mode }),
-        syncDescription: syncDescriptionFor(syncMode),
         location,
         onLocationChange: (loc) => setConfig({ location: loc }),
         showBackgroundPage,

@@ -21,9 +21,9 @@ import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
 import { usePanelVisible, usePanelTree, getPanelOpenLog, describePanelOpen, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { errorPanelDisplayStore } from './errorPanelDisplayStore';
-import { MESSAGE_STATUS_STYLES, classifyMessageStatus, SmallYellowButton, TokenLogo } from '@sponsorcoin/spcoin-panels';
+import { MESSAGE_STATUS_STYLES, classifyMessageStatus, SmallYellowButton, TokenLogo, useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import MessageDetailsSection from './MessageDetailsSection';
-import { messagePanelClass, walletPartClass, transactionConfirmPanelStyle, messageContractLogoStyle, removeAccountStyle, dialogStyle, acknowledgeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { messagePanelClass, tableDataScaleZoomStyle, mergeStyle, walletPartClass, transactionConfirmPanelStyle, messageContractLogoStyle, removeAccountStyle, dialogStyle, acknowledgeStyle } from '@sponsorcoin/spcoin-common/styles';
 import AcknowledgeDialog from './AcknowledgeDialog';
 import { scheduleClipboardClear } from './clipboardClear';
 import { Eye, EyeOff } from 'lucide-react';
@@ -126,6 +126,9 @@ function ApprovalDecisionRow({ pendingApproval, light = false }) {
 export default function MessagePanelReal({ panelId = SP_COIN_DISPLAY.MESSAGE_PANEL, errorMessage, renderAccountRow, renderTokenRow, pendingApproval, }) {
     const visible = usePanelVisible(panelId);
     const { closePanel } = usePanelTree();
+    // 2026-11-29 (owner: the Message Panels size): the message, its errors and its transactions follow the Message Panels slider, and a two-finger pinch on the message changes it
+    const messageScale = useMessagePanelsScale();
+    const pinchMessage = usePinchMessagePanels();
     // 2026-10-06, on request — every message gets a Copy button and a close X in its top right.
     // Copy reads the rendered body (not the header row), so the account/token breakdown is included.
     const bodyRef = useRef(null);
@@ -175,7 +178,7 @@ export default function MessagePanelReal({ panelId = SP_COIN_DISPLAY.MESSAGE_PAN
     const bodyTail = markerIndex >= 0 ? bodyText.slice(markerIndex + MESSAGE_ACCOUNTS_MARKER.length).replace(/^\n+/, '') : '';
     const hasSource = Boolean(errorMessage?.source);
     const styles = MESSAGE_STATUS_STYLES[kind];
-    return (_jsx("div", { className: messagePanelClass.outer, children: _jsxs("div", { id: "MESSAGE_PANEL", className: messagePanelClass.box(isUnsupportedNetworkError, styles.border, styles.bg, styles.text), role: kind === 'error' ? 'alert' : 'status', "aria-live": kind === 'error' ? 'assertive' : 'polite', children: [_jsxs("div", { className: messagePanelClass.titleRow, children: [_jsx("h3", { className: messagePanelClass.title, children: kind !== 'warning' && !errorMessage?.title ? title : '' }), _jsxs("div", { className: messagePanelClass.buttons, children: [_jsx(SmallYellowButton, { title: "Copy message", onClick: async () => {
+    return (_jsx("div", { className: messagePanelClass.outer, children: _jsxs("div", { id: "MESSAGE_PANEL", ref: pinchMessage.ref, style: mergeStyle(tableDataScaleZoomStyle(messageScale), pinchMessage.style), className: messagePanelClass.box(isUnsupportedNetworkError, styles.border, styles.bg, styles.text), role: kind === 'error' ? 'alert' : 'status', "aria-live": kind === 'error' ? 'assertive' : 'polite', children: [_jsxs("div", { className: messagePanelClass.titleRow, children: [_jsx("h3", { className: messagePanelClass.title, children: kind !== 'warning' && !errorMessage?.title ? title : '' }), _jsxs("div", { className: messagePanelClass.buttons, children: [_jsx(SmallYellowButton, { title: "Copy message", onClick: async () => {
                                         const text = `${kind !== 'warning' ? `${title}
 ` : ''}${bodyRef.current?.innerText ?? rawMsg}`;
                                         try {

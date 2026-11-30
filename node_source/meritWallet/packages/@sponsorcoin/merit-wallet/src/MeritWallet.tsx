@@ -40,17 +40,22 @@ import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFr
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
 import { PlatformCopyProvider } from '@sponsorcoin/spcoin-panels';
-import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleControl, OwnDisplayScale, useMetaTableScale, metaTableScaleControl, usePanelSizeScale, panelSizeScaleControl, PANEL_SCALE_MIN, PANEL_SCALE_MAX, TABLE_SCALE_MIN, TABLE_SCALE_MAX, META_SCALE_MIN, META_SCALE_MAX, FRAME_BASE_FACTOR } from './display/walletFrameScale';
+import { MouseScrollProvider, useWheelScroll } from './display/mouseScroll';
+import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleControl, OwnDisplayScale, useMetaTableScale, metaTableScaleControl, usePanelSizeScale, panelSizeScaleControl, PANEL_SCALE_MIN, PANEL_SCALE_MAX, useMessagePanelsScale, messagePanelsScaleControl, MESSAGE_SCALE_MIN, MESSAGE_SCALE_MAX, useMouseScrollScale, mouseScrollScaleControl, TABLE_SCALE_MIN, TABLE_SCALE_MAX, META_SCALE_MIN, META_SCALE_MAX, FRAME_BASE_FACTOR } from './display/walletFrameScale';
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { SP_COIN_DISPLAY, ACTIVE_LIST_PANEL_MODES } from '@sponsorcoin/spcoin-common/panels';
+import { useWalletDefaults } from './settings/useWalletDefaults';
+import WalletSettingsSection from './settings/WalletSettingsSection';
+import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom, type FoundDefaults } from './settings/walletDefaults';
+import { SLOT_FOR_DEFAULT_FIELD, DEFAULTS_LIST_TITLES, type DefaultSlot } from './settings/defaultSlots';
 import type { APP_TYPE } from '@sponsorcoin/spcoin-common';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
 import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
-import { loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
-import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider } from '@sponsorcoin/spcoin-panels';
+import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
+import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
 import {
   usePanelTree,
   usePanelVisible,
@@ -83,7 +88,7 @@ import {
   maxInputSz,
   TYPING_GRACE_MS,
 } from '@sponsorcoin/spcoin-exchange-engine';
-import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type ApplicationSyncMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar } from '@sponsorcoin/spcoin-panels';
+import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar } from '@sponsorcoin/spcoin-panels';
 import type { Wallet } from './wallet/wallet';
 import { domPlatform } from './platform/domPlatform';
 import { MeritPlatformContext, usePlatform, type MeritPlatform } from './platform/platform';
@@ -266,6 +271,14 @@ const LIST_PANEL_ID_FOR_MODE: Record<Exclude<ActiveListMode, null>, SP_COIN_DISP
   rewardsAccount: SP_COIN_DISPLAY.REMOTE_ACCOUNT_SEND_LIST,
   account: SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST,
   network: SP_COIN_DISPLAY.NETWORK_LIST,
+  // 2026-11-29 (owner: the Settings section): each default opens the shared list of its own kind
+  defaultsNetwork: SP_COIN_DISPLAY.NETWORK_LIST,
+  defaultsSpCoin: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
+  defaultsSellToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
+  defaultsBuyToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
+  defaultsActiveAccount: SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST,
+  defaultsRecipient: SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST,
+  defaultsAgent: SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST,
 };
 
 // Sample groups for AccountListCard.tsx (LOCAL_ACCOUNT_WALLET_LIST) — same
@@ -740,7 +753,7 @@ export interface MeritWalletProps {
   // real swap execution), so it can't live inside this always-shared
   // component (same reasoning as sellBalanceText above). Each already
   // self-gates on its own real panel-tree node (ZERO_X_TRADE_BUTTON /
-  // UNI_SELECT_PANEL) when built from the real web-app components, so this
+  // UNI_BUY_SELECT_PANEL) when built from the real web-app components, so this
   // component doesn't add a second visibility check on top — omit either
   // for no content (the extension today), not a regression.
   /** 2026-10-05, on request — the 0X engine's trade/submit
@@ -785,16 +798,13 @@ export interface MeritWalletProps {
   configMandatoryApproval?: boolean;
   onConfigMandatoryApprovalChange?: (mandatory: boolean) => void;
   configPasswordResetPanelContent?: React.ReactNode;
-  configSyncMode?: ApplicationSyncMode;
-  onConfigSyncModeChange?: (mode: ApplicationSyncMode) => void;
-  configSyncDescription?: string;
   /** 2026-11-28 (owner: Display Web is the web page's setting, not the wallet's): sections the HOST adds to the Config list (the web app's Display Web: where its page puts the wallet). A host with none passes nothing and the wallet shows none. */
   configHostSectionsContent?: React.ReactNode;
   configSecurityPanelContent?: React.ReactNode;
   /** The Config tab's "Backup file" section (derived from `wallet` when its key-keeping backend can make a backup file). */
   configBackupPanelContent?: React.ReactNode;
   /** The Config tab's Test Accounts section (loads Hardhat's standard accounts into the host's store); the component draws it. Omit to hide it. */
-  /** 2026-11-19: the Config tab's Test Accounts section, built by the HOST (the section lives in @meritWallets/meritDevSite, a package that never ships in a release), like configDevToolsContent. Absent: no section. */
+  /** 2026-11-19: the Config tab's Test Accounts section, built by the HOST (the section lives in @meritWallets/meritDevSite, a package that never ships in a release). Absent: no section. */
   configTestAccountsContent?: React.ReactNode;
   /** 2026-11-24 (owner): the Config tab's Test Sites section (open a test site in its own window). Test code: only a test project passes it. */
   configTestSitesContent?: React.ReactNode;
@@ -805,14 +815,13 @@ export interface MeritWalletProps {
   configUniSelectVisible?: boolean;
   onConfigUniswapEngineChange?: (checked: boolean) => void;
   /** The 0X engine checkbox's state (the host's own
-   *  usePanelVisible(ZERO_X_SELECT_PANEL) read — the engine's
+   *  usePanelVisible(ZERO_X_BUY_SELECT_PANEL) read — the engine's
    *  primary panel-tree flag since CONNECT_TRADE_BUTTON was
    *  removed 2026-10-05). */
   configZeroXEngineVisible?: boolean;
   onConfig0xEngineChange?: (checked: boolean) => void;
   configResetPanelsContent?: React.ReactNode;
   /** A host-supplied section shown last on the Config tab (the web app's dev-only shared-libraries sync/build control); the extension supplies none. */
-  configDevToolsContent?: React.ReactNode;
   configExtensionChannel?: MeritExtensionChannel;
   onConfigExtensionChannelChange?: (channel: MeritExtensionChannel) => void;
   configExtensionDownloadPath?: string;
@@ -916,9 +925,6 @@ function MeritWalletInner({
   configMandatoryApproval,
   onConfigMandatoryApprovalChange,
   configPasswordResetPanelContent,
-  configSyncMode,
-  onConfigSyncModeChange,
-  configSyncDescription,
   configHostSectionsContent,
   configSecurityPanelContent,
   configBackupPanelContent,
@@ -928,7 +934,6 @@ function MeritWalletInner({
   onConfigUniswapEngineChange,
   onConfig0xEngineChange,
   configResetPanelsContent,
-  configDevToolsContent,
   configExtensionChannel,
   onConfigExtensionChannelChange,
   configExtensionDownloadPath,
@@ -981,6 +986,8 @@ function MeritWalletInner({
   // the moment a result arrives.
   const showReceipt = useTransactionReceipt();
   const activeProfileRef = useRef<{ address?: string; name?: string; symbol?: string; logoURL?: string } | undefined>(undefined);
+  // the listed accounts' own details (name, symbol, image), kept for the Settings pane, which is built before the list is (the previous render's, which is all it needs)
+  const settingsAccountsRef = useRef<Array<{ address: string; name?: string; symbol?: string; logoURL?: string }>>([]);
   // 2026-09-30, real bug fix (live report — "the panel tree has closed
   // panels but they did not close in the GUI... each gate should be
   // directly connected to its associated panel"). Confirmed by reading the
@@ -1010,10 +1017,10 @@ function MeritWalletInner({
   const [sellTokenContract, setSellTokenContract] = useSellTokenContract();
   const [buyTokenContract, setBuyTokenContract] = useBuyTokenContract();
   // the wallet's Swap tab quotes through Uniswap, whose buy token is its own (the 0x buy token above is a different context): it is the sell picker's peer
-  const [uniBuyTokenContract] = useUniBuyTokenContract();
+  const [uniBuyTokenContract, setUniBuyTokenContract] = useUniBuyTokenContract();
   const activeListParams = useActiveListPanelParams();
   const { data: slippage, setBps: setSlippageBps } = useSlippage('zeroX');
-  // 2026-10-05, ZERO_X_SELECT_PANEL parity (live report: the web
+  // 2026-10-05, ZERO_X_BUY_SELECT_PANEL parity (live report: the web
   // app's buy row reads "You Receive ± 2.00% [cog]", the
   // extension's read plain "You Receive" with no cog) — the web
   // app's own composition feeds the shared ExchangeTradingPair
@@ -1060,6 +1067,10 @@ function MeritWalletInner({
   const tableScale = useTableDataScale();
   const metaTableScale = useMetaTableScale();
   const panelSizeScale = usePanelSizeScale();
+  const messagePanelsScale = useMessagePanelsScale();
+  // 2026-11-29 (owner: the mouse wheel was too aggressive): the Mouse Scroll size slows the wheel in the wallet's own scrolling areas
+  const mouseScroll = useMouseScrollScale();
+  const wheelRef = useWheelScroll(mouseScroll.percent);
   const ownScale = !configDisplaySizeContent;
   const menuSeeded = useRef(false);
   useEffect(() => {
@@ -1108,8 +1119,8 @@ function MeritWalletInner({
   const assetRadioOpen = usePanelVisible(SP_COIN_DISPLAY.ASSET_RADIO_PANELS);
   const walletPanelVisible = usePanelVisible(SP_COIN_DISPLAY.WALLET_PANEL) && assetRadioOpen;
   const sellVisible = usePanelVisible(SP_COIN_DISPLAY.SELL_SELECT_PANEL);
-  const zeroXVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_SELECT_PANEL);
-  const uniPanelVisible = usePanelVisible(SP_COIN_DISPLAY.UNI_SELECT_PANEL);
+  const zeroXVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL);
+  const uniPanelVisible = usePanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL);
   const swapArrowVisible = usePanelVisible(SP_COIN_DISPLAY.SWAP_ARROW_BUTTON);
   // 2026-09-29 — manageRadioPanels' own doc comment (MeritWalletProps)
   // explains why this needs to be conditional: a host that already runs
@@ -1409,6 +1420,32 @@ function MeritWalletInner({
       closeActiveListPanel('NAV_POP:MeritWallet:setActiveList:close');
     }
   };
+  // 2026-11-29 (owner: "after login the wallet opens with nothing in it ... if ACTIVE_LIST_PANEL is open then at least one child must be opened, default LOCAL_ACCOUNT_WALLET_LIST"):
+  // THE LIST CONTAINER IS NEVER LEFT EMPTY. Reproduced: a list left open when the tab is closed is saved as display stack [Trading Station, ASSET_SELECT_LIST_PANEL] plus its slot, but the flag of the list itself (NETWORK_LIST ...) is not saved, so after a login the container comes back with no child, draws nothing, and hides the tab under it.
+  // While the list container shows and no list is the active child, the wallet opens the list it was opened for (the saved slot), else the account list. It waits a moment first and then checks again: a list being CLOSED normally closes its child, its panel and its container one after another, and must not be mistaken for an empty one and reopened.
+  const emptyListState = useRef({ listPanelOpen, activeChild, slot: activeListModeLocal, setActiveList, openPanel });
+  emptyListState.current = { listPanelOpen, activeChild, slot: activeListModeLocal, setActiveList, openPanel };
+  useEffect(() => {
+    if (!listPanelOpen || activeChild) return;
+    const timer = setTimeout(() => {
+      const now = emptyListState.current;
+      if (!now.listPanelOpen || now.activeChild) return;
+      // 1) the wallet's own slot (it also restores that list's parameters), 2) the nested list that was saved as open (a list a panel opened, such as a token list), 3) the account list
+      const child = activeListPanelStore.getPersistedChild();
+      const savedChild = child != null && (ACTIVE_LIST_PANEL_MODES as readonly number[]).includes(child) ? (child as SP_COIN_DISPLAY) : null;
+      if (now.slot) {
+        engineTrace('MeritWallet:listChildRestored', { from: 'slot', slot: now.slot });
+        now.setActiveList(now.slot);
+      } else if (savedChild != null) {
+        engineTrace('MeritWallet:listChildRestored', { from: 'savedChild', child: SP_COIN_DISPLAY[savedChild] });
+        now.openPanel(savedChild, 'MeritWallet:listChildRestored');
+      } else {
+        engineTrace('MeritWallet:listChildRestored', { from: 'default', opened: 'account' });
+        now.setActiveList('account');
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [listPanelOpen, activeChild]);
   // A header chevron TOGGLES its list: down opens it (pushes the display stack), up closes it (pops it). Open = the local mode OR the tree flag of the list id (a host may have opened it through the tree).
   const toggleList = (mode: Exclude<ActiveListMode, null>) => {
     // open means the list is SHOWING (its panel open AND this mode active), not that the mode's own flag is set: the flag outlives a tab switch now (closing a panel closes just that panel)
@@ -1450,6 +1487,33 @@ function MeritWalletInner({
   const NATIVE_SEND_ADDRESS = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
   // 2026-10-11 -- the chain's native token record (bundled in the extension) names the token when the list has no native row, ahead of the network's own symbol (HH_BASE on the fork).
   const nativeMeta = useNativeToken();
+  // 2026-11-29 (owner: the Settings section): the wallet's default values, kept on this device, filled from the network when the page loads
+  const [appChainId] = useAppChainId();
+  const walletDefaults = useWalletDefaults();
+  const { exchangeContext: defaultsContext } = useExchangeContext();
+  // the Settings section shows the saved defaults; the network's name, symbol and image are read from the network list as it is now (the image is large and is not saved with the defaults)
+  const settingsView = (() => {
+    const v = defaultsViewFor(walletDefaults.defaults, appChainId);
+    const row = v.network ? (resolvedNetworkRows ?? []).find((r) => Number(r.id) === v.network!.chainId) : undefined;
+    // an image is not saved with a default (it can be large): a token's is read from the token list as it is now, the active account's from the wallet's own profile
+    const tokenLogo = (e: typeof v.swapSellTokenContract) => {
+      if (!e || e.logoURL) return e;
+      const r = (resolvedTokenRows ?? []).find((t) => String(t.address ?? '').toLowerCase() === e.address.toLowerCase());
+      return r ? { ...e, logoURL: r.iconSrc, symbol: e.symbol ?? r.symbol, name: e.name ?? r.name } : e;
+    };
+    // an account default shows the account's own name, symbol and image, read from the list of accounts as it is now (they are not saved with the default)
+    const accountFrom = (e: typeof v.activeAccount) => {
+      if (!e) return e;
+      const same = (a: string | undefined) => !!a && a.toLowerCase() === e.address.toLowerCase();
+      const profile = activeProfileRef.current;
+      const found = settingsAccountsRef.current.find((a) => same(a.address)) ?? (same(profile?.address) ? { address: e.address, name: profile?.name, symbol: profile?.symbol, logoURL: profile?.logoURL } : undefined);
+      // the account's own details as they are now win over what was saved when it was picked (a profile can be read, or renamed, after that); a saved "N/A" is no detail
+      const real = (v: string | undefined) => (v && v.trim() && v.trim().toUpperCase() !== 'N/A' ? v : undefined);
+      return found ? { ...e, name: real(found.name) ?? e.name, symbol: real(found.symbol) ?? e.symbol, logoURL: e.logoURL ?? found.logoURL } : e;
+    };
+    const withNetwork = v.network && row ? { ...v.network, name: v.network.name ?? row.name, symbol: v.network.symbol ?? row.symbol, logoURL: v.network.logoURL ?? row.iconSrc } : v.network;
+    return { ...v, network: withNetwork, activeSpCoinAddress: tokenLogo(v.activeSpCoinAddress), swapSellTokenContract: tokenLogo(v.swapSellTokenContract), swapBuyTokenContract: tokenLogo(v.swapBuyTokenContract), activeAccount: accountFrom(v.activeAccount), recipientAccount: accountFrom(v.recipientAccount), agentAccount: accountFrom(v.agentAccount) };
+  })();
   const nativeSendEntry = useMemo<PickedEntry>(() => {
     const row = (resolvedTokenRows ?? []).find((r) => String(r.address ?? '').toLowerCase() === NATIVE_SEND_ADDRESS.toLowerCase());
     const network = (resolvedNetworkRows ?? []).find((r) => r.isActive);
@@ -2161,7 +2225,40 @@ function MeritWalletInner({
         ownerId: 'sendRecipient',
       };
     }
-    // account | network
+    // 2026-11-29 (owner: the Settings section): a pick of a default is SAVED as the default; it never changes the live trading pair, account or network
+    const tokenDefaultField = mode === 'defaultsSpCoin' ? 'activeSpCoinAddress' : mode === 'defaultsSellToken' ? 'swapSellTokenContract' : mode === 'defaultsBuyToken' ? 'swapBuyTokenContract' : undefined;
+    if (tokenDefaultField) {
+      return {
+        feedType: FEED_TYPE.REMOTE_TOKEN_LIST,
+        onCommit: (asset: TokenContract | spCoinAccount) => {
+          const token = asset as TokenContract;
+          const address = toChecksumAddress(token.address as unknown as string);
+          if (address) walletDefaults.setField(appChainId, tokenDefaultField, { address, symbol: token.symbol, name: token.name, logoURL: token.logoURL, decimals: typeof token.decimals === 'number' ? token.decimals : undefined });
+          closeListOverlay();
+        },
+        selectOnLogoClick: true,
+        currentTokenAddress: defaultsViewFor(walletDefaults.defaults, appChainId)[tokenDefaultField]?.address,
+        ownerId: `defaults:${tokenDefaultField}`,
+        title: DEFAULTS_LIST_TITLES[mode as DefaultSlot],
+      };
+    }
+    if (mode === 'defaultsRecipient' || mode === 'defaultsAgent') {
+      const accountField = mode === 'defaultsRecipient' ? 'recipientAccount' : 'agentAccount';
+      return {
+        feedType: mode === 'defaultsRecipient' ? FEED_TYPE.REMOTE_RECIPIENT_ACCOUNTS : FEED_TYPE.REMOTE_AGENT_ACCOUNTS,
+        onCommit: (asset: TokenContract | spCoinAccount) => {
+          const account = asset as spCoinAccount;
+          const address = toChecksumAddress(account.address as unknown as string);
+          if (address) walletDefaults.setField(appChainId, accountField, { address, symbol: account.symbol, name: account.name, logoURL: account.logoURL });
+          closeListOverlay();
+        },
+        selectOnLogoClick: true,
+        currentTokenAddress: defaultsViewFor(walletDefaults.defaults, appChainId)[accountField]?.address,
+        ownerId: `defaults:${accountField}`,
+        title: DEFAULTS_LIST_TITLES[mode as DefaultSlot],
+      };
+    }
+    // account | network (and the defaults' own account and network lists, which the wallet draws and commits itself)
     return null;
   };
 
@@ -2341,9 +2438,6 @@ function MeritWalletInner({
                 mandatoryApproval: configMandatoryApproval,
                 onMandatoryApprovalChange: onConfigMandatoryApprovalChange,
                 passwordResetPanelContent: configPasswordResetPanelContent,
-                syncMode: configSyncMode,
-                onSyncModeChange: onConfigSyncModeChange,
-                syncDescription: configSyncDescription,
                 hostSectionsContent: configHostSectionsContent,
                 // 2026-11-13 (owner): the second-step rows (authenticator app / passkey) sit under the wallet's own security rows, from the host's securitySetup
                 securityPanelContent: securitySetup ? (parts: SecurityParts) => React.createElement(React.Fragment, null, React.createElement(SecuritySetupScreen, { ...securitySetup, passwordContent: parts.passwordSettings, accountButtons: parts.accountButtons }), configSecurityPanelContent) : configSecurityPanelContent,
@@ -2355,22 +2449,28 @@ function MeritWalletInner({
                 tableDataSizeContent: tableScaleControl(tableScale),
                 metaTableSizeContent: metaTableScaleControl(metaTableScale),
                 panelSizeContent: panelSizeScaleControl(panelSizeScale),
+                messagePanelsSizeContent: messagePanelsScaleControl(messagePanelsScale),
+                mouseScrollContent: mouseScrollScaleControl(mouseScroll),
+                settingsContent: React.createElement(WalletSettingsSection, { view: settingsView, onOpen: (field) => setActiveList(SLOT_FOR_DEFAULT_FIELD[field]) }),
                 // 2026-11-23 (owner): the Trading Engines boxes show what the Swap tab really draws (the engine's panels in the panel tree), not a host's copy that can fall behind; a host's handler still runs, and without one the box turns the engine's panels on/off itself
                 uniSelectVisible: uniPanelVisible,
                 onUniswapEngineChange: (checked: boolean) => {
-                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
                   setRealPanelVisible(SP_COIN_DISPLAY.UNI_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_RECIPIENT_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_SPONSOR_CONNECT_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
                   onConfigUniswapEngineChange?.(checked);
                 },
                 zeroXEngineVisible: zeroXVisible,
                 on0xEngineChange: (checked: boolean) => {
-                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_SELECT_PANEL, checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL, checked, 'WalletConfig:zeroXEngine');
                   setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_TOKEN_SELECT_DROP_DOWN, checked, 'WalletConfig:zeroXEngine');
                   setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_TRADE_BUTTON, checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_RECIPIENT_SELECT_PANEL, checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_SPONSOR_CONNECT_TRADE_BUTTON, checked, 'WalletConfig:zeroXEngine');
                   onConfig0xEngineChange?.(checked);
                 },
                 resetPanelsContent: configResetPanelsContent,
-                devToolsContent: configDevToolsContent,
                 // 2026-11-27 (owner): the Debug card sits at the bottom of the Exchange Context Layout section
                 debugPanelContent: React.createElement(DebugConfigSection),
                 extensionChannel: configExtensionChannel,
@@ -2430,6 +2530,7 @@ function MeritWalletInner({
   // the pill's "$symbol | $name" is the chain's own meta (assets/blockchains/<id>/info.json); the row's symbol and name stand in until it is read
   const activeChainInfo = useChainInfo(activeNetworkRow?.id, walletAssetBaseUrl ?? '');
   const flatAccountRows = effectiveAccountGroups.flatMap((group) => group.accounts);
+  settingsAccountsRef.current = flatAccountRows.map((a) => ({ address: String(a.address ?? ''), name: a.name, symbol: a.symbol, logoURL: a.iconSrc }));
   // 2026-10-13 (owner request): the wallet pill names the wallet whose group is ACTIVE in the list below it (the web's list keys its groups 'hardhat' = the dev keystore, 'metamask'), whenever the host has no
   // active account address to derive it from.
   const activeGroupId = effectiveAccountGroups.find((group) => group.isActiveSource)?.id;
@@ -2456,6 +2557,59 @@ function MeritWalletInner({
       ? ({ ...listedActive, name: activeAccountName || listedActive.name, symbol: activeAccountSymbol || listedActive.symbol, iconSrc: activeAccountLogoURL || listedActive.iconSrc, icon: listedActive.icon ?? hostActiveEntry.icon } as typeof listedActive)
       : listedActive ?? hostActiveEntry;
   activeProfileRef.current = activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined;
+  // 2026-11-29 (owner: the Settings section): with no saved setting, two defaults are filled from the network the page is on: the sell token is the native token, the buy token is the active spCoin. Everything else stays empty until it is set in Settings. A saved default is never overwritten, so this does nothing once they are there.
+  const knownSpCoin = defaultsContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress as TokenContract | string | undefined;
+  const knownSpCoinAddress = toChecksumAddress(typeof knownSpCoin === 'string' ? knownSpCoin : (knownSpCoin?.address as unknown as string | undefined));
+  const knownSpCoinSymbol = typeof knownSpCoin === 'object' ? knownSpCoin?.symbol : undefined;
+  const knownSpCoinName = typeof knownSpCoin === 'object' ? knownSpCoin?.name : undefined;
+  const knownSpCoinLogo = typeof knownSpCoin === 'object' ? knownSpCoin?.logoURL : undefined;
+  const knownSpCoinDecimals = typeof knownSpCoin === 'object' && typeof knownSpCoin?.decimals === 'number' ? knownSpCoin.decimals : undefined;
+  useEffect(() => {
+    if (!appChainId) return;
+    const found: FoundDefaults = {
+      native: nativeMeta && nativeMeta.chainId === appChainId ? { address: DEFAULT_NATIVE_TOKEN_ADDRESS, symbol: nativeMeta.symbol, name: nativeMeta.name, decimals: nativeMeta.decimals } : undefined,
+      spCoin: knownSpCoinAddress ? { address: knownSpCoinAddress, symbol: knownSpCoinSymbol, name: knownSpCoinName, logoURL: knownSpCoinLogo, decimals: knownSpCoinDecimals } : undefined,
+      // the wallet's own active account (name and symbol; its image is looked up live)
+      activeAccount: activeAccountEntry?.address ? { address: String(activeAccountEntry.address), name: activeAccountEntry.name, symbol: activeAccountEntry.symbol } : undefined,
+      // the network the wallet is on (its name and symbol; the image is looked up live, it is not saved)
+      network: Number.isInteger(Number(activeNetworkRow?.id)) && Number(activeNetworkRow?.id) > 0 ? { chainId: Number(activeNetworkRow?.id), name: activeChainInfo?.name ?? activeNetworkRow?.name, symbol: activeChainInfo?.symbol ?? activeNetworkRow?.symbol } : undefined,
+    };
+    engineTrace('MeritWallet:defaultsPopulate', { chain: appChainId, native: !!found.native, spCoin: !!found.spCoin });
+    walletDefaults.populate(appChainId, found);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appChainId, nativeMeta?.chainId, nativeMeta?.symbol, nativeMeta?.decimals, knownSpCoinAddress, knownSpCoinSymbol, knownSpCoinDecimals, activeNetworkRow?.id, activeAccountEntry?.address]);
+  // 2026-11-29 (owner: "yes", apply the defaults): the saved sell and buy defaults become the Swap tab's trading pair when the page loads, ONLY into an empty field and ONCE per network per page load (a field the person clears afterwards stays cleared, and a pair restored from before is never replaced).
+  // The sell token goes to the sell field and the buy token to each engine's buy field (Zero X and Uniswap). A default without decimals is not applied: a token without them cannot be used in an amount.
+  const appliedDefaults = useRef<{ sell?: number; buy?: number; uniBuy?: number }>({});
+  useEffect(() => {
+    if (!appChainId || activeTab !== 'SWAP') return;
+    const v = defaultsViewFor(walletDefaults.defaults, appChainId);
+    const sell = tradeTokenFrom(v.swapSellTokenContract, appChainId) as unknown as TokenContract | undefined;
+    const buy = tradeTokenFrom(v.swapBuyTokenContract, appChainId) as unknown as TokenContract | undefined;
+    const applied = appliedDefaults.current;
+    if (sell && applied.sell !== appChainId) {
+      applied.sell = appChainId;
+      if (!sellTokenContract) {
+        engineTrace('MeritWallet:defaultsApply', { side: 'sell', address: String(sell.address) });
+        setSellTokenContract(sell);
+      }
+    }
+    if (buy && applied.buy !== appChainId) {
+      applied.buy = appChainId;
+      if (!buyTokenContract) {
+        engineTrace('MeritWallet:defaultsApply', { side: 'buy|Zero X', address: String(buy.address) });
+        setBuyTokenContract(buy);
+      }
+    }
+    if (buy && applied.uniBuy !== appChainId) {
+      applied.uniBuy = appChainId;
+      if (!uniBuyTokenContract) {
+        engineTrace('MeritWallet:defaultsApply', { side: 'buy|Uniswap', address: String(buy.address) });
+        setUniBuyTokenContract(buy);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appChainId, activeTab, walletDefaults.defaults, sellTokenContract?.address, buyTokenContract?.address, uniBuyTokenContract?.address]);
   // 2026-09-24, ASSET_SELECT_LIST_PANEL real container (on request, after
   // discussion) — this whole block used to jump straight from
   // `activeListMode` to AssetListTable/AccountListRewardsPanel/
@@ -2574,6 +2728,13 @@ function MeritWalletInner({
             // row in this app -- the Recipient list included, which already
             // worked this way and is what the owner pointed to as correct.
             onSelect: () => {
+              // 2026-11-29 (owner: the Settings section): picking in the list opened for the default active account saves that default; it does not make the account active
+              if (activeListModeLocal === 'defaultsActiveAccount') {
+                const picked = toChecksumAddress(account.address);
+                if (picked) walletDefaults.setField(appChainId, 'activeAccount', { address: picked, symbol: account.symbol, name: account.name, logoURL: account.iconSrc });
+                setActiveList(null);
+                return;
+              }
               if (remoteSelection) {
                 if (account.address) remoteSelection.onToggle(account.address);
                 return;
@@ -2651,6 +2812,13 @@ function MeritWalletInner({
               })
             : undefined,
           onSelect: () => {
+            // 2026-11-29 (owner: the Settings section): picking in the list opened for the default network saves that default; it does not switch the network
+            if (activeListModeLocal === 'defaultsNetwork') {
+              const picked = Number(row.id);
+              if (Number.isInteger(picked) && picked > 0) walletDefaults.setField(appChainId, 'network', { chainId: picked, name: row.name, symbol: row.symbol, logoURL: row.iconSrc });
+              closeListOverlay();
+              return;
+            }
             closeListOverlay();
             onNetworkRowSelect?.(row.id);
           },
@@ -3029,6 +3197,8 @@ function MeritWalletInner({
         ? 'Network Details'
         : engineTokenTitle
         ? engineTokenTitle
+        : (activeListMode && DEFAULTS_LIST_TITLES[activeListMode as keyof typeof DEFAULTS_LIST_TITLES])
+        ? DEFAULTS_LIST_TITLES[activeListMode as keyof typeof DEFAULTS_LIST_TITLES]
         : activeListMode === 'sellToken' ||
     activeListMode === 'buyToken' ||
     activeListMode === 'sendToken'
@@ -3138,13 +3308,15 @@ function MeritWalletInner({
     <TableDataScaleProvider percent={tableScale.percent} onChange={tableScale.setPercent} min={TABLE_SCALE_MIN} max={TABLE_SCALE_MAX}>
     <MetaTableScaleProvider percent={metaTableScale.percent} onChange={metaTableScale.setPercent} min={META_SCALE_MIN} max={META_SCALE_MAX}>
     <PanelSizeScaleProvider percent={panelSizeScale.percent} onChange={panelSizeScale.setPercent} min={PANEL_SCALE_MIN} max={PANEL_SCALE_MAX}>
+    <MessagePanelsScaleProvider percent={messagePanelsScale.percent} onChange={messagePanelsScale.setPercent} min={MESSAGE_SCALE_MIN} max={MESSAGE_SCALE_MAX}>
+    <MouseScrollProvider percent={mouseScroll.percent}>
     <OwnDisplayScale own={ownScale} scale={frameScale}>
     <RefreshTreeProvider tree={refreshTree} refreshToken={refreshToken ?? 0} onDone={setTreeDoneToken}>
     <WalletBalanceContext.Provider value={walletBalanceValue}>
     {/* 2026-10-09: connect mode is derived from "no active account"; every action button below turns into a Connect button that opens the account list. */}
     <WalletConnectProvider hasAccount={!!String(activeAccountAddress ?? '').trim()} activeAddress={String(activeAccountAddress ?? '').trim()} openAccountList={() => setActiveList('account')}>
     <ActiveAccountProfileContext.Provider value={activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined}>
-    <div className={walletFrameClassName} style={ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked)}>
+    <div ref={wheelRef} className={walletFrameClassName} style={ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked)}>
       <style>{walletFrameCss}</style>
       {/* 2026-11-18: the login screen has its own header with no ladybug, so the debug button sits in its corner (the normal header carries it otherwise) */}
       {passwordPanelShowing && (
@@ -3402,6 +3574,8 @@ function MeritWalletInner({
     </WalletBalanceContext.Provider>
     </RefreshTreeProvider>
     </OwnDisplayScale>
+    </MouseScrollProvider>
+    </MessagePanelsScaleProvider>
     </PanelSizeScaleProvider>
     </MetaTableScaleProvider>
     </TableDataScaleProvider>

@@ -1,4 +1,4 @@
-import type { ApplicationSyncMode, MeritExtensionChannel, MeritWalletLocation, MeritWalletPasswordMode } from '@sponsorcoin/spcoin-panels';
+import type { MeritExtensionChannel, MeritWalletLocation, MeritWalletPasswordMode } from '@sponsorcoin/spcoin-panels';
 import { type WalletConfigAdapter } from './walletConfig';
 export declare const HOUR_OPTIONS: number[];
 export declare const MINUTE_OPTIONS: number[];
@@ -33,9 +33,6 @@ export declare function useWalletConfigPanelProps({ adapter, engine }: {
     onMandatorySecurityChange: (mandatory: boolean) => void;
     mandatoryApproval: boolean;
     onMandatoryApprovalChange: (mandatory: boolean) => void;
-    syncMode: ApplicationSyncMode;
-    onSyncModeChange: (mode: ApplicationSyncMode) => void;
-    syncDescription: string;
     location: MeritWalletLocation;
     onLocationChange: (loc: MeritWalletLocation) => void;
     showBackgroundPage: boolean;

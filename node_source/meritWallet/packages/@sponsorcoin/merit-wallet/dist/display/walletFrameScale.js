@@ -5,6 +5,7 @@
 import React, { useCallback, useState } from 'react';
 import { DisplaySizePanel, DisplayScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { usePlatform } from '../platform/platform';
+import { MOUSE_SCROLL_DEFAULT, MOUSE_SCROLL_MAX, MOUSE_SCROLL_MIN } from './wheelScroll';
 const KEY = 'merit.walletFrameScale.v2';
 const OLD_KEY = 'merit.walletFrameScale.v1';
 /** 2026-11-25 (owner): the screen the wallet drew at 83% is now 100%. The frame's zoom is the slider's percent times this factor, so 100% looks as 83% looked. A size saved under the old key (v1) is converted so the wallet looks the same. */
@@ -15,18 +16,22 @@ export const FRAME_SCALE_MIN = 50;
 export const FRAME_SCALE_MAX = 200;
 const META_KEY = 'merit.metaTableScale.v1';
 const PANEL_KEY = 'merit.panelSizeScale.v1';
+const MESSAGE_KEY = 'merit.messagePanelsScale.v1';
+const MOUSE_SCROLL_KEY = 'merit.mouseScrollScale.v1';
 export const META_SCALE_MIN = 50;
 export const META_SCALE_MAX = 200;
 export const PANEL_SCALE_MIN = 50;
 export const PANEL_SCALE_MAX = 200;
+export const MESSAGE_SCALE_MIN = 50;
+export const MESSAGE_SCALE_MAX = 200;
 export const TABLE_SCALE_MIN = 50;
 export const TABLE_SCALE_MAX = 200;
 // 2026-11-26 (owner): the browser-zoom compensation reads the device (window, matchMedia), so it lives in the platform folder, the wallet's injected adapter; re-exported here for the frame and the hosts
 import { REFERENCE_PIXEL_RATIO, browserZoomCompensation, useBrowserZoomCompensation } from '../platform/browserZoom';
 export { REFERENCE_PIXEL_RATIO, browserZoomCompensation, useBrowserZoomCompensation };
-function parse(raw, min, max) {
+function parse(raw, min, max, fallback = 100) {
     const n = Number(raw);
-    return raw !== null && Number.isFinite(n) && n >= min && n <= max ? n : 100;
+    return raw !== null && Number.isFinite(n) && n >= min && n <= max ? n : fallback;
 }
 /** The saved scale lives in the platform's own preference store (the wallet never touches the device itself). */
 export function useWalletFrameScale() {
@@ -72,6 +77,32 @@ export function usePanelSizeScale() {
 }
 export function panelSizeScaleControl(scale) {
     return React.createElement(DisplaySizePanel, { percent: scale.percent, onPercentChange: scale.setPercent, defaultPercent: 100, min: PANEL_SCALE_MIN, max: PANEL_SCALE_MAX, title: 'Panel Size', panelId: 'PANEL_SIZE_PANEL' });
+}
+/** 2026-11-29 (owner): the Message Panels size (the message panel and the ladybug log, with the errors and transactions they show), kept in the platform's preference store; 100 = as designed. */
+export function useMessagePanelsScale() {
+    const { storage } = usePlatform();
+    const [percent, set] = useState(() => parse(storage.get(MESSAGE_KEY), MESSAGE_SCALE_MIN, MESSAGE_SCALE_MAX));
+    const setPercent = useCallback((next) => {
+        set(next);
+        storage.set(MESSAGE_KEY, String(next));
+    }, [storage]);
+    return { percent, setPercent };
+}
+export function messagePanelsScaleControl(scale) {
+    return React.createElement(DisplaySizePanel, { percent: scale.percent, onPercentChange: scale.setPercent, defaultPercent: 100, min: MESSAGE_SCALE_MIN, max: MESSAGE_SCALE_MAX, title: 'Message Panels', panelId: 'MESSAGE_PANELS_SIZE_PANEL' });
+}
+/** 2026-11-29 (owner: the mouse wheel was too aggressive): the Mouse Scroll size, how far the wheel moves the wallet's panels as a percent of the browser's own distance. Starts at half speed (MOUSE_SCROLL_DEFAULT); 100 = the browser's own. */
+export function useMouseScrollScale() {
+    const { storage } = usePlatform();
+    const [percent, set] = useState(() => parse(storage.get(MOUSE_SCROLL_KEY), MOUSE_SCROLL_MIN, MOUSE_SCROLL_MAX, MOUSE_SCROLL_DEFAULT));
+    const setPercent = useCallback((next) => {
+        set(next);
+        storage.set(MOUSE_SCROLL_KEY, String(next));
+    }, [storage]);
+    return { percent, setPercent };
+}
+export function mouseScrollScaleControl(scale) {
+    return React.createElement(DisplaySizePanel, { percent: scale.percent, onPercentChange: scale.setPercent, defaultPercent: MOUSE_SCROLL_DEFAULT, min: MOUSE_SCROLL_MIN, max: MOUSE_SCROLL_MAX, title: 'Mouse Scroll', panelId: 'MOUSE_SCROLL_PANEL' });
 }
 /** 2026-11-24 (owner): the Meta Table Size (the detail screens' meta tables), kept in the platform's preference store; 100 = as designed. */
 export function useMetaTableScale() {

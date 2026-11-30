@@ -13,7 +13,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   MeritWalletPasswordMode,
-  ApplicationSyncMode,
   MeritWalletLocation,
   MeritExtensionChannel,
 } from '@sponsorcoin/spcoin-panels';
@@ -22,7 +21,6 @@ export interface MeritWalletConfigState {
   passwordMode: MeritWalletPasswordMode;
   mandatorySecurity: boolean;
   mandatoryApproval: boolean;
-  syncMode: ApplicationSyncMode;
   location: MeritWalletLocation;
   showBackgroundPage: boolean;
   modalMode: boolean;
@@ -36,7 +34,6 @@ export const DEFAULT_WALLET_CONFIG: MeritWalletConfigState = {
   passwordMode: 'appRequired',
   mandatorySecurity: false,
   mandatoryApproval: true,
-  syncMode: 'enable',
   location: 'FIXED',
   showBackgroundPage: true,
   modalMode: false,
@@ -45,7 +42,6 @@ export const DEFAULT_WALLET_CONFIG: MeritWalletConfigState = {
 };
 
 const PASSWORD_MODES: readonly MeritWalletPasswordMode[] = ['appRequired', 'firstApproved', 'methodRequired', 'disabled', 'persisted'];
-const SYNC_MODES: readonly ApplicationSyncMode[] = ['authorize', 'enable', 'disable'];
 const LOCATIONS: readonly MeritWalletLocation[] = ['CENTER', 'FIXED', 'FLOATING', 'SPLIT_PANE', 'STICK_TO_TOP'];
 const EXTENSION_CHANNELS: readonly MeritExtensionChannel[] = ['test', 'prod'];
 
@@ -79,14 +75,6 @@ function migratePasswordMode(value: unknown): unknown {
   if (value === 'skipGate') return 'methodRequired';
   return value;
 }
-/** The sync choice: a current syncMode wins; otherwise the two boolean flags older versions saved (docs/meritMigration.txt row 22: the web app's migration, now the one every host runs). */
-function migrateSyncMode(raw: Record<string, unknown>, fallback: ApplicationSyncMode): ApplicationSyncMode {
-  if (typeof raw.syncMode === 'string' && (SYNC_MODES as readonly string[]).includes(raw.syncMode)) return raw.syncMode as ApplicationSyncMode;
-  if (raw.syncDisabled === true) return 'disable';
-  if (raw.syncAuthorizationRequired === true) return 'authorize';
-  return fallback;
-}
-
 /** Turns whatever a host read from storage into a valid config (unknown or missing fields fall back to the defaults). */
 export function sanitizeWalletConfig(value: unknown): MeritWalletConfigState {
   const raw = (value ?? {}) as Partial<Record<keyof MeritWalletConfigState, unknown>>;
@@ -95,7 +83,6 @@ export function sanitizeWalletConfig(value: unknown): MeritWalletConfigState {
     passwordMode: pickEnum(migratePasswordMode(raw.passwordMode), PASSWORD_MODES, d.passwordMode),
     mandatorySecurity: pickBoolean(raw.mandatorySecurity, d.mandatorySecurity),
     mandatoryApproval: pickBoolean(raw.mandatoryApproval, d.mandatoryApproval),
-    syncMode: migrateSyncMode(raw as Record<string, unknown>, d.syncMode),
     location: pickEnum(raw.location, LOCATIONS, d.location),
     showBackgroundPage: pickBoolean(raw.showBackgroundPage, d.showBackgroundPage),
     modalMode: pickBoolean(raw.modalMode, d.modalMode),
@@ -138,18 +125,6 @@ export function passwordDescriptionFor(mode: MeritWalletPasswordMode): string {
     default:
       // Same fall-through as the web app's original chain of ternaries: anything that is not one of the three above reads as "persisted".
       return "Same as App, except the password is also stored encrypted so it survives a reload — a temporary bypass, not a hardened secret store: it protects against casually opening browser storage, not against anything that can already run code on this page. The timer above resets to the full duration every time the password is actually used, so an actively-used session effectively never expires; an idle one does.";
-  }
-}
-
-export function syncDescriptionFor(mode: ApplicationSyncMode): string {
-  switch (mode) {
-    case 'authorize':
-      return "Sync runs, and every sync mint requires the login password every time — the same way \"All Transaction Approval Required\" forces regular writes.";
-    case 'enable':
-      return "Sync runs using whatever password is already cached — it never prompts on its own. If nothing is cached yet, that sync cycle is silently skipped.";
-    case 'disable':
-    default:
-      return "The whole cross-process sync layer is off — no background pushes, no cross-session/cross-tab updates. Real writes (swap/stake/sponsor/send) are unaffected.";
   }
 }
 

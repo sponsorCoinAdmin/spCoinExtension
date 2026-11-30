@@ -28,9 +28,9 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { AssetSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
-export default function NetworkSelectDropDown({ icon, label = 'Not Connected', onSelectClick, onIconClick, onIconContextMenu, chevronUp = false, symbol, name, id, }) {
+export default function NetworkSelectDropDown({ icon, label = 'Not Connected', onSelectClick, onIconClick, onIconContextMenu, chevronUp = false, symbol, name, id, rootId = 'WALLET_NETWORK_HEADER', restrictRowClickToChevron = false, iconFitsText = false, }) {
     const twoLines = id !== undefined && id !== '';
-    return (_jsx(AssetSelectDropDown, { rootId: "WALLET_NETWORK_HEADER", hasEntity: true, icon: icon, 
+    return (_jsx(AssetSelectDropDown, { rootId: rootId, hasEntity: true, icon: icon, 
         // Fed into the address slot (not symbol/name), same as the real
         // trigger-mode file — renders inside the solid pill together with
         // the icon, copy button, and chevron.
@@ -52,5 +52,5 @@ export default function NetworkSelectDropDown({ icon, label = 'Not Connected', o
         // pill's visible area) silently did nothing. Passing the same
         // handler here — there's nothing real to toggle in this slot, so
         // clicking it should just open the picker like the rest of the pill.
-        onAddressClick: onSelectClick, onIconClick: onIconClick ? () => onIconClick() : undefined, onIconContextMenu: onIconContextMenu ? () => onIconContextMenu() : undefined, iconPanel: SP_COIN_DISPLAY.NETWORK_PANEL }));
+        onAddressClick: restrictRowClickToChevron ? undefined : onSelectClick, restrictRowClickToChevron: restrictRowClickToChevron, iconFitsText: iconFitsText, onIconClick: onIconClick ? () => onIconClick() : undefined, onIconContextMenu: onIconContextMenu ? () => onIconContextMenu() : undefined, iconPanel: SP_COIN_DISPLAY.NETWORK_PANEL }));
 }

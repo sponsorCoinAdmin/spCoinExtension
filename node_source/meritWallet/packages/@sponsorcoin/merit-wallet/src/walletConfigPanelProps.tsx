@@ -7,8 +7,8 @@
 // The result is spread onto the shared WalletConfigPanel (spcoin-panels). Nothing here imports web code.
 import { timeLimitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ScrollableDropdown } from '@sponsorcoin/spcoin-panels';
-import type { ApplicationSyncMode, MeritExtensionChannel, MeritWalletLocation, MeritWalletPasswordMode } from '@sponsorcoin/spcoin-panels';
-import { clampPersistedPasswordTimeoutHours, extensionDownloadPathFor, passwordDescriptionFor, syncDescriptionFor, useWalletConfig, type WalletConfigAdapter } from './walletConfig';
+import type { MeritExtensionChannel, MeritWalletLocation, MeritWalletPasswordMode } from '@sponsorcoin/spcoin-panels';
+import { clampPersistedPasswordTimeoutHours, extensionDownloadPathFor, passwordDescriptionFor, useWalletConfig, type WalletConfigAdapter } from './walletConfig';
 
 export const HOUR_OPTIONS = Array.from({ length: 25 }, (_, h) => h); // 0-24
 export const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, m) => m); // 0-59
@@ -62,7 +62,7 @@ export interface WalletConfigEngine {
 
 export function useWalletConfigPanelProps({ adapter, engine }: { adapter: WalletConfigAdapter; engine: WalletConfigEngine }) {
   const { state: config, set: setConfig } = useWalletConfig(adapter);
-  const { showBackgroundPage, modalMode, location, passwordMode, persistedPasswordTimeoutHours, mandatorySecurity, mandatoryApproval, syncMode, extensionChannel } = config;
+  const { showBackgroundPage, modalMode, location, passwordMode, persistedPasswordTimeoutHours, mandatorySecurity, mandatoryApproval, extensionChannel } = config;
   return {
     passwordMode,
     onPasswordModeChange: (mode: MeritWalletPasswordMode) => setConfig({ passwordMode: mode }),
@@ -73,9 +73,6 @@ export function useWalletConfigPanelProps({ adapter, engine }: { adapter: Wallet
     onMandatorySecurityChange: (mandatory: boolean) => setConfig({ mandatorySecurity: mandatory }),
     mandatoryApproval,
     onMandatoryApprovalChange: (mandatory: boolean) => setConfig({ mandatoryApproval: mandatory }),
-    syncMode,
-    onSyncModeChange: (mode: ApplicationSyncMode) => setConfig({ syncMode: mode }),
-    syncDescription: syncDescriptionFor(syncMode),
     location,
     onLocationChange: (loc: MeritWalletLocation) => setConfig({ location: loc }),
     showBackgroundPage,

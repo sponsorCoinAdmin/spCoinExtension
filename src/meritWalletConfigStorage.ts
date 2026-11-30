@@ -8,7 +8,6 @@ import { sanitizeWalletConfig, type MeritWalletConfigState } from '@sponsorcoin/
 export {
   DEFAULT_WALLET_CONFIG,
   passwordDescriptionFor,
-  syncDescriptionFor,
   extensionDownloadPathFor,
   type MeritWalletConfigState,
 } from '@sponsorcoin/merit-wallet';

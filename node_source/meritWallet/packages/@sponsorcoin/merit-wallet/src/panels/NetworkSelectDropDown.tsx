@@ -59,6 +59,12 @@ export interface NetworkSelectDropDownProps {
   symbol?: string;
   name?: string;
   id?: string | number;
+  /** 2026-11-30 (owner: the Settings pane's Network row is this dropdown): the element id of this pill (the header's is the default; a second one on the page names its own). */
+  rootId?: string;
+  /** Only the chevron opens the list; the address (here the chain id, which has nothing to expand) does not. Default false: the whole pill opens it, as in the header. */
+  restrictRowClickToChevron?: boolean;
+  /** The icon is as tall as the text beside it (see AssetSelectDropDown's iconFitsText). Default false. */
+  iconFitsText?: boolean;
 }
 
 export default function NetworkSelectDropDown({
@@ -71,11 +77,14 @@ export default function NetworkSelectDropDown({
   symbol,
   name,
   id,
+  rootId = 'WALLET_NETWORK_HEADER',
+  restrictRowClickToChevron = false,
+  iconFitsText = false,
 }: NetworkSelectDropDownProps) {
   const twoLines = id !== undefined && id !== '';
   return (
     <AssetSelectDropDown
-      rootId="WALLET_NETWORK_HEADER"
+      rootId={rootId}
       hasEntity
       icon={icon}
       // Fed into the address slot (not symbol/name), same as the real
@@ -106,7 +115,9 @@ export default function NetworkSelectDropDown({
       // pill's visible area) silently did nothing. Passing the same
       // handler here — there's nothing real to toggle in this slot, so
       // clicking it should just open the picker like the rest of the pill.
-      onAddressClick={onSelectClick}
+      onAddressClick={restrictRowClickToChevron ? undefined : onSelectClick}
+      restrictRowClickToChevron={restrictRowClickToChevron}
+      iconFitsText={iconFitsText}
       onIconClick={onIconClick ? () => onIconClick() : undefined}
       onIconContextMenu={onIconContextMenu ? () => onIconContextMenu() : undefined}
       iconPanel={SP_COIN_DISPLAY.NETWORK_PANEL}

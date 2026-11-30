@@ -18,7 +18,7 @@ import { useBackButtonSync } from './useBackButtonSync';
 import { publicClientFor } from './chainClients';
 import BrowserProviders from './BrowserProviders';
 import { getNetworkConfiguration, listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import { describeRecents, engineTrace, loadAccountRecord, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
+import { describeRecents, engineTrace, loadAccountRecord, peekAccountProfile, resolveAccountProfile, subscribeProfileEpoch, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { createBrowserSponsorHosts } from './browserSponsor';
 import { createBrowserSend, type BrowserSendParams } from './browserSend';
 import { useBrowserApproval } from './useBrowserApproval';
@@ -206,9 +206,24 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   }, [chain.chainId]);
 
   // The account list and its selection: the wallet builds the list from the vault (the wallet object) and asks the host to make an account active. Without this the list falls back to SAMPLE rows and a pick saves nothing.
+  // 2026-11-30 (owner: the account list and header read "N/A | Hardhat 3" while the account's own profile says "HH_BASE_3 | Wilma Flintstone"): the list is asked for each account's public profile (name and symbol), as the web app's list is. What is held already answers at once; the rest is
+  // read once per address (the same profile reader every dropdown uses) and the list is built again when it lands, or when a refresh forgets the held profiles.
+  const [profilesVersion, setProfilesVersion] = useState(0);
+  const profilesAsked = useRef(new Set<string>());
+  useEffect(() => subscribeProfileEpoch(() => { profilesAsked.current.clear(); setProfilesVersion((n) => n + 1); }), []);
+  const describeAccount = useCallback((address: string) => {
+    const held = peekAccountProfile(address);
+    const key = address.toLowerCase();
+    if (!profilesAsked.current.has(key)) {
+      profilesAsked.current.add(key);
+      void resolveAccountProfile(address).then((profile) => { if (profile?.name || profile?.symbol) setProfilesVersion((n) => n + 1); }).catch(() => undefined);
+    }
+    return held && (held.name || held.symbol) ? { name: held.name, symbol: held.symbol } : undefined;
+  }, []);
   const approverHost = useMemo(
     () => ({
       nativeWalletId: 'browserVault' as const,
+      describeAccount,
       platform: 'web' as const,
       setActiveAccount: async (picked: string) => {
         await core.vault.setActive(picked); // the vault remembers the choice across reloads
@@ -217,7 +232,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
       clearActiveAccount: () => setAddress(undefined),
       setActiveAuthenticator: (picked: string, id: Parameters<typeof core.wallet.setActiveAuthenticator>[1]) => core.wallet.setActiveAuthenticator(picked, id),
     }),
-    [core],
+    [core, describeAccount, profilesVersion],
   );
 
   // the Rewards tab and the Sponsor tab's staking list: contract reads over the page's RPC, claims and un-stakes through the approval queue

@@ -67,7 +67,6 @@ import {
   readMeritWalletConfigState,
   writeMeritWalletConfigState,
   passwordDescriptionFor,
-  syncDescriptionFor,
   extensionDownloadPathFor,
 } from './src/meritWalletConfigStorage';
 import {
@@ -1068,7 +1067,7 @@ async function renderWallet() {
                  // it snaps back on the next render. That was the live "Config
                  // is not working" report; this block is the fix.
                  //
-                 // passwordMode / mandatorySecurity / mandatoryApproval / syncMode
+                 // passwordMode / mandatorySecurity / mandatoryApproval
                  // persist and are selectable, but their ENFORCEMENT has no
                  // consumer in this host yet — the web app reads them from inside
                  // provider.ts / getConnectedSigner.ts, which do not run here.
@@ -1099,9 +1098,6 @@ async function renderWallet() {
                 // React state), same pattern as configMandatorySecurity above.
                 configPersistedTimeoutHours: walletConfig.getState().persistedPasswordTimeoutHours,
                 onConfigPersistedTimeoutHoursChange: (value) => walletConfig.set({ persistedPasswordTimeoutHours: value }),
-                configSyncMode: walletConfig.getState().syncMode,
-                onConfigSyncModeChange: (mode) => walletConfig.set({ syncMode: mode }),
-                configSyncDescription: syncDescriptionFor(walletConfig.getState().syncMode),
                 configExtensionChannel: walletConfig.getState().extensionChannel,
                 onConfigExtensionChannelChange: (channel) => walletConfig.set({ extensionChannel: channel }),
                 configExtensionDownloadPath: extensionDownloadPathFor(walletConfig.getState().extensionChannel),

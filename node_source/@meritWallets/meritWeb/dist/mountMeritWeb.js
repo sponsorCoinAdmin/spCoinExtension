@@ -11,18 +11,15 @@ import { resolveWalletType } from './walletType';
 import { disableBrowserZoom } from './disableBrowserZoom';
 import { closeWallet } from './closeWindow';
 import CloseConfirm from './CloseConfirm';
-import { recordPopupTimeline } from './popupLog';
 import { mountPiecesFromInjectables } from './injectables';
 // 2026-11-27 (owner): the X asks first, then closes the way closeWindow.ts says; a host that injects its own close (the extension, the phones) keeps its own behaviour with no question.
 function ClosableWallet({ close, children }) {
     const [asking, setAsking] = React.useState(false);
     return (_jsxs(_Fragment, { children: [children(close ?? (() => setAsking(true))), asking && _jsx(CloseConfirm, { onConfirm: () => { setAsking(false); closeWallet(); }, onCancel: () => setAsking(false) })] }));
 }
-export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }) {
+export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent, fit }) {
     // 2026-11-25 (owner): no browser pinch zoom; the wallet's own pinch (Display Size, Meta Table Size) still works
     disableBrowserZoom();
-    // 2026-11-26 (owner): a window opened by another page records what it does in its first seconds (see popupLog.ts)
-    recordPopupTimeline();
     // 2026-11-26 (owner: "just do your best estimate and open once, stop the flashing"): a window opened from Config -> Test Sites is NOT resized, hidden or measured. It only tells the opener where it landed (rq = the width the opener asked window.open for), so the opener's estimate for the next window gets better.
     try {
         const requested = Number(new URLSearchParams(window.location.search).get('rq'));
@@ -47,5 +44,5 @@ export function mountMeritWeb({ element, core, snapshot, injectables, walletType
     const merged = platformOptions ? { ...domPlatform, ...platformOptions } : undefined;
     const close = onClose ?? injected.onClose;
     // the wallet fills its window, side to side and top to bottom, with square corners: the holding container is the one that rounds them
-    createRoot(element).render(_jsx("div", { style: { height: '100%' }, children: _jsx(ClosableWallet, { close: close, children: (onClose) => _jsx(MeritWalletBrowser, { core: core, walletType: type, platform: merged, docked: true, fullWidth: true, data: snapshot, configTestAccountsContent: configTestAccountsContent, configTestSitesContent: configTestSitesContent, onClose: onClose }) }) }));
+    createRoot(element).render(_jsx("div", { style: fit ? undefined : { height: '100%' }, children: _jsx(ClosableWallet, { close: close, children: (onClose) => _jsx(MeritWalletBrowser, { core: core, walletType: type, platform: merged, docked: !fit, fullWidth: true, data: snapshot, configTestAccountsContent: configTestAccountsContent, configTestSitesContent: configTestSitesContent, onClose: onClose }) }) }));
 }

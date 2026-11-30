@@ -17,5 +17,7 @@ export interface MountMeritWebOptions {
     /** test-only sections a test page may inject (Test Accounts, Test Sites). The package has none of its own: a release page passes nothing. */
     configTestAccountsContent?: React.ReactNode;
     configTestSitesContent?: React.ReactNode;
+    /** 2026-11-29 (embedded mode): shrink-wrap to the wallet's own content (up to a maximum the page sets) instead of filling the window, so a frame can size itself to it. Default false. */
+    fit?: boolean;
 }
-export declare function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }: MountMeritWebOptions): void;
+export declare function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent, fit }: MountMeritWebOptions): void;

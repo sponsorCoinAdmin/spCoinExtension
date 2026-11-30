@@ -22,7 +22,6 @@ export {
   persistedTimeoutMs,
   isIdleLockDue,
   passwordDescriptionFor,
-  syncDescriptionFor,
   extensionDownloadPathFor,
   createWalletConfig,
   useWalletConfig,

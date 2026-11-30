@@ -11,7 +11,6 @@ import { resolveWalletType } from './walletType';
 import { disableBrowserZoom } from './disableBrowserZoom';
 import { closeWallet } from './closeWindow';
 import CloseConfirm from './CloseConfirm';
-import { recordPopupTimeline } from './popupLog';
 import { mountPiecesFromInjectables, type MeritWebInjectables } from './injectables';
 
 export interface MountMeritWebOptions {
@@ -29,6 +28,8 @@ export interface MountMeritWebOptions {
   /** test-only sections a test page may inject (Test Accounts, Test Sites). The package has none of its own: a release page passes nothing. */
   configTestAccountsContent?: React.ReactNode;
   configTestSitesContent?: React.ReactNode;
+  /** 2026-11-29 (embedded mode): shrink-wrap to the wallet's own content (up to a maximum the page sets) instead of filling the window, so a frame can size itself to it. Default false. */
+  fit?: boolean;
 }
 
 // 2026-11-27 (owner): the X asks first, then closes the way closeWindow.ts says; a host that injects its own close (the extension, the phones) keeps its own behaviour with no question.
@@ -42,11 +43,9 @@ function ClosableWallet({ close, children }: { close: (() => void) | undefined; 
   );
 }
 
-export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }: MountMeritWebOptions): void {
+export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent, fit }: MountMeritWebOptions): void {
   // 2026-11-25 (owner): no browser pinch zoom; the wallet's own pinch (Display Size, Meta Table Size) still works
   disableBrowserZoom();
-  // 2026-11-26 (owner): a window opened by another page records what it does in its first seconds (see popupLog.ts)
-  recordPopupTimeline();
   // 2026-11-26 (owner: "just do your best estimate and open once, stop the flashing"): a window opened from Config -> Test Sites is NOT resized, hidden or measured. It only tells the opener where it landed (rq = the width the opener asked window.open for), so the opener's estimate for the next window gets better.
   try {
     const requested = Number(new URLSearchParams(window.location.search).get('rq'));
@@ -70,9 +69,9 @@ export function mountMeritWeb({ element, core, snapshot, injectables, walletType
   const close = onClose ?? injected.onClose;
   // the wallet fills its window, side to side and top to bottom, with square corners: the holding container is the one that rounds them
   createRoot(element).render(
-    <div style={{ height: '100%' }}>
+    <div style={fit ? undefined : { height: '100%' }}>
       <ClosableWallet close={close}>
-        {(onClose) => <MeritWalletBrowser core={core} walletType={type} platform={merged} docked fullWidth data={snapshot} configTestAccountsContent={configTestAccountsContent} configTestSitesContent={configTestSitesContent} onClose={onClose} />}
+        {(onClose) => <MeritWalletBrowser core={core} walletType={type} platform={merged} docked={!fit} fullWidth data={snapshot} configTestAccountsContent={configTestAccountsContent} configTestSitesContent={configTestSitesContent} onClose={onClose} />}
       </ClosableWallet>
     </div>,
   );

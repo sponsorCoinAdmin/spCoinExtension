@@ -7,6 +7,8 @@ export declare const META_SCALE_MIN = 50;
 export declare const META_SCALE_MAX = 200;
 export declare const PANEL_SCALE_MIN = 50;
 export declare const PANEL_SCALE_MAX = 200;
+export declare const MESSAGE_SCALE_MIN = 50;
+export declare const MESSAGE_SCALE_MAX = 200;
 export declare const TABLE_SCALE_MIN = 50;
 export declare const TABLE_SCALE_MAX = 200;
 import { REFERENCE_PIXEL_RATIO, browserZoomCompensation, useBrowserZoomCompensation } from '../platform/browserZoom';
@@ -35,6 +37,24 @@ export declare function usePanelSizeScale(): {
     setPercent(next: number): void;
 };
 export declare function panelSizeScaleControl(scale: {
+    percent: number;
+    setPercent(next: number): void;
+}): React.ReactNode;
+/** 2026-11-29 (owner): the Message Panels size (the message panel and the ladybug log, with the errors and transactions they show), kept in the platform's preference store; 100 = as designed. */
+export declare function useMessagePanelsScale(): {
+    percent: number;
+    setPercent(next: number): void;
+};
+export declare function messagePanelsScaleControl(scale: {
+    percent: number;
+    setPercent(next: number): void;
+}): React.ReactNode;
+/** 2026-11-29 (owner: the mouse wheel was too aggressive): the Mouse Scroll size, how far the wheel moves the wallet's panels as a percent of the browser's own distance. Starts at half speed (MOUSE_SCROLL_DEFAULT); 100 = the browser's own. */
+export declare function useMouseScrollScale(): {
+    percent: number;
+    setPercent(next: number): void;
+};
+export declare function mouseScrollScaleControl(scale: {
     percent: number;
     setPercent(next: number): void;
 }): React.ReactNode;

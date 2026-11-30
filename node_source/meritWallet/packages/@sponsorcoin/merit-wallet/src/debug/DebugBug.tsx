@@ -4,10 +4,13 @@
 // the ladybug button for the header, its dump panel, the Config check box and the one hook that wires the hotkey and the error capture. The text itself comes from debugStore.ts, the same in every app.
 'use client';
 
-import { debugBugStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dropdownProbe } from '../platform/dropdownProbe';
+import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { existenceStatsReport, feedCacheReport, feedPrefetchReport } from '@sponsorcoin/spcoin-exchange-engine';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import DialogPortal from '../DialogPortal';
+import { useMouseScrollPercent, useWheelScroll } from '../display/mouseScroll';
 import { usePlatform } from '../platform/platform';
 import { meritDebug } from './debugStore';
 
@@ -34,6 +37,8 @@ export function useDebugRuntime(): void {
     meritDebug.setSection('device', () => platform.deviceInfo?.() ?? {});
     // 2026-11-28 (owner: "add bug info"): the list cache and the idle prefetch (kept or not, loading, how long, how many rows, who started it)
     meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport() }) as never);
+    // 2026-11-29 (owner: the dropdown icon size): the icon, text block, name line and button sizes of the Settings rows and the header's dropdowns, measured on screen
+    meritDebug.setSection('dropdownIcons', dropdownProbe as never);
     return () => {
       offKey?.();
       offError?.();
@@ -86,6 +91,11 @@ function DumpButton({ onClick, children }: { onClick: () => void; children: Reac
 
 function DebugPanel({ onClose }: { onClose(): void }) {
   const platform = usePlatform();
+  // 2026-11-29 (owner: the Message Panels size): the ladybug log follows the Message Panels slider and can be pinched
+  const messageScale = useMessagePanelsScale();
+  const pinchLog = usePinchMessagePanels();
+  // the log draws in a portal, outside the wallet frame, so it takes the Mouse Scroll size itself
+  const wheelRef = useWheelScroll(useMouseScrollPercent());
   const [text, setText] = useState('Reading...');
   const [copied, setCopied] = useState(false);
   const refresh = useCallback(() => void meritDebug.buildDump().then(setText), []);
@@ -100,8 +110,8 @@ function DebugPanel({ onClose }: { onClose(): void }) {
   }, [refresh]);
   return (
     <DialogPortal>
-      <div id="MERIT_DEBUG_PANEL" style={debugBugStyle.overlay}>
-        <div style={debugBugStyle.bar}>
+      <div id="MERIT_DEBUG_PANEL" ref={wheelRef} style={debugBugStyle.overlay}>
+        <div style={mergeStyle(debugBugStyle.bar, tableDataScaleZoomStyle(messageScale))}>
           <span style={debugBugStyle.title}>Debug dump</span>
           <DumpButton onClick={refresh}>Refresh</DumpButton>
           <DumpButton
@@ -122,7 +132,7 @@ function DebugPanel({ onClose }: { onClose(): void }) {
           <DumpButton onClick={() => { meritDebug.clear(); refresh(); }}>Clear</DumpButton>
           <DumpButton onClick={onClose}>Close</DumpButton>
         </div>
-        <pre style={debugBugStyle.pre} onTouchStart={() => { lastTouch.current = Date.now(); }} onPointerDown={() => { lastTouch.current = Date.now(); }}>{text}</pre>
+        <pre ref={pinchLog.ref} style={mergeStyle(mergeStyle(debugBugStyle.pre, tableDataScaleZoomStyle(messageScale)), pinchLog.style)} onTouchStart={() => { lastTouch.current = Date.now(); }} onPointerDown={() => { lastTouch.current = Date.now(); }}>{text}</pre>
       </div>
     </DialogPortal>
   );

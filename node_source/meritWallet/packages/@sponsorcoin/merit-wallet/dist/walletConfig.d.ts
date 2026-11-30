@@ -1,9 +1,8 @@
-import type { MeritWalletPasswordMode, ApplicationSyncMode, MeritWalletLocation, MeritExtensionChannel } from '@sponsorcoin/spcoin-panels';
+import type { MeritWalletPasswordMode, MeritWalletLocation, MeritExtensionChannel } from '@sponsorcoin/spcoin-panels';
 export interface MeritWalletConfigState {
     passwordMode: MeritWalletPasswordMode;
     mandatorySecurity: boolean;
     mandatoryApproval: boolean;
-    syncMode: ApplicationSyncMode;
     location: MeritWalletLocation;
     showBackgroundPage: boolean;
     modalMode: boolean;
@@ -29,7 +28,6 @@ export interface MeritWalletStored {
 /** The stored text (the web app's localStorage value, null when nothing is saved) as a valid record: nothing saved, not JSON or not an object gives the defaults; a field that is missing or invalid takes its default. */
 export declare function parseMeritWalletStored(text: string | null | undefined): MeritWalletStored;
 export declare function passwordDescriptionFor(mode: MeritWalletPasswordMode): string;
-export declare function syncDescriptionFor(mode: ApplicationSyncMode): string;
 export declare function extensionDownloadPathFor(channel: MeritExtensionChannel): string;
 export interface WalletConfigAdapter {
     /** The persisted config right now. */

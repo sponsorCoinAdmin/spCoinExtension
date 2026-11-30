@@ -22,9 +22,9 @@ import type { ErrorMessage, MessageAccountEntry, MessageTokenEntry } from '@spon
 import { MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
 import { usePanelVisible, usePanelTree, getPanelOpenLog, describePanelOpen, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { errorPanelDisplayStore } from './errorPanelDisplayStore';
-import { MESSAGE_STATUS_STYLES, classifyMessageStatus, SmallYellowButton, TokenLogo } from '@sponsorcoin/spcoin-panels';
+import { MESSAGE_STATUS_STYLES, classifyMessageStatus, SmallYellowButton, TokenLogo, useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import MessageDetailsSection from './MessageDetailsSection';
-import { messagePanelClass, walletPartClass, transactionConfirmPanelStyle, messageContractLogoStyle, removeAccountStyle, dialogStyle, acknowledgeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { messagePanelClass, tableDataScaleZoomStyle, mergeStyle, walletPartClass, transactionConfirmPanelStyle, messageContractLogoStyle, removeAccountStyle, dialogStyle, acknowledgeStyle } from '@sponsorcoin/spcoin-common/styles';
 import AcknowledgeDialog from './AcknowledgeDialog';
 import { scheduleClipboardClear } from './clipboardClear';
 import { Eye, EyeOff } from 'lucide-react';
@@ -313,6 +313,9 @@ export default function MessagePanelReal({
 }: MessagePanelRealProps) {
   const visible = usePanelVisible(panelId);
   const { closePanel } = usePanelTree();
+  // 2026-11-29 (owner: the Message Panels size): the message, its errors and its transactions follow the Message Panels slider, and a two-finger pinch on the message changes it
+  const messageScale = useMessagePanelsScale();
+  const pinchMessage = usePinchMessagePanels();
   // 2026-10-06, on request — every message gets a Copy button and a close X in its top right.
   // Copy reads the rendered body (not the header row), so the account/token breakdown is included.
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -378,6 +381,8 @@ export default function MessagePanelReal({
     <div className={messagePanelClass.outer}>
       <div
         id="MESSAGE_PANEL"
+        ref={pinchMessage.ref}
+        style={mergeStyle(tableDataScaleZoomStyle(messageScale), pinchMessage.style)}
         className={messagePanelClass.box(isUnsupportedNetworkError, styles.border, styles.bg, styles.text)}
         role={kind === 'error' ? 'alert' : 'status'}
         aria-live={kind === 'error' ? 'assertive' : 'polite'}

@@ -2,7 +2,7 @@ import React from 'react';
 import { MeritWalletType } from './walletType';
 import { type PeerConnection } from './peer/peerConnection';
 import type { APP_TYPE } from '@sponsorcoin/spcoin-common';
-import { type AssetListEntry, type AccountListGroup, type AccountListRemoteSelection, type FetchBalance, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type ApplicationSyncMode, type MeritExtensionChannel } from '@sponsorcoin/spcoin-panels';
+import { type AssetListEntry, type AccountListGroup, type AccountListRemoteSelection, type FetchBalance, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel } from '@sponsorcoin/spcoin-panels';
 import type { Wallet } from './wallet/wallet';
 import { type MeritPlatform } from './platform/platform';
 import { type WalletDerivation } from './wallet/walletProps';
@@ -254,16 +254,13 @@ export interface MeritWalletProps {
     configMandatoryApproval?: boolean;
     onConfigMandatoryApprovalChange?: (mandatory: boolean) => void;
     configPasswordResetPanelContent?: React.ReactNode;
-    configSyncMode?: ApplicationSyncMode;
-    onConfigSyncModeChange?: (mode: ApplicationSyncMode) => void;
-    configSyncDescription?: string;
     /** 2026-11-28 (owner: Display Web is the web page's setting, not the wallet's): sections the HOST adds to the Config list (the web app's Display Web: where its page puts the wallet). A host with none passes nothing and the wallet shows none. */
     configHostSectionsContent?: React.ReactNode;
     configSecurityPanelContent?: React.ReactNode;
     /** The Config tab's "Backup file" section (derived from `wallet` when its key-keeping backend can make a backup file). */
     configBackupPanelContent?: React.ReactNode;
     /** The Config tab's Test Accounts section (loads Hardhat's standard accounts into the host's store); the component draws it. Omit to hide it. */
-    /** 2026-11-19: the Config tab's Test Accounts section, built by the HOST (the section lives in @meritWallets/meritDevSite, a package that never ships in a release), like configDevToolsContent. Absent: no section. */
+    /** 2026-11-19: the Config tab's Test Accounts section, built by the HOST (the section lives in @meritWallets/meritDevSite, a package that never ships in a release). Absent: no section. */
     configTestAccountsContent?: React.ReactNode;
     /** 2026-11-24 (owner): the Config tab's Test Sites section (open a test site in its own window). Test code: only a test project passes it. */
     configTestSitesContent?: React.ReactNode;
@@ -274,14 +271,13 @@ export interface MeritWalletProps {
     configUniSelectVisible?: boolean;
     onConfigUniswapEngineChange?: (checked: boolean) => void;
     /** The 0X engine checkbox's state (the host's own
-     *  usePanelVisible(ZERO_X_SELECT_PANEL) read — the engine's
+     *  usePanelVisible(ZERO_X_BUY_SELECT_PANEL) read — the engine's
      *  primary panel-tree flag since CONNECT_TRADE_BUTTON was
      *  removed 2026-10-05). */
     configZeroXEngineVisible?: boolean;
     onConfig0xEngineChange?: (checked: boolean) => void;
     configResetPanelsContent?: React.ReactNode;
     /** A host-supplied section shown last on the Config tab (the web app's dev-only shared-libraries sync/build control); the extension supplies none. */
-    configDevToolsContent?: React.ReactNode;
     configExtensionChannel?: MeritExtensionChannel;
     onConfigExtensionChannelChange?: (channel: MeritExtensionChannel) => void;
     configExtensionDownloadPath?: string;

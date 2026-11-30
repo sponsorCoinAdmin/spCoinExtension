@@ -65,6 +65,8 @@ export interface TokenSelectDropDownProps {
   onExpandedChange?: (expanded: boolean) => void;
   /** When true, only the chevron opens the token list; the rest of the pill (including the icon) is otherwise inert to row-open clicks. */
   restrictRowClickToChevron?: boolean;
+  /** The icon is as tall as the text beside it (see AssetSelectDropDown's iconFitsText). Default false. */
+  iconFitsText?: boolean;
   copyLabel?: string;
   /** Outer wrapper's own positioning — matches the original's absolute top-[12px]/right-[20px]/min-w-[50px], now inline so it doesn't depend on Tailwind. Override for a caller needing different placement. */
   style?: React.CSSProperties;
@@ -99,6 +101,7 @@ export default function TokenSelectDropDown({
   collapseKey,
   onExpandedChange,
   restrictRowClickToChevron = false,
+  iconFitsText = false,
   copyLabel = 'Copy token address',
   style,
   dataPanelRoot,
@@ -157,6 +160,7 @@ export default function TokenSelectDropDown({
         onAddressClick={onAddressClick}
         iconPanel={iconPanel}
         restrictRowClickToChevron={restrictRowClickToChevron}
+        iconFitsText={iconFitsText}
         addrPrePostSize={addrPrePostSize}
         panelGateId={panelGateId}
         panelGate={panelGate}

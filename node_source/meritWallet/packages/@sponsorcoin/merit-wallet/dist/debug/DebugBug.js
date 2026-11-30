@@ -4,10 +4,13 @@
 // the ladybug button for the header, its dump panel, the Config check box and the one hook that wires the hotkey and the error capture. The text itself comes from debugStore.ts, the same in every app.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { debugBugStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dropdownProbe } from '../platform/dropdownProbe';
+import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { existenceStatsReport, feedCacheReport, feedPrefetchReport } from '@sponsorcoin/spcoin-exchange-engine';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import DialogPortal from '../DialogPortal';
+import { useMouseScrollPercent, useWheelScroll } from '../display/mouseScroll';
 import { usePlatform } from '../platform/platform';
 import { meritDebug } from './debugStore';
 const ENABLED_KEY = 'merit.debug.enabled.v1';
@@ -32,6 +35,8 @@ export function useDebugRuntime() {
         meritDebug.setSection('device', () => platform.deviceInfo?.() ?? {});
         // 2026-11-28 (owner: "add bug info"): the list cache and the idle prefetch (kept or not, loading, how long, how many rows, who started it)
         meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport() }));
+        // 2026-11-29 (owner: the dropdown icon size): the icon, text block, name line and button sizes of the Settings rows and the header's dropdowns, measured on screen
+        meritDebug.setSection('dropdownIcons', dropdownProbe);
         return () => {
             offKey?.();
             offError?.();
@@ -55,6 +60,11 @@ function DumpButton({ onClick, children }) {
 }
 function DebugPanel({ onClose }) {
     const platform = usePlatform();
+    // 2026-11-29 (owner: the Message Panels size): the ladybug log follows the Message Panels slider and can be pinched
+    const messageScale = useMessagePanelsScale();
+    const pinchLog = usePinchMessagePanels();
+    // the log draws in a portal, outside the wallet frame, so it takes the Mouse Scroll size itself
+    const wheelRef = useWheelScroll(useMouseScrollPercent());
     const [text, setText] = useState('Reading...');
     const [copied, setCopied] = useState(false);
     const refresh = useCallback(() => void meritDebug.buildDump().then(setText), []);
@@ -68,7 +78,7 @@ function DebugPanel({ onClose }) {
         }, 2000);
         return () => clearInterval(timer);
     }, [refresh]);
-    return (_jsx(DialogPortal, { children: _jsxs("div", { id: "MERIT_DEBUG_PANEL", style: debugBugStyle.overlay, children: [_jsxs("div", { style: debugBugStyle.bar, children: [_jsx("span", { style: debugBugStyle.title, children: "Debug dump" }), _jsx(DumpButton, { onClick: refresh, children: "Refresh" }), _jsx(DumpButton
+    return (_jsx(DialogPortal, { children: _jsxs("div", { id: "MERIT_DEBUG_PANEL", ref: wheelRef, style: debugBugStyle.overlay, children: [_jsxs("div", { style: mergeStyle(debugBugStyle.bar, tableDataScaleZoomStyle(messageScale)), children: [_jsx("span", { style: debugBugStyle.title, children: "Debug dump" }), _jsx(DumpButton, { onClick: refresh, children: "Refresh" }), _jsx(DumpButton
                         // 2026-11-27: copies the dump on screen, inside the press (iOS Safari refuses a copy that waits for anything first, which is what building a new dump did)
                         , { 
                             // 2026-11-27: copies the dump on screen, inside the press (iOS Safari refuses a copy that waits for anything first, which is what building a new dump did)
@@ -79,7 +89,7 @@ function DebugPanel({ onClose }) {
                                 }, () => setText((current) => `${current}\n[copy refused by this browser: select the text and copy by hand]`));
                             }, children: copied ? 'Copied' : 'Copy' }), platform.canShareText?.() && platform.shareText ? (
                         // 2026-11-27 (owner): the phone's share sheet (Messages, Mail, Notes, Copy...) for the dump on screen, opened inside the press
-                        _jsx(DumpButton, { onClick: () => { void platform.shareText?.(text, 'Merit Wallet debug dump').catch(() => undefined); }, children: "Share" })) : null, _jsx(DumpButton, { onClick: () => { meritDebug.clear(); refresh(); }, children: "Clear" }), _jsx(DumpButton, { onClick: onClose, children: "Close" })] }), _jsx("pre", { style: debugBugStyle.pre, onTouchStart: () => { lastTouch.current = Date.now(); }, onPointerDown: () => { lastTouch.current = Date.now(); }, children: text })] }) }));
+                        _jsx(DumpButton, { onClick: () => { void platform.shareText?.(text, 'Merit Wallet debug dump').catch(() => undefined); }, children: "Share" })) : null, _jsx(DumpButton, { onClick: () => { meritDebug.clear(); refresh(); }, children: "Clear" }), _jsx(DumpButton, { onClick: onClose, children: "Close" })] }), _jsx("pre", { ref: pinchLog.ref, style: mergeStyle(mergeStyle(debugBugStyle.pre, tableDataScaleZoomStyle(messageScale)), pinchLog.style), onTouchStart: () => { lastTouch.current = Date.now(); }, onPointerDown: () => { lastTouch.current = Date.now(); }, children: text })] }) }));
 }
 /** The header button: nothing when debug is off. */
 export function DebugBugButton() {

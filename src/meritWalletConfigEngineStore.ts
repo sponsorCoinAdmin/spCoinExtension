@@ -26,7 +26,7 @@ export function getEngineSetters(): EngineSetters | null {
 
 export function readEngineVisibility(): EngineVisibility {
   return {
-    uniSelectVisible: panelStore.isVisible(SP_COIN_DISPLAY.UNI_SELECT_PANEL),
-    zeroXEngineVisible: panelStore.isVisible(SP_COIN_DISPLAY.ZERO_X_SELECT_PANEL),
+    uniSelectVisible: panelStore.isVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL),
+    zeroXEngineVisible: panelStore.isVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL),
   };
 }

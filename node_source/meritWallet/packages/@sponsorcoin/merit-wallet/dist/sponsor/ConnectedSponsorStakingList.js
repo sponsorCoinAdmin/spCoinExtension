@@ -434,7 +434,6 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose })
             setActiveUnstakeKey(null);
         }
     }, [listMode, host, sponsor, fetchList, setErrorMessage, openPanel, recipients, stakeInfoByAddress, exchangeContext, activeProfile, decimals, showReceipt]);
-    const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
     // the account this list is for, as the wallet header shows it (name, symbol, picture) when it is the active one: the popup's Sponsor avatar and the panel's Sponsor row both use it
     const sponsorAccountForPopup = account(activeProfile?.address && activeProfile.address.toLowerCase() === sponsor.toLowerCase() ? activeProfile : { address: sponsor });
     return (_jsx(SponsorStakingListPanel, { recipients: recipients, stakeInfoByAddress: stakeInfoByAddress, decimals: decimals, loading: loading, error: error, activeUnstakeKey: activeUnstakeKey, accountCellSlot: ROW_ACCOUNT_CELL, avatarSlot: ROW_AVATAR, loadingContent: _jsx(LoadingText, {}), confirmPopupContent: ({ isOpen, target, totalAmount, onConfirm, onCancel }) => (_jsx(StakeConfirmPopup, { isOpen: isOpen, mode: "REVOKE", isSpCoin: true, spCoinContract: host.spCoinContract, 

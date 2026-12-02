@@ -484,7 +484,6 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose }:
     }
   }, [listMode, host, sponsor, fetchList, setErrorMessage, openPanel, recipients, stakeInfoByAddress, exchangeContext, activeProfile, decimals, showReceipt]);
 
-  const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
   // the account this list is for, as the wallet header shows it (name, symbol, picture) when it is the active one: the popup's Sponsor avatar and the panel's Sponsor row both use it
   const sponsorAccountForPopup = account(activeProfile?.address && activeProfile.address.toLowerCase() === sponsor.toLowerCase() ? activeProfile : { address: sponsor });
 

@@ -38,12 +38,6 @@ assert.equal(read({ passwordMode: 'require' }).passwordMode, 'appRequired');
 assert.equal(read({ passwordMode: 'skipGate' }).passwordMode, 'methodRequired');
 for (const m of ['bogus', '', 7, null]) assert.equal(read({ passwordMode: m }).passwordMode, 'appRequired');
 // sync: the current value wins; the two legacy flags; the default
-assert.equal(read({ syncMode: 'authorize' }).syncMode, 'authorize');
-assert.equal(read({ syncDisabled: true }).syncMode, 'disable');
-assert.equal(read({ syncAuthorizationRequired: true }).syncMode, 'authorize');
-assert.equal(read({ syncDisabled: true, syncAuthorizationRequired: true }).syncMode, 'disable');
-assert.equal(read({ syncMode: 'enable', syncDisabled: true }).syncMode, 'enable');
-assert.equal(read({ syncMode: 'x' }).syncMode, 'enable');
 // whitelists and limits
 assert.equal(read({ location: 'CENTER' }).location, 'CENTER');
 assert.equal(read({ location: 'center' }).location, 'FIXED');

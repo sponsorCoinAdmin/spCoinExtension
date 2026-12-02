@@ -54,7 +54,7 @@ await test('the executor gets the contract, the calldata, the chain, the RPC and
   assert.equal(call.data, core.encodeClaimCalldata('claimOnChainTotalRewards', ACCOUNT));
   assert.equal(call.chainId, 31337);
   assert.equal(call.rpcUrl, 'http://rpc');
-  assert.equal(call.display.title, 'Claim Rewards');
+  assert.equal(call.display.title, 'Approve Total Rewards Claim');
   assert.equal(call.display.label, 'claimOnChainTotalRewards');
   assert.equal(out.transactionHash, '0xabc');
   assert.equal(out.methodName, 'claimOnChainTotalRewards');

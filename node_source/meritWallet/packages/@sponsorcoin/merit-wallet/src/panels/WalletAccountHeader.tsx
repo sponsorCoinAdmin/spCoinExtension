@@ -104,6 +104,8 @@ export interface WalletAccountHeaderProps {
    *  behavior). Omit — the default — and every badge is inert regardless
    *  of `roles`. */
   onRoleClick?: (role: 'sponsor' | 'recipient' | 'agent') => void;
+  /** 2026-12-01 (owner: activeOnly, default true): true shows only the roles the account HAS (the green boxes); false shows all three, a role it lacks in red. */
+  activeOnly?: boolean;
 }
 
 const DEFAULT_ROLES: WalletAccountHeaderRoles = { isSponsor: false, isRecipient: false, isAgent: false };
@@ -149,33 +151,21 @@ function DefaultAccountPill(props: Pick<WalletAccountHeaderProps, 'icon' | 'addr
 function DefaultRoleTable({
   roles = DEFAULT_ROLES,
   onRoleClick,
-}: Pick<WalletAccountHeaderProps, 'roles' | 'onRoleClick'>) {
+  activeOnly = true,
+}: Pick<WalletAccountHeaderProps, 'roles' | 'onRoleClick' | 'activeOnly'>) {
+  const cells = [
+    { show: roles.isSponsor, node: (last: boolean) => <RoleCell key="S" label="S" active={roles.isSponsor} title={roles.isSponsor ? 'Sponsor Account — click to open Rewards' : 'Not a Sponsor Account'} onClick={roles.isSponsor && onRoleClick ? () => onRoleClick('sponsor') : undefined} borderRight={!last} /> },
+    { show: roles.isRecipient, node: (last: boolean) => <RoleCell key="R" label="R" active={roles.isRecipient} title={roles.isRecipient ? 'Recipient Account — click to open Rewards' : 'Not a Recipient Account'} onClick={roles.isRecipient && onRoleClick ? () => onRoleClick('recipient') : undefined} borderRight={!last} /> },
+    { show: roles.isAgent, node: (last: boolean) => <RoleCell key="A" label="A" active={roles.isAgent} title={roles.isAgent ? 'Agent Account — click to open Rewards' : 'Not an Agent Account'} onClick={roles.isAgent && onRoleClick ? () => onRoleClick('agent') : undefined} borderRight={!last} /> },
+  ];
+  const shown = activeOnly ? cells.filter((c) => c.show) : cells;
+  if (shown.length === 0) return null;
   return (
     <div style={accountHeaderStyle.roleBox}>
       <table style={accountHeaderStyle.roleTable}>
         <tbody>
           <tr>
-            <RoleCell
-              label="S"
-              active={roles.isSponsor}
-              title={roles.isSponsor ? 'Sponsor Account — click to open Rewards' : 'Not a Sponsor Account'}
-              onClick={roles.isSponsor && onRoleClick ? () => onRoleClick('sponsor') : undefined}
-              borderRight
-            />
-            <RoleCell
-              label="R"
-              active={roles.isRecipient}
-              title={roles.isRecipient ? 'Recipient Account — click to open Rewards' : 'Not a Recipient Account'}
-              onClick={roles.isRecipient && onRoleClick ? () => onRoleClick('recipient') : undefined}
-              borderRight
-            />
-            <RoleCell
-              label="A"
-              active={roles.isAgent}
-              title={roles.isAgent ? 'Agent Account — click to open Rewards' : 'Not an Agent Account'}
-              onClick={roles.isAgent && onRoleClick ? () => onRoleClick('agent') : undefined}
-              borderRight={false}
-            />
+            {shown.map((c, i) => c.node(i === shown.length - 1))}
           </tr>
         </tbody>
       </table>
@@ -192,6 +182,7 @@ export default function WalletAccountHeader({
   name,
   placeholderLabel,
   roles,
+  activeOnly,
   onSelectClick,
   onIconClick,
   onActivate,
@@ -216,7 +207,7 @@ export default function WalletAccountHeader({
   // roleSlot === null is an explicit "render nothing" — distinct from
   // undefined ("caller didn't pass one, use the default").
   const resolvedRole =
-    roleSlot === null ? null : roleSlot ?? <DefaultRoleTable roles={roles} onRoleClick={onRoleClick} />;
+    roleSlot === null ? null : roleSlot ?? <DefaultRoleTable roles={roles} onRoleClick={onRoleClick} activeOnly={activeOnly} />;
 
   // 2026-11-24 (owner): a two-finger pinch on this bar changes the Display Size
   const pinch = usePinchDisplay();
@@ -227,13 +218,13 @@ export default function WalletAccountHeader({
       style={mergeStyle(accountHeaderStyle.row, pinch.style)}
     >
       <div style={accountHeaderStyle.pill}>
-        <PanelGate panel={SP_COIN_DISPLAY.ACCOUNT_SELECT_DROP_DOWN} lazyLoad={false}>
+        <PanelGate panel={SP_COIN_DISPLAY.ACCOUNT_SELECT_DROP_DOWN}>
           {resolvedPill}
         </PanelGate>
       </div>
       {resolvedRole && (
         <div style={accountHeaderStyle.role}>
-          <PanelGate panel={SP_COIN_DISPLAY.ROLE_TABLE_COMPONENT} lazyLoad={false}>
+          <PanelGate panel={SP_COIN_DISPLAY.ACCOUNT_ROLE_COMPONENT}>
             {resolvedRole}
           </PanelGate>
         </div>

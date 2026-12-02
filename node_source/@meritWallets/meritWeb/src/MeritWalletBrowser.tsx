@@ -210,13 +210,23 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   // read once per address (the same profile reader every dropdown uses) and the list is built again when it lands, or when a refresh forgets the held profiles.
   const [profilesVersion, setProfilesVersion] = useState(0);
   const profilesAsked = useRef(new Set<string>());
+  const profileRetries = useRef(new Map<string, number>());
   useEffect(() => subscribeProfileEpoch(() => { profilesAsked.current.clear(); setProfilesVersion((n) => n + 1); }), []);
   const describeAccount = useCallback((address: string) => {
     const held = peekAccountProfile(address);
     const key = address.toLowerCase();
     if (!profilesAsked.current.has(key)) {
       profilesAsked.current.add(key);
-      void resolveAccountProfile(address).then((profile) => { if (profile?.name || profile?.symbol) setProfilesVersion((n) => n + 1); }).catch(() => undefined);
+      // 2026-12-02 (owner: the header read "N/A | Hardhat 7" for an account whose profile says "HH_BASE_7 | Jane Baby Girl"): an answer with no name (the account service not ready yet, a failed read) used to be final, so the vault's name stayed for the whole session.
+      // It is forgotten after a few seconds, so the next time the list is built the profile is asked for again.
+      // (at most 3 more asks per account: an account that really has no profile must not be asked for for ever)
+      const forget = () => {
+        const tries = profileRetries.current.get(key) ?? 0;
+        if (tries >= 3) return;
+        profileRetries.current.set(key, tries + 1);
+        setTimeout(() => { profilesAsked.current.delete(key); setProfilesVersion((n) => n + 1); }, 4000);
+      };
+      void resolveAccountProfile(address).then((profile) => { if (profile?.name || profile?.symbol) setProfilesVersion((n) => n + 1); else forget(); }).catch(forget);
     }
     return held && (held.name || held.symbol) ? { name: held.name, symbol: held.symbol } : undefined;
   }, []);

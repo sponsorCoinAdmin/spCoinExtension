@@ -5,11 +5,12 @@
 // components/views/RadioOverlayPanels/ManageSponsorshipsPanel.tsx runs. What the web wrapper took from web-only modules is supplied here by the host through RewardsHost:
 // where the run-script endpoint is, which contract and chain, and how a CLAIM is executed (the web app's server script; the extension signs it with the vault).
 'use client';
-import { jsx as _jsx } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { panelBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePlatform } from '../platform/platform';
 import { setStakingListMode } from '../sponsor/stakingListMode';
+import ConnectedSponsorStakingList from '../sponsor/ConnectedSponsorStakingList';
 import { createChainClock } from './chainClock';
 import { meritDebug } from '../debug/debugStore';
 import { withRoleFlags } from './accountRoleFlags';
@@ -26,11 +27,26 @@ export default function ConnectedRewardsPanel({ host, extras = {} }) {
     const useRegisterRefresh = extras.useRegisterRefresh ?? noopRegisterRefresh;
     const { exchangeContext } = useExchangeContext();
     const pendingVisible = usePanelVisible(SP_COIN_DISPLAY.MANAGE_PENDING_REWARDS);
+    // 2026-12-02 (owner): the Unstake button's confirmation runs over this page (the list's own logic, nothing of the list drawn)
+    const [unstakeAllOpen, setUnstakeAllOpen] = useState(false);
     const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
     // the account analysed: the one picked in the dropdown at the left of the Auto Refresh row, else the active account
     const pickedAccountAddr = String(extras.accountPicker?.address ?? '').trim();
     const activeAccountAddr = pickedAccountAddr || String(activeAccount?.address ?? '').trim();
     const activeContractAddr = host.contractAddress();
+    // does this wallet own the key of the account analysed? unknown (no host answer yet, or no way to tell) counts as owned
+    const [ownedByWallet, setOwnedByWallet] = useState(undefined);
+    useEffect(() => {
+        if (!host.ownsAccount || !activeAccountAddr) {
+            setOwnedByWallet(undefined);
+            return undefined;
+        }
+        let stale = false;
+        host.ownsAccount(activeAccountAddr).then((owned) => { if (!stale)
+            setOwnedByWallet(owned); }).catch(() => { if (!stale)
+            setOwnedByWallet(undefined); });
+        return () => { stale = true; };
+    }, [host, activeAccountAddr]);
     const accessSource = host.accessSource ?? 'local';
     const [localAutoRefresh, setAutoRefresh] = useState(false);
     useEffect(() => setAutoRefresh(platform.storage.get(AUTO_REFRESH_KEY) === 'true'), [platform]);
@@ -118,22 +134,27 @@ export default function ConnectedRewardsPanel({ host, extras = {} }) {
     const { unstakeAllSponsorships, goToSponsorStakeTab, onOpenRewardsByAccountType, onCloseRewardsByAccountType } = useManageSponsorshipsNavigation({ pendingVisible });
     if (!isActive)
         return null;
-    return (_jsx("div", { style: panelBoxStyle.fill, children: _jsx(ManageSponsorshipsPanel, { tradingAmountText: tradingAmountDisplay, stakedAmountText: stakedAmountDisplay, pendingAmountText: pendingTotalAmountDisplay, totalCoinsText: totalCoinsDisplay, tradingOrStalledLoading: tradingOrStakedLoading, tradingIsZero: tradingIsZero, onStake: goToSponsorStakeTab, onUnstake: () => { setStakingListMode({ kind: 'unstake' }); unstakeAllSponsorships(); }, 
-            // The Staked label does nothing on a click (owner request 2026-11-13); the Unstake button is the way to the Un-Stake list.
-            stakedIsZero: stakedIsZero, autoRefresh: autoRefresh, onAutoRefreshChange: changeAutoRefresh, pendingVisible: pendingVisible, pendingInitialLoading: pendingInitialLoading, pendingRoleUnavailable: pendingRoleUnavailable, pendingIsZero: pendingIsZero, pendingClaimInProgress: totalReward.loading && totalReward.action === 'claim', pendingClaimDisabled: !pendingInitialLoading && ((totalReward.loading && totalReward.action === 'claim') || !activeContractAddr || !activeAccountAddr), pendingErrorText: totalReward.error, onPendingEstimate: () => {
-                if (!pendingRoleUnavailable)
-                    void runTotalRewardAction('estimate');
-            }, onPendingClaim: () => void runTotalRewardAction('claim'), onOpenPendingGroup: onOpenRewardsByAccountType, onPendingHeaderEstimate: () => void runAvailableRoleRewardEstimates(), onClosePendingGroup: onCloseRewardsByAccountType, rewardRows: rewardRows, 
-            // 2026-11-23 (owner): the Sponsor / Recipient / Agent label opens that role's rewards list in Claim mode (Sponsor: what you sponsor; Recipient / Agent: who sponsors you); its buttons claim. The row's own Claim button claims that role directly, with the approve receipt.
-            onRoleShow: (role) => {
-                // the Claim list is built for the account the Rewards pill shows (the picked account, else the active one), not always the active account
-                setStakingListMode({ kind: 'claim', role, account: pickedAccountAddr || undefined });
-                unstakeAllSponsorships();
-            }, onRoleClaim: (role) => void runRewardAction(role, 'claim'), accountSelectContent: extras.accountPicker ? (_jsx(AccountSelectDropDown, { rootId: "REWARDS_ACCOUNT_SELECT_DROP_DOWN", hasEntity: !!activeAccountAddr, address: activeAccountAddr, symbol: pickedAccountAddr ? undefined : activeAccount?.symbol, name: pickedAccountAddr ? undefined : activeAccount?.name, label: "Select Account", copyLabel: "Copy Account Address", showDisplay: ASSET_SELECT_DISPLAY.ICON |
-                    ASSET_SELECT_DISPLAY.SYMBOL |
-                    ASSET_SELECT_DISPLAY.NAME |
-                    ASSET_SELECT_DISPLAY.ADDRESS |
-                    ASSET_SELECT_DISPLAY.COPY |
-                    ASSET_SELECT_DISPLAY.CHEVRON_DN |
-                    ASSET_SELECT_DISPLAY.ADDR_COMP, onSelectClick: () => extras.accountPicker?.onPick(), addrPrePostSize: 4 })) : undefined, addressSelectContent: _jsx(AssetSelectDisplayProvider, { children: _jsx(AssetSelectProvider, { containerType: SP_COIN_DISPLAY.MANAGE_SPONSORSHIPS_PANEL, closePanelCallback: () => extras.onClose?.(), setSelectedAssetCallback: () => undefined, children: _jsx(AddressSelect, { callingParent: "ManageSponsorshipsPanel", defaultAddress: extras.depositAddress ?? host.contractAddress(), bypassDefaultFsm: true, useActiveAddr: true, shortAddr: true, preText: "Deposit Account:", showAccount: false }) }) }) }) }));
+    return (_jsxs("div", { style: panelBoxStyle.fill, children: [unstakeAllOpen && extras.stakingHost ? _jsx(ConnectedSponsorStakingList, { host: extras.stakingHost, headless: true, onClose: () => setUnstakeAllOpen(false) }) : null, _jsx(ManageSponsorshipsPanel, { tradingAmountText: tradingAmountDisplay, stakedAmountText: stakedAmountDisplay, pendingAmountText: pendingTotalAmountDisplay, totalCoinsText: totalCoinsDisplay, tradingOrStalledLoading: tradingOrStakedLoading, tradingIsZero: tradingIsZero, onStake: goToSponsorStakeTab, onUnstake: () => { if (extras.stakingHost) {
+                    setUnstakeAllOpen(true);
+                    return;
+                } setStakingListMode({ kind: 'unstake', all: true }); unstakeAllSponsorships(); }, 
+                // 2026-12-02 (owner): the Staked TEXT opens the Staked list (the Un-Stake list, each sponsorship with its own Unstake button); the Unstake BUTTON beside it asks for the confirmation to un-stake everything, over this page.
+                onStakedLabelClick: () => { setStakingListMode({ kind: 'unstake' }); unstakeAllSponsorships(); }, stakedIsZero: stakedIsZero, autoRefresh: autoRefresh, onAutoRefreshChange: changeAutoRefresh, pendingVisible: pendingVisible, pendingInitialLoading: pendingInitialLoading, pendingRoleUnavailable: pendingRoleUnavailable, pendingIsZero: pendingIsZero, accountNotOwner: ownedByWallet === false, pendingClaimInProgress: totalReward.loading && totalReward.action === 'claim', pendingClaimDisabled: !pendingInitialLoading && ((totalReward.loading && totalReward.action === 'claim') || !activeContractAddr || !activeAccountAddr), pendingErrorText: totalReward.error, onPendingEstimate: () => {
+                    if (!pendingRoleUnavailable)
+                        void runTotalRewardAction('estimate');
+                }, onPendingClaim: () => void runTotalRewardAction('claim'), onOpenPendingGroup: onOpenRewardsByAccountType, onPendingHeaderEstimate: () => void runAvailableRoleRewardEstimates(), onClosePendingGroup: onCloseRewardsByAccountType, rewardRows: rewardRows, 
+                // 2026-11-23 (owner): the Sponsor / Recipient / Agent label opens that role's rewards list in Claim mode (Sponsor: what you sponsor; Recipient / Agent: who sponsors you); its buttons claim. The row's own Claim button claims that role directly, with the approve receipt.
+                onRoleShow: (role) => {
+                    // the Claim list is built for the account the Rewards pill shows (the picked account, else the active one), not always the active account
+                    setStakingListMode({ kind: 'claim', role, account: pickedAccountAddr || undefined });
+                    unstakeAllSponsorships();
+                }, onRoleClaim: (role) => void runRewardAction(role, 'claim'), accountSelectContent: extras.accountPicker ? (_jsx(AccountSelectDropDown, { rootId: "REWARDS_ACCOUNT_SELECT_DROP_DOWN", 
+                    // 2026-12-02 (owner): this row's picture sat 2px too high and was clipped; only this picker's picture moves
+                    iconTopPx: 0, hasEntity: !!activeAccountAddr, address: activeAccountAddr, symbol: pickedAccountAddr ? undefined : activeAccount?.symbol, name: pickedAccountAddr ? undefined : activeAccount?.name, label: "Select Account", copyLabel: "Copy Account Address", showDisplay: ASSET_SELECT_DISPLAY.ICON |
+                        ASSET_SELECT_DISPLAY.SYMBOL |
+                        ASSET_SELECT_DISPLAY.NAME |
+                        ASSET_SELECT_DISPLAY.ADDRESS |
+                        ASSET_SELECT_DISPLAY.COPY |
+                        ASSET_SELECT_DISPLAY.CHEVRON_DN |
+                        ASSET_SELECT_DISPLAY.ADDR_COMP, onSelectClick: () => extras.accountPicker?.onPick(), addrPrePostSize: 4 })) : undefined, addressSelectContent: _jsx(AssetSelectDisplayProvider, { children: _jsx(AssetSelectProvider, { containerType: SP_COIN_DISPLAY.MANAGE_SPONSORSHIPS_PANEL, closePanelCallback: () => extras.onClose?.(), setSelectedAssetCallback: () => undefined, children: _jsx(AddressSelect, { callingParent: "ManageSponsorshipsPanel", defaultAddress: extras.depositAddress ?? host.contractAddress(), bypassDefaultFsm: true, useActiveAddr: true, shortAddr: true, preText: "Deposit Account:", showAccount: false }) }) }) })] }));
 }

@@ -46,5 +46,7 @@ export interface WalletAccountHeaderProps {
      *  behavior). Omit — the default — and every badge is inert regardless
      *  of `roles`. */
     onRoleClick?: (role: 'sponsor' | 'recipient' | 'agent') => void;
+    /** 2026-12-01 (owner: activeOnly, default true): true shows only the roles the account HAS (the green boxes); false shows all three, a role it lacks in red. */
+    activeOnly?: boolean;
 }
-export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, onSelectClick, onIconClick, onActivate, onIconContextMenu, onRoleClick, walletName, }: WalletAccountHeaderProps): React.JSX.Element;
+export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, activeOnly, onSelectClick, onIconClick, onActivate, onIconContextMenu, onRoleClick, walletName, }: WalletAccountHeaderProps): React.JSX.Element;

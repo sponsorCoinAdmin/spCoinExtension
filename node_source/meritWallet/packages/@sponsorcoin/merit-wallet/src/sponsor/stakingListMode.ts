@@ -6,7 +6,8 @@ import { useSyncExternalStore } from 'react';
 
 // 2026-11-16 (docs/meritFixes.txt, ISSUE 1): a Claim list can be opened for ANOTHER account than the active one: the account picked in the Rewards account pill (`account`, a plain address). Omitted = the active account. The claim itself is still
 // sent by the active account's wallet (the contract's claim takes the account to claim for as its argument and does not check the sender).
-export type StakingListMode = { kind: 'unstake' } | { kind: 'claim'; role: 'Sponsor' | 'Recipient' | 'Agent'; account?: string };
+// 2026-12-02 (owner: the Rewards page's Unstake button unstakes everything after a confirmation popup): `all` opens the list straight onto that confirmation (the list itself is what loads the sponsorships and runs the walk).
+export type StakingListMode = { kind: 'unstake'; all?: boolean } | { kind: 'claim'; role: 'Sponsor' | 'Recipient' | 'Agent'; account?: string };
 
 let current: StakingListMode = { kind: 'unstake' };
 const listeners = new Set<() => void>();

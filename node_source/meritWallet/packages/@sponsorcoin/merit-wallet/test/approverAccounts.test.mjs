@@ -153,6 +153,13 @@ await test('a wallet label is "Name,Symbol": split at the comma; a missing half 
   assert.deepEqual([rowOf('Only Name', undefined).name, rowOf('Only Name', undefined).symbol], ['Only Name', 'N/A']);
   assert.deepEqual([rowOf('', undefined).name, rowOf('', undefined).symbol], ['N/A', 'N/A']);
 });
+await test('the default label of the dev accounts "Hardhat 3" is no name the person chose: the public profile (Wilma Flintstone, HH_BASE_3) wins; with no profile the label stays', () => {
+  const rowOf = (name, describeAccount) => groupsFor({ entries: [{ ...entry(A, ['serverKeystore']), name }], host: { describeAccount } })[0].accounts[0];
+  const profile = () => ({ name: 'Wilma Flintstone', symbol: 'HH_BASE_3' });
+  assert.deepEqual([rowOf('Hardhat 3', profile).name, rowOf('Hardhat 3', profile).symbol], ['Wilma Flintstone', 'HH_BASE_3']);
+  assert.deepEqual([rowOf('Hardhat 3', undefined).name, rowOf('Hardhat 3', undefined).symbol], ['Hardhat 3', 'N/A'], 'no profile: the label stays');
+  assert.equal(rowOf('Hardhats Rule', profile).name, 'Hardhats Rule', 'a name the person typed is kept');
+});
 await test('an account held by two approvers shows in both groups, active only where it is the active approver', () => {
   const g = groupsFor({ entries: [entry(A, ['serverKeystore', 'injected:io.metamask'])] });
   assert.equal(g[0].accounts.length, 1);

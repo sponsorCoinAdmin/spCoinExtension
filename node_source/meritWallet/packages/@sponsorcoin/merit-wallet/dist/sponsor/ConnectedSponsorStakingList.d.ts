@@ -41,6 +41,8 @@ export interface SponsorStakingHost {
         recipients: string[];
     }): void;
 }
-export default function ConnectedSponsorStakingList({ host }: {
+export default function ConnectedSponsorStakingList({ host, headless, onClose }: {
     host: SponsorStakingHost;
+    headless?: boolean;
+    onClose?: () => void;
 }): import("react").JSX.Element;

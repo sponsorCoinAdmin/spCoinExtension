@@ -98,7 +98,7 @@ await test('MeritWallet has no pill row of its own any more, still shows WALLET_
   assert.doesNotMatch(wallet, /WALLET_SELECT_ROW/);
   assert.doesNotMatch(wallet, /showWalletSelect/);
   assert.doesNotMatch(wallet, /REMOTE_WALLET_LIST/);
-  assert.match(wallet, /const walletPanelOverlay = walletPanelVisible \? React\.createElement\(WalletPanel,/);
+  assert.match(wallet, /const walletPanelOverlay = walletPanelVisible \? React\.createElement\(WalletDetailScreen,/);
   assert.match(wallet, /networkDetailOverlay \?\? walletPanelOverlay \?\?/);
   assert.match(contract, /'activeWalletId' \| 'nativeWalletId' \| 'walletConnection' \| 'onDisconnectWallet' \| 'walletAssetBaseUrl'/);
 });

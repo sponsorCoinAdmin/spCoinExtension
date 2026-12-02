@@ -16,7 +16,7 @@ const read = (...p) => fs.readFileSync(path.join(SRC, ...p), 'utf8').replace(/\r
 const swap = (text, from, to) => { assert.ok(text.includes(from), 'mutant anchor missing: ' + from); return text.replace(from, to); };
 let wallet = read('MeritWallet.tsx');
 let contract = read('hostContract.ts');
-if (m === 'extrasDropped') wallet = swap(wallet, 'React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: rewardsExtras })', 'React.createElement(ConnectedRewardsPanel, { host: rewardsHost })');
+if (m === 'extrasDropped') wallet = swap(wallet, 'React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: { ...rewardsExtras, stakingHost, accountPicker:', 'React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: { stakingHost, accountPicker:');
 if (m === 'extrasNotInContract') contract = swap(contract, "'rewardsHost' | 'rewardsExtras'", "'rewardsHost'");
 if (m === 'stakingHostIgnored') wallet = swap(wallet, 'stakingHost ? React.createElement(ConnectedSponsorStakingList, { host: stakingHost })', 'false ? React.createElement(ConnectedSponsorStakingList, { host: stakingHost })');
 
@@ -25,7 +25,7 @@ const test = async (name, fn) => { try { await fn(); results.push(['PASS', name]
 
 await test('the Rewards card is drawn from rewardsHost and rewardsExtras', () => {
   assert.match(wallet, /rewardsExtras\?: RewardsPanelExtras;/);
-  assert.match(wallet, /React\.createElement\(ConnectedRewardsPanel, \{ host: rewardsHost, extras: rewardsExtras \}\)/);
+  assert.match(wallet, /React\.createElement\(ConnectedRewardsPanel, \{ host: rewardsHost, extras: \{ \.\.\.rewardsExtras, stakingHost, accountPicker:/);
 });
 await test('the contract classifies rewardsExtras with the data a host supplies', () => {
   assert.match(contract, /'rewardsHost' \| 'rewardsExtras'/);

@@ -92,7 +92,7 @@ await test('the trace and the errors are rings (the newest are kept)', async () 
   for (let i = 0; i < 400; i += 1) s.log('x', `line ${i}`);
   for (let i = 0; i < 80; i += 1) s.error('error', `e${i}`);
   const text = await s.buildDump(T());
-  assert.ok(text.includes('## trace (300)'));
+  assert.ok(text.includes('## trace (150)'));
   assert.ok(text.includes('line 399'));
   assert.equal(text.includes(`line 99${NL}`), false);
   assert.ok(text.includes('## errors (50)'));

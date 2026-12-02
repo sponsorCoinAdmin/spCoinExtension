@@ -1,5 +1,6 @@
 export type StakingListMode = {
     kind: 'unstake';
+    all?: boolean;
 } | {
     kind: 'claim';
     role: 'Sponsor' | 'Recipient' | 'Agent';

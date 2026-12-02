@@ -39,7 +39,7 @@ import WalletImage from './WalletImage';
 import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
-import { PlatformCopyProvider } from '@sponsorcoin/spcoin-panels';
+import { PlatformCopyProvider, AccountRoleSourceContext } from '@sponsorcoin/spcoin-panels';
 import { MouseScrollProvider, useWheelScroll } from './display/mouseScroll';
 import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleControl, OwnDisplayScale, useMetaTableScale, metaTableScaleControl, usePanelSizeScale, panelSizeScaleControl, PANEL_SCALE_MIN, PANEL_SCALE_MAX, useMessagePanelsScale, messagePanelsScaleControl, MESSAGE_SCALE_MIN, MESSAGE_SCALE_MAX, useMouseScrollScale, mouseScrollScaleControl, TABLE_SCALE_MIN, TABLE_SCALE_MAX, META_SCALE_MIN, META_SCALE_MAX, FRAME_BASE_FACTOR } from './display/walletFrameScale';
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
@@ -118,6 +118,7 @@ import ConnectedNetworkPanel from './ConnectedNetworkPanel';
 import ConnectedMessagePanel from './ConnectedMessagePanel';
 import { useMeritApprovalMessagePanel, type ApprovalHost } from './approval/useMeritApprovalMessagePanel';
 import { pendingApprovalMessageStore } from './approval/pendingApprovalMessageStore';
+import { useAccountRoles } from './panels/useAccountRoles';
 import ConnectedRewardsPanel, { type RewardsHost, type RewardsPanelExtras } from './rewards/ConnectedRewardsPanel';
 import AddAccountFlow, { type AddAccountHost } from './account/AddAccountFlow';
 import ConnectedSponsorPanel from './sponsor/ConnectedSponsorPanel';
@@ -2410,7 +2411,7 @@ function MeritWalletInner({
         : activeTab === 'SPONSOR'
           ? React.createElement(ConnectedSponsorPanel, { host: tradeHost })
           : activeTab === 'REWARDS' && rewardsHost
-            ? React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: { ...rewardsExtras, accountPicker: { address: rewardsAccountAddress, onPick: () => setActiveList('rewardsAccount') } } })
+            ? React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: { ...rewardsExtras, stakingHost, accountPicker: { address: rewardsAccountAddress, onPick: () => setActiveList('rewardsAccount') } } })
             : activeTab === 'REWARDS'
             ? React.createElement(ManageSponsorshipsPanel, {
                 // 2026-09-24, SPONSOR_STAKING_LIST EXT wiring (minimal bar) —
@@ -2556,6 +2557,9 @@ function MeritWalletInner({
     listedActive && hostActiveEntry && String(listedActive.address ?? '').toLowerCase() === hostActiveAddress.toLowerCase()
       ? ({ ...listedActive, name: activeAccountName || listedActive.name, symbol: activeAccountSymbol || listedActive.symbol, iconSrc: activeAccountLogoURL || listedActive.iconSrc, icon: listedActive.icon ?? hostActiveEntry.icon } as typeof listedActive)
       : listedActive ?? hostActiveEntry;
+  const rolesContract = rewardsHost?.contractAddress() ?? '';
+  const accountRoleSource = React.useMemo(() => ({ chainId: appChainId, contract: rolesContract }), [appChainId, rolesContract]);
+  const accountRoles = useAccountRoles(activeAccountEntry?.address, appChainId, rewardsHost?.contractAddress(), rewardsHost ? { rpcUrl: rewardsHost.rpcUrl, accessSource: rewardsHost.accessSource, readMode: rewardsHost.readMode } : undefined);
   activeProfileRef.current = activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined;
   // 2026-11-29 (owner: the Settings section): with no saved setting, two defaults are filled from the network the page is on: the sell token is the native token, the buy token is the active spCoin. Everything else stays empty until it is set in Settings. A saved default is never overwritten, so this does nothing once they are there.
   const knownSpCoin = defaultsContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress as TokenContract | string | undefined;
@@ -2875,7 +2879,8 @@ function MeritWalletInner({
       // PanelGate's props type requires `children` as a prop, so createElement's children argument does not type-check here
       // eslint-disable-next-line react/no-children-prop
       // While a step popup is drawn in MESSAGE_PANEL the tab body stays mounted (hidden): the popup's flow (the Sponsor tab's confirm hook) lives in it.
-      const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp, children: tabBody });
+      // 2026-12-02 (owner: on the Rewards page everything down to the SpCoins / Amount / Options row must not scroll): the gate's wrapper is a plain block, which left the Rewards table's own scrolling box no height to fill, so the whole page scrolled. On that tab the wrapper is a flex column that takes the room, so only the table's rows scroll.
+      const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp, style: activeTab === 'REWARDS' ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined, children: tabBody });
 
   // 2026-10-10: the shared Add a Wallet/Account flow (the host's addAccountHost), shown over the wallet like the profile editor.
   // docs/meritMigration.txt row 19 (found by the deep walk, 2026-10-20, in BOTH apps): backing out of the Add a Wallet/Account screens left the tab's title over a BLANK body. "Add a Wallet" closes the account-list overlay and then opens the add flow, so when the flow is
@@ -3307,6 +3312,7 @@ function MeritWalletInner({
     <ImageCacheContext.Provider value={imageCacheValue}>
     <TableDataScaleProvider percent={tableScale.percent} onChange={tableScale.setPercent} min={TABLE_SCALE_MIN} max={TABLE_SCALE_MAX}>
     <MetaTableScaleProvider percent={metaTableScale.percent} onChange={metaTableScale.setPercent} min={META_SCALE_MIN} max={META_SCALE_MAX}>
+    <AccountRoleSourceContext.Provider value={accountRoleSource}>
     <PanelSizeScaleProvider percent={panelSizeScale.percent} onChange={panelSizeScale.setPercent} min={PANEL_SCALE_MIN} max={PANEL_SCALE_MAX}>
     <MessagePanelsScaleProvider percent={messagePanelsScale.percent} onChange={messagePanelsScale.setPercent} min={MESSAGE_SCALE_MIN} max={MESSAGE_SCALE_MAX}>
     <MouseScrollProvider percent={mouseScroll.percent}>
@@ -3337,7 +3343,7 @@ function MeritWalletInner({
         />
       )}
       {!passwordPanelShowing && (
-      <PanelGate panel={SP_COIN_DISPLAY.WALLET_NETWORK_HEADER} lazyLoad={false}>
+      <PanelGate panel={SP_COIN_DISPLAY.WALLET_NETWORK_HEADER}>
         <WalletNetworkHeader
           mode="normal"
           leftSlot={
@@ -3395,7 +3401,7 @@ function MeritWalletInner({
           keep the account row mounted and hide it, rather than unmounting and
           re-running its onIconClick/onSelectClick wiring on every toggle. */}
       {!passwordPanelShowing && (
-      <PanelGate panel={SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER} lazyLoad={false}>
+      <PanelGate panel={SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER}>
         <WalletAccountHeader
           icon={activeAccountEntry?.icon}
           address={activeAccountEntry?.address}
@@ -3406,6 +3412,9 @@ function MeritWalletInner({
           // 2026-11-24 (owner): a single click on the header avatar no longer opens ACCOUNT_PANEL; only a press and hold (or a right click) does
           onIconContextMenu={(address) => { if (!address) return; openAccountDetail(address); onAccountIconClick?.(address); }}
           walletName={activeWalletName}
+          roles={accountRoles}
+          // 2026-12-01 (owner: remove the S R A strip at the right of the header account title): the strip now sits beside the name in the pill (ACCOUNT_ROLE_COMPONENT inside the account dropdown), so nothing is drawn at the right edge
+          roleSlot={null}
         />
       </PanelGate>
       )}
@@ -3440,7 +3449,7 @@ function MeritWalletInner({
             AccountPanelContent) already gate them; this render site did not. */}
         {/* 2026-10-13 (owner request): no title row ("Account Login" / "Create Account") under the grey header on the login screen: the grey header already says it. */}
         {!passwordPanelShowing && (
-        <PanelGate panel={SP_COIN_DISPLAY.PANEL_TITLE} lazyLoad={false}>
+        <PanelGate panel={SP_COIN_DISPLAY.PANEL_TITLE}>
         <PanelTitle
           title={panelTitle}
           onMenuClick={handleMenuClick}
@@ -3577,6 +3586,7 @@ function MeritWalletInner({
     </MouseScrollProvider>
     </MessagePanelsScaleProvider>
     </PanelSizeScaleProvider>
+    </AccountRoleSourceContext.Provider>
     </MetaTableScaleProvider>
     </TableDataScaleProvider>
     </ImageCacheContext.Provider>

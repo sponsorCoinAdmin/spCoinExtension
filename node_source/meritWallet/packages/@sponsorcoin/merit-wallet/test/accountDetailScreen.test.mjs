@@ -81,9 +81,8 @@ await test('2026-11-09 (owner): ONE base layout (DetailScreenLayout) draws every
   assert.match(layout, /<DetailImageBlock\s+id=\{logoId\}/);
   assert.doesNotMatch(layout, /import .*AccountAvatarPanel|<AccountAvatarPanel/);
   // the shared limits live in the block
-  assert.match(blockSrc(), /minPreviewSize: 180,/);
-  assert.match(blockSrc(), /maxPreviewSize: 420,/);
-  assert.match(blockSrc(), /sizingBoundarySelector: '#ACTIVE_ACCOUNT_BODY',/);
+  // 2026-11-24 (owner): the detail screens' picture panel is as wide as the screen gives it (2px at each side) and scrolls, so the block no longer sizes itself through useAvatarPreviewSize
+  assert.doesNotMatch(blockSrc(), /useAvatarPreviewSize\(/);
 });
 
 await test('2026-11-09 (owner: no unnecessary wrappers): from the screen to the picture there is the screen (the <form> itself when it submits), the body, the logo block, the picture box, the picture: no section, column, stage, controls or button-wrap boxes', () => {
@@ -91,7 +90,7 @@ await test('2026-11-09 (owner: no unnecessary wrappers): from the screen to the 
   assert.match(layout, /<form id=\{screenId\} onSubmit=\{onSubmit\} className=\{accountDetailClass\.screen\}>\s+\{body\}/);
   assert.doesNotMatch(layout, /accountDetailClass\.form/);
   const block = blockSrc();
-  assert.match(block, /<div id=\{id\} ref=\{blockRef\} className=\{last \? accountDetailClass\.imageBlockLast : accountDetailClass\.imageBlock\}>\s+<AvatarPicture/);
+  assert.match(block, /<div id=\{id\} className=\{last \? accountDetailClass\.imageBlockLast : accountDetailClass\.imageBlock\}>[\s\S]*?<AvatarPicture/);
   assert.match(block, /<AvatarControls\s/);
   assert.match(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /<AvatarPicture\s[\s\S]*<AvatarControls\s/, 'the avatar panel draws the same two pieces: the button row exists once');
   assert.doesNotMatch(block, /avatarPanelClass\.(section|column|stage|controls)\b/);
@@ -135,7 +134,6 @@ await test('2026-11-09 (owner): the image is sized from the screen (or the frame
   assert.match(hook, /contentSized \? sizingBottom - boundaryRect\.top : Math\.min\(boundary\.clientHeight/);
   assert.match(hook, /sizingAncestors\.indexOf\(ancestor\) <= frameIndex \? frameMaxBottom - \(frame\.rect\.bottom - ancestor\.rect\.bottom\) : ancestor\.rect\.bottom/);
   assert.match(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /useAvatarPreviewSize\(/);
-  assert.match(blockSrc(), /useAvatarPreviewSize\(/);
   assert.doesNotMatch(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /ResizeObserver|getSizingAncestors/, 'the sizing is not copied into the panel');
   // no scrolling table (owner): the screen is as tall as its content and the shared scroller holds it, as before
   const styles = fs.readFileSync(path.join(PKG, '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src', 'styles', 'meritWalletStyles.ts'), 'utf8').replace(/\r\n/g, '\n');
@@ -144,12 +142,12 @@ await test('2026-11-09 (owner): the image is sized from the screen (or the frame
   assert.doesNotMatch(styles, /detailPictureStyle|DETAIL_PICTURE_M|detailBlockStyle/);
 });
 
-await test('2026-11-09 (owner): the layout takes optional tBuffer/bBuffer/rBuffer/lBuffer (px clear around the image, inside its box); one not set is DEFAULT_IMAGE_BUFFER: top 20, bottom 5, left 20, right 20', () => {
+await test('2026-11-09 (owner): the layout takes optional tBuffer/bBuffer/rBuffer/lBuffer (px clear around the image, inside its box); one not set is DEFAULT_IMAGE_BUFFER: top 0, bottom 0, left 2, right 2 (2026-11-24, owner: the white panel holds the picture edge to edge)', () => {
   const layout = read(PKG, 'src', 'account', 'DetailScreenLayout.tsx');
   assert.match(layout, /tBuffer\?: number;\s+bBuffer\?: number;\s+rBuffer\?: number;\s+lBuffer\?: number;/);
-  assert.match(layout, /export const DEFAULT_IMAGE_BUFFER = \{ t: 20, b: 5, l: 20, r: 20 \} as const;/);
+  assert.match(layout, /export const DEFAULT_IMAGE_BUFFER = \{ t: 0, b: 0, l: 2, r: 2 \} as const;/);
   assert.match(layout, /imageBuffer=\{\{ t: tBuffer \?\? DEFAULT_IMAGE_BUFFER\.t, b: bBuffer \?\? DEFAULT_IMAGE_BUFFER\.b, r: rBuffer \?\? DEFAULT_IMAGE_BUFFER\.r, l: lBuffer \?\? DEFAULT_IMAGE_BUFFER\.l \}\}/);
-  assert.match(blockSrc(), /avatarPreviewStyle\(previewSize, imageBuffer, fitImageShape \? aspect : undefined\)/);
+  assert.match(blockSrc(), /detailImagePanelStyle\.picture\(imageBuffer\)/);
   assert.match(read(PKG, 'src', 'account', 'MetaDetailScreen.tsx'), /lBuffer=\{lBuffer\}/);
   // the network screen relies on the defaults: it sets none of its own
   assert.doesNotMatch(read(PKG, 'src', 'ConnectedNetworkPanel.tsx'), /[tblr]Buffer=/);
@@ -179,8 +177,8 @@ await test('2026-11-09 (owner): the detail screen\'s image is a cache recall: re
 await test('2026-11-09 (owner): a logo screen can ask for the image\'s box to follow the image\'s own proportions (the network screen does), so a wide logo has no empty bands above and below it; every other screen keeps the square', () => {
   const block = blockSrc();
   const hook = hookSrc();
-  assert.match(block, /fitImageShape = false,/);
-  assert.match(block, /const aspect = fitImageShape \? imageAspect : 1;/);
+  assert.match(block, /fitImageShape = true,/); // 2026-11-24 (owner): every detail screen fits its box to the picture
+  assert.match(block, /const aspect = fitImageShape \? \(crop \? /);
   assert.match(hook, /\(availableHeight - \(imageBuffer\?\.t \?\? 0\) - \(imageBuffer\?\.b \?\? 0\)\) \* aspect \+ \(imageBuffer\?\.l \?\? 0\) \+ \(imageBuffer\?\.r \?\? 0\)/);
   assert.match(hook, /Math\.min\(availableWidth, fitWidthFromHeight, maxPreviewSize\)/);
   assert.match(block, /setImageAspect\(naturalWidth \/ naturalHeight\)/);
@@ -201,7 +199,7 @@ await test('2026-11-09 (owner: no unnecessary wrappers): the Network and Token s
 
 await test('2026-11-09 (owner): a detail panel that is open in the panel tree is drawn even with nothing previewed: TOKEN_PANEL and NETWORK_PANEL are drawn whenever they are visible (the screen shows its own notice or the live data)', () => {
   const wallet = read(PKG, 'src', 'MeritWallet.tsx');
-  assert.match(wallet, /const tokenDetailOverlay = tokenDetailVisible \? React\.createElement\(TokenPanel, \{\}\) : null;/);
+  assert.match(wallet, /const tokenDetailOverlay = tokenDetailVisible \? React\.createElement\(tokenPanelOpen \|\| !TokenSlotScreen \? TokenPanel : TokenSlotScreen, \{\}\) : null;/);
   assert.match(wallet, /const networkDetailOverlay = networkDetailVisible \? React\.createElement\(ConnectedNetworkPanel, \{\}\) : null;/);
   assert.doesNotMatch(wallet, /tokenDetailVisible && previewTokenAddress/);
   // the account and role panels are never blank either: each says what is missing

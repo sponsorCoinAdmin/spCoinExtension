@@ -24,7 +24,7 @@ const base = { amount: '', decimals: 18, hasRecipient: false, symbol: 'ETH' };
 const ONE = 10n ** 18n;
 
 await test('the label walks through what is missing, in the web button\'s order', () => {
-  assert.equal(computeSendButton(base).text, 'Enter Amount & Select Recipient');
+  assert.equal(computeSendButton(base).text, 'Enter Amount');
   assert.equal(computeSendButton({ ...base, amount: '1' }).text, 'Select Recipient');
   assert.equal(computeSendButton({ ...base, hasRecipient: true }).text, 'Enter Amount');
   assert.equal(computeSendButton({ ...base, hasRecipient: true, amount: '0' }).text, 'Enter Amount');

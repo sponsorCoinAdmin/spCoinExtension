@@ -159,6 +159,8 @@ export async function loadRoleSponsorTree(role, account, rawRead) {
         }
         const byRate = new Map();
         const sourcesOf = new Map();
+        // 2026-12-01: each merged recipient's own stake, known from the chain reads alone (the reward figures come later, with the chain clock)
+        const stakeOf = new Map();
         const recipients = await getSponsorRecipientKeys(sponsorKey, read);
         for (const recipientKey of recipients) {
             const rateKeys = await getSponsorRecipientRateKeys(sponsorKey, recipientKey, read);
@@ -172,12 +174,13 @@ export async function loadRoleSponsorTree(role, account, rawRead) {
                     bucket.set(leaf.agentRateKey, (bucket.get(leaf.agentRateKey) ?? 0n) + sum([leaf.stakedSPCoins]));
                     const sourceKey = `${recipientRateKey}:${leaf.agentRateKey}`;
                     sourcesOf.set(sourceKey, [...(sourcesOf.get(sourceKey) ?? []), recipientKey]);
+                    stakeOf.set(sourceKey, { ...(stakeOf.get(sourceKey) ?? {}), [recipientKey]: { staked: sum([leaf.stakedSPCoins]).toString() } });
                 }
                 byRate.set(recipientRateKey, bucket);
             }
         }
         const rates = [...byRate.entries()].map(([recipientRateKey, leaves]) => {
-            const agentRates = [...leaves.entries()].map(([agentRateKey, amount]) => ({ agentRateKey, stakedSPCoins: amount.toString(), recipients: sourcesOf.get(`${recipientRateKey}:${agentRateKey}`) ?? [] }));
+            const agentRates = [...leaves.entries()].map(([agentRateKey, amount]) => ({ agentRateKey, stakedSPCoins: amount.toString(), recipients: sourcesOf.get(`${recipientRateKey}:${agentRateKey}`) ?? [], byRecipient: stakeOf.get(`${recipientRateKey}:${agentRateKey}`) }));
             return { recipientRateKey, stakedSPCoins: sum(agentRates.map((leaf) => leaf.stakedSPCoins)).toString(), agents: [{ agentKey: account, rates: agentRates }] };
         });
         return { recipientKey: sponsorKey, rates };

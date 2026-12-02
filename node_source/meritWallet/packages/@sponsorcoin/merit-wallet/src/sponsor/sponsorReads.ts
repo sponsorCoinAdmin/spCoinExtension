@@ -58,6 +58,8 @@ export interface TreeAgentRate {
   agentSharePending?: string;
   /** Agent Claim lists only: the recipients whose buckets were merged into this leaf (the reward clocks are per (sponsor, recipient) bucket). */
   recipients?: string[];
+  /** Agent Claim lists only (2026-12-01): per merged recipient, its staked amount in the bucket and the sponsor's, recipient's and agent's cuts earned so far, raw base units. */
+  byRecipient?: Record<string, { staked: string; sponsor?: string; recipient?: string; agent?: string }>;
 }
 export interface TreeAgent {
   agentKey: string;
@@ -72,6 +74,8 @@ export interface TreeRate {
   pendingDirect?: string;
   /** Sponsor Claim lists only: the recipient's cut of this bucket (its own stake plus every agent leaf) earned so far, raw base units (2026-11-18). */
   recipientSharePending?: string;
+  /** Claim lists (2026-12-01): the sponsor's own cut of this bucket (its own stake plus every agent leaf), raw base units. The Recipient Claim list's Sponsor row. */
+  sponsorSharePending?: string;
 }
 export interface TreeRecipient {
   recipientKey: string;
@@ -218,6 +222,8 @@ export async function loadRoleSponsorTree(role: 'Recipient' | 'Agent', account: 
       }
       const byRate = new Map<string, Map<string, bigint>>();
       const sourcesOf = new Map<string, string[]>();
+      // 2026-12-01: each merged recipient's own stake, known from the chain reads alone (the reward figures come later, with the chain clock)
+      const stakeOf = new Map<string, Record<string, { staked: string }>>();
       const recipients = await getSponsorRecipientKeys(sponsorKey, read);
       for (const recipientKey of recipients) {
         const rateKeys = await getSponsorRecipientRateKeys(sponsorKey, recipientKey, read);
@@ -230,12 +236,13 @@ export async function loadRoleSponsorTree(role: 'Recipient' | 'Agent', account: 
             bucket.set(leaf.agentRateKey, (bucket.get(leaf.agentRateKey) ?? 0n) + sum([leaf.stakedSPCoins]));
             const sourceKey = `${recipientRateKey}:${leaf.agentRateKey}`;
             sourcesOf.set(sourceKey, [...(sourcesOf.get(sourceKey) ?? []), recipientKey]);
+            stakeOf.set(sourceKey, { ...(stakeOf.get(sourceKey) ?? {}), [recipientKey]: { staked: sum([leaf.stakedSPCoins]).toString() } });
           }
           byRate.set(recipientRateKey, bucket);
         }
       }
       const rates: TreeRate[] = [...byRate.entries()].map(([recipientRateKey, leaves]) => {
-        const agentRates = [...leaves.entries()].map(([agentRateKey, amount]) => ({ agentRateKey, stakedSPCoins: amount.toString(), recipients: sourcesOf.get(`${recipientRateKey}:${agentRateKey}`) ?? [] }));
+        const agentRates = [...leaves.entries()].map(([agentRateKey, amount]) => ({ agentRateKey, stakedSPCoins: amount.toString(), recipients: sourcesOf.get(`${recipientRateKey}:${agentRateKey}`) ?? [], byRecipient: stakeOf.get(`${recipientRateKey}:${agentRateKey}`) }));
         return { recipientRateKey, stakedSPCoins: sum(agentRates.map((leaf) => leaf.stakedSPCoins)).toString(), agents: [{ agentKey: account, rates: agentRates }] };
       });
       return { recipientKey: sponsorKey, rates };

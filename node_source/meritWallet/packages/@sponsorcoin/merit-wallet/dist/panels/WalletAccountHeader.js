@@ -52,15 +52,23 @@ function DefaultAccountPill(props) {
 }
 /** This package's own inert default role table — same "used only when the
  *  caller doesn't pass roleSlot" reasoning as DefaultAccountPill above. */
-function DefaultRoleTable({ roles = DEFAULT_ROLES, onRoleClick, }) {
-    return (_jsx("div", { style: accountHeaderStyle.roleBox, children: _jsx("table", { style: accountHeaderStyle.roleTable, children: _jsx("tbody", { children: _jsxs("tr", { children: [_jsx(RoleCell, { label: "S", active: roles.isSponsor, title: roles.isSponsor ? 'Sponsor Account — click to open Rewards' : 'Not a Sponsor Account', onClick: roles.isSponsor && onRoleClick ? () => onRoleClick('sponsor') : undefined, borderRight: true }), _jsx(RoleCell, { label: "R", active: roles.isRecipient, title: roles.isRecipient ? 'Recipient Account — click to open Rewards' : 'Not a Recipient Account', onClick: roles.isRecipient && onRoleClick ? () => onRoleClick('recipient') : undefined, borderRight: true }), _jsx(RoleCell, { label: "A", active: roles.isAgent, title: roles.isAgent ? 'Agent Account — click to open Rewards' : 'Not an Agent Account', onClick: roles.isAgent && onRoleClick ? () => onRoleClick('agent') : undefined, borderRight: false })] }) }) }) }));
+function DefaultRoleTable({ roles = DEFAULT_ROLES, onRoleClick, activeOnly = true, }) {
+    const cells = [
+        { show: roles.isSponsor, node: (last) => _jsx(RoleCell, { label: "S", active: roles.isSponsor, title: roles.isSponsor ? 'Sponsor Account — click to open Rewards' : 'Not a Sponsor Account', onClick: roles.isSponsor && onRoleClick ? () => onRoleClick('sponsor') : undefined, borderRight: !last }, "S") },
+        { show: roles.isRecipient, node: (last) => _jsx(RoleCell, { label: "R", active: roles.isRecipient, title: roles.isRecipient ? 'Recipient Account — click to open Rewards' : 'Not a Recipient Account', onClick: roles.isRecipient && onRoleClick ? () => onRoleClick('recipient') : undefined, borderRight: !last }, "R") },
+        { show: roles.isAgent, node: (last) => _jsx(RoleCell, { label: "A", active: roles.isAgent, title: roles.isAgent ? 'Agent Account — click to open Rewards' : 'Not an Agent Account', onClick: roles.isAgent && onRoleClick ? () => onRoleClick('agent') : undefined, borderRight: !last }, "A") },
+    ];
+    const shown = activeOnly ? cells.filter((c) => c.show) : cells;
+    if (shown.length === 0)
+        return null;
+    return (_jsx("div", { style: accountHeaderStyle.roleBox, children: _jsx("table", { style: accountHeaderStyle.roleTable, children: _jsx("tbody", { children: _jsx("tr", { children: shown.map((c, i) => c.node(i === shown.length - 1)) }) }) }) }));
 }
-export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, onSelectClick, onIconClick, onActivate, onIconContextMenu, onRoleClick, walletName, }) {
+export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, activeOnly, onSelectClick, onIconClick, onActivate, onIconContextMenu, onRoleClick, walletName, }) {
     const resolvedPill = pillSlot ?? (_jsx(DefaultAccountPill, { icon: icon, address: address, symbol: symbol, name: name, placeholderLabel: placeholderLabel, onSelectClick: onSelectClick, onIconClick: onIconClick, onActivate: onActivate, onIconContextMenu: onIconContextMenu }));
     // roleSlot === null is an explicit "render nothing" — distinct from
     // undefined ("caller didn't pass one, use the default").
-    const resolvedRole = roleSlot === null ? null : roleSlot ?? _jsx(DefaultRoleTable, { roles: roles, onRoleClick: onRoleClick });
+    const resolvedRole = roleSlot === null ? null : roleSlot ?? _jsx(DefaultRoleTable, { roles: roles, onRoleClick: onRoleClick, activeOnly: activeOnly });
     // 2026-11-24 (owner): a two-finger pinch on this bar changes the Display Size
     const pinch = usePinchDisplay();
-    return (_jsxs("div", { ref: pinch.ref, title: walletName ? `Signs with ${walletName}` : undefined, style: mergeStyle(accountHeaderStyle.row, pinch.style), children: [_jsx("div", { style: accountHeaderStyle.pill, children: _jsx(PanelGate, { panel: SP_COIN_DISPLAY.ACCOUNT_SELECT_DROP_DOWN, lazyLoad: false, children: resolvedPill }) }), resolvedRole && (_jsx("div", { style: accountHeaderStyle.role, children: _jsx(PanelGate, { panel: SP_COIN_DISPLAY.ROLE_TABLE_COMPONENT, lazyLoad: false, children: resolvedRole }) }))] }));
+    return (_jsxs("div", { ref: pinch.ref, title: walletName ? `Signs with ${walletName}` : undefined, style: mergeStyle(accountHeaderStyle.row, pinch.style), children: [_jsx("div", { style: accountHeaderStyle.pill, children: _jsx(PanelGate, { panel: SP_COIN_DISPLAY.ACCOUNT_SELECT_DROP_DOWN, children: resolvedPill }) }), resolvedRole && (_jsx("div", { style: accountHeaderStyle.role, children: _jsx(PanelGate, { panel: SP_COIN_DISPLAY.ACCOUNT_ROLE_COMPONENT, children: resolvedRole }) }))] }));
 }

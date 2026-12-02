@@ -41,7 +41,7 @@ const makeWallet = ({ backends, statuses = {}, active = {} }) => ({
   backendIdFor: (address) => active[address],
 });
 const ext = { id: 'localVault', name: 'Merit Wallet (Extension)', keepsKeys: true, features: features() };
-const web = { id: 'browserVault', name: 'Merit Wallet (Web)', keepsKeys: true, features: features() };
+const web = { id: 'browserVault', name: 'Merit (Web)', keepsKeys: true, features: features() };
 const metaMask = { id: 'injected:io.metamask', name: 'MetaMask', keepsKeys: false, features: features({ addAccount: false, importKey: false, importPhrase: false }) };
 const phone = { id: 'deviceVault', name: 'Merit Wallet (Android)', keepsKeys: true, features: features({ importKey: false, importPhrase: false }) };
 

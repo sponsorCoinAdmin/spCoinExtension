@@ -10,6 +10,7 @@ import { panelBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePlatform } from '../platform/platform';
 import { setStakingListMode } from '../sponsor/stakingListMode';
+import ConnectedSponsorStakingList, { type SponsorStakingHost } from '../sponsor/ConnectedSponsorStakingList';
 import { createChainClock } from './chainClock';
 import { meritDebug } from '../debug/debugStore';
 import { withRoleFlags } from './accountRoleFlags';
@@ -60,6 +61,8 @@ export interface RewardsHost {
   blockTimestamp?(): Promise<bigint | number | string>;
   /** Called after a claim confirmed, so the host can refresh balances. */
   onClaimed?(): void;
+  /** 2026-12-01 (owner: claim only when the wallet owns the account's key): does this wallet hold the key of `address`? Omit it and every account counts as owned (a host that cannot tell does not block). While it is answering, the account counts as owned. When it answers false every Claim button reads N/A (red), title "Not Owner". */
+  ownsAccount?(address: string): Promise<boolean>;
 }
 
 /** What a host may add around the panel (the web app's wrapper supplies all of these; the extension needs none). */
@@ -71,9 +74,11 @@ export interface RewardsPanelExtras {
   /** The address the "Deposit Account" row starts from (the web app's preferred spCoin contract); default: the host's contract address. The row itself is drawn here, in every app. */
   depositAddress?: string;
   /** 2026-11-15 (owner): the account the Rewards panel analyses. The dropdown at the left of the Auto Refresh row shows `address` (omit it to follow the active account) and `onPick` opens the host's account list; the host stores the pick. Omit the whole object and the panel shows no dropdown and analyses the active account. */
-  accountPicker?: { address?: string; onPick(): void };
+    accountPicker?: { address?: string; onPick(): void };
   /** Close the Rewards panel (the Deposit Account picker closes it after a pick). */
   onClose?(): void;
+  /** The host's staking host: with it the Unstake button asks for the confirmation over this page and un-stakes everything (2026-12-02); without it the button opens the Unstake list. */
+  stakingHost?: SponsorStakingHost;
   /** Debug trace sink. */
   trace?: (message: string, data?: Record<string, unknown>) => void;
   /** A hook that registers the panel's refresh function with the host's refresh bus (the web's useCacheRefreshHandler). Must be a stable function. */
@@ -92,11 +97,21 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
   const useRegisterRefresh = extras.useRegisterRefresh ?? noopRegisterRefresh;
   const { exchangeContext } = useExchangeContext();
   const pendingVisible = usePanelVisible(SP_COIN_DISPLAY.MANAGE_PENDING_REWARDS);
+  // 2026-12-02 (owner): the Unstake button's confirmation runs over this page (the list's own logic, nothing of the list drawn)
+  const [unstakeAllOpen, setUnstakeAllOpen] = useState(false);
   const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
   // the account analysed: the one picked in the dropdown at the left of the Auto Refresh row, else the active account
   const pickedAccountAddr = String(extras.accountPicker?.address ?? '').trim();
   const activeAccountAddr = pickedAccountAddr || String(activeAccount?.address ?? '').trim();
   const activeContractAddr = host.contractAddress();
+  // does this wallet own the key of the account analysed? unknown (no host answer yet, or no way to tell) counts as owned
+  const [ownedByWallet, setOwnedByWallet] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!host.ownsAccount || !activeAccountAddr) { setOwnedByWallet(undefined); return undefined; }
+    let stale = false;
+    host.ownsAccount(activeAccountAddr).then((owned) => { if (!stale) setOwnedByWallet(owned); }).catch(() => { if (!stale) setOwnedByWallet(undefined); });
+    return () => { stale = true; };
+  }, [host, activeAccountAddr]);
   const accessSource = host.accessSource ?? 'local';
 
   const [localAutoRefresh, setAutoRefresh] = useState<boolean>(false);
@@ -213,6 +228,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
   if (!isActive) return null;
   return (
     <div style={panelBoxStyle.fill}>
+      {unstakeAllOpen && extras.stakingHost ? <ConnectedSponsorStakingList host={extras.stakingHost} headless onClose={() => setUnstakeAllOpen(false)} /> : null}
       <ManageSponsorshipsPanel
         tradingAmountText={tradingAmountDisplay}
         stakedAmountText={stakedAmountDisplay}
@@ -221,8 +237,9 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
         tradingOrStalledLoading={tradingOrStakedLoading}
         tradingIsZero={tradingIsZero}
         onStake={goToSponsorStakeTab}
-        onUnstake={() => { setStakingListMode({ kind: 'unstake' }); unstakeAllSponsorships(); }}
-        // The Staked label does nothing on a click (owner request 2026-11-13); the Unstake button is the way to the Un-Stake list.
+        onUnstake={() => { if (extras.stakingHost) { setUnstakeAllOpen(true); return; } setStakingListMode({ kind: 'unstake', all: true }); unstakeAllSponsorships(); }}
+        // 2026-12-02 (owner): the Staked TEXT opens the Staked list (the Un-Stake list, each sponsorship with its own Unstake button); the Unstake BUTTON beside it asks for the confirmation to un-stake everything, over this page.
+        onStakedLabelClick={() => { setStakingListMode({ kind: 'unstake' }); unstakeAllSponsorships(); }}
         stakedIsZero={stakedIsZero}
         autoRefresh={autoRefresh}
         onAutoRefreshChange={changeAutoRefresh}
@@ -230,6 +247,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
         pendingInitialLoading={pendingInitialLoading}
         pendingRoleUnavailable={pendingRoleUnavailable}
         pendingIsZero={pendingIsZero}
+        accountNotOwner={ownedByWallet === false}
         pendingClaimInProgress={totalReward.loading && totalReward.action === 'claim'}
         pendingClaimDisabled={!pendingInitialLoading && ((totalReward.loading && totalReward.action === 'claim') || !activeContractAddr || !activeAccountAddr)}
         pendingErrorText={totalReward.error}
@@ -252,6 +270,8 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
           extras.accountPicker ? (
             <AccountSelectDropDown
               rootId="REWARDS_ACCOUNT_SELECT_DROP_DOWN"
+              // 2026-12-02 (owner): this row's picture sat 2px too high and was clipped; only this picker's picture moves
+              iconTopPx={0}
               hasEntity={!!activeAccountAddr}
               address={activeAccountAddr}
               symbol={pickedAccountAddr ? undefined : activeAccount?.symbol}

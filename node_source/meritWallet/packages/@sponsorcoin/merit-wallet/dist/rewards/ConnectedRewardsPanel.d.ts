@@ -1,3 +1,4 @@
+import { type SponsorStakingHost } from '../sponsor/ConnectedSponsorStakingList';
 export interface RewardsHost {
     /** The active spCoin contract. */
     contractAddress(): string;
@@ -30,6 +31,8 @@ export interface RewardsHost {
     blockTimestamp?(): Promise<bigint | number | string>;
     /** Called after a claim confirmed, so the host can refresh balances. */
     onClaimed?(): void;
+    /** 2026-12-01 (owner: claim only when the wallet owns the account's key): does this wallet hold the key of `address`? Omit it and every account counts as owned (a host that cannot tell does not block). While it is answering, the account counts as owned. When it answers false every Claim button reads N/A (red), title "Not Owner". */
+    ownsAccount?(address: string): Promise<boolean>;
 }
 /** What a host may add around the panel (the web app's wrapper supplies all of these; the extension needs none). */
 export interface RewardsPanelExtras {
@@ -51,6 +54,8 @@ export interface RewardsPanelExtras {
     };
     /** Close the Rewards panel (the Deposit Account picker closes it after a pick). */
     onClose?(): void;
+    /** The host's staking host: with it the Unstake button asks for the confirmation over this page and un-stakes everything (2026-12-02); without it the button opens the Unstake list. */
+    stakingHost?: SponsorStakingHost;
     /** Debug trace sink. */
     trace?: (message: string, data?: Record<string, unknown>) => void;
     /** A hook that registers the panel's refresh function with the host's refresh bus (the web's useCacheRefreshHandler). Must be a stable function. */

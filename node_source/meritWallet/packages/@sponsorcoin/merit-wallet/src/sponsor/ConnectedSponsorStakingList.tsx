@@ -13,7 +13,7 @@ import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract, spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
+import { engineTrace, panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible, refreshAccountTypesAfterWrite } from '@sponsorcoin/spcoin-exchange-engine';
 import {
   SponsorStakingListPanel,
   StakeConfirmPopup,
@@ -93,24 +93,38 @@ function account(profile: ReceiptProfile): spCoinAccount {
 const noopRegisterRefresh = () => undefined;
 const noopSubscribe = () => () => undefined;
 
-export default function ConnectedSponsorStakingList({ host }: { host: SponsorStakingHost }) {
+// 2026-12-02 (owner: the Rewards page's Unstake button shows the confirmation OVER the Rewards page, which must not change behind it): `headless` runs the same list logic (load the sponsorships, confirm, walk, receipt) with nothing of the list drawn and no panel opened; only the popup shows.
+// It asks for the confirmation of un-staking everything as soon as the sponsorships are loaded, and calls onClose when the popup is cancelled or the un-stake has finished.
+const HEADLESS_MODE = { kind: 'unstake', all: true } as const;
+
+export default function ConnectedSponsorStakingList({ host, headless, onClose }: { host: SponsorStakingHost; headless?: boolean; onClose?: () => void }) {
   const useRegisterRefresh = host.useRegisterRefresh ?? noopRegisterRefresh;
   const { exchangeContext, setErrorMessage } = useExchangeContext();
-  const { openPanel } = usePanelTree();
-  const isVisible = usePanelVisible(SP_COIN_DISPLAY.SPONSOR_STAKING_LIST);
+  const { openPanel, closePanel } = usePanelTree();
+  const panelVisible = usePanelVisible(SP_COIN_DISPLAY.SPONSOR_STAKING_LIST);
+  const isVisible = !!headless || panelVisible;
   const showReceipt = useTransactionReceipt();
   const activeProfile = useActiveAccountProfile();
-  const activeAccountAddress = String(exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount?.address ?? '').trim();
+  // 2026-12-02 (owner: Unstake from the Rewards page showed "No active staked sponsorships" for an account that has them): the account that signs and unstakes is the wallet's active account, which is the one its header shows (activeProfile). The exchange context's copy of it can lag or
+  // be empty (a list built from it then asked for nobody), so the header's account comes first and the context's is the fallback.
+  const activeAccountAddress = String(activeProfile?.address ?? exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount?.address ?? '').trim() || String(exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount?.address ?? '').trim();
   const decimals = host.decimals ?? 18;
-  const listMode = useStakingListMode();
+  const globalListMode = useStakingListMode();
+  const listMode = headless ? HEADLESS_MODE : globalListMode;
   // 2026-11-16 (docs/meritFixes.txt, ISSUE 1: the Recipient and Agent Claim screens came up empty): the account this list is FOR. A Claim list opened from the Rewards tab is for the account the Rewards pill shows (listMode.account, the picked account);
   // everything else (the Unstake list, a Claim list with no picked account) is for the active account. The name `sponsor` is kept for the account all the code below reads and claims for: its stakes, its Claim rows and the claim target `who`.
   // The claim is still SENT by the active account's wallet (the hosts' claim takes this account as the contract's argument); the contract does not check the sender.
   const sponsor = listMode.kind === 'claim' && listMode.account ? listMode.account.trim() : activeAccountAddress;
+  const contextActiveAddress = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount?.address ?? null;
+  // written from an effect (a trace in the render body traces again on every render)
+  useEffect(() => { engineTrace('unstakeListTrace:account', { all: listMode.kind === 'unstake' ? !!listMode.all : null, mode: listMode.kind, sponsor: sponsor || null, header: activeProfile?.address ?? null, context: contextActiveAddress }); }, [listMode.kind, sponsor, activeProfile?.address, contextActiveAddress]);
 
   const [recipients, setRecipients] = useState<spCoinAccount[]>([]);
   const [stakeInfoByAddress, setStakeInfoByAddress] = useState<Record<string, RecipientStakeInfo[] | undefined>>({});
+  // 2026-12-01 (owner: every breakdown is Sponsor > Recipient > Agent): the Agent Claim list's recipients under each sponsor (lower-case sponsor address)
+  const [treeRows, setTreeRows] = useState<Record<string, { account: spCoinAccount; buckets: RecipientStakeInfo[] }[]> | undefined>(undefined);
   const [loading, setLoading] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [activeUnstakeKey, setActiveUnstakeKey] = useState<string | null>(null);
   const generation = useRef(0);
@@ -220,8 +234,52 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
               rate.pendingDirect !== undefined && agentAccounts.every((a) => a.pendingSPCoins !== undefined)
                 ? agentAccounts.reduce<bigint>((sum, a) => sum + BigInt(a.pendingSPCoins as string), BigInt(rate.pendingDirect)).toString()
                 : undefined;
-            return { rateKey: rate.recipientRateKey, stakedSPCoins: rate.stakedSPCoins, agentAccounts, pendingDirect: rate.pendingDirect, pendingTotal, recipientSharePending: rate.recipientSharePending, sponsorSharePending: pendingTotal };
+            return { rateKey: rate.recipientRateKey, stakedSPCoins: rate.stakedSPCoins, agentAccounts, pendingDirect: rate.pendingDirect, pendingTotal, recipientSharePending: rate.recipientSharePending, sponsorSharePending: listMode.kind === 'claim' && listMode.role === 'Recipient' ? rate.sponsorSharePending : pendingTotal };
           });
+        });
+        return out;
+      };
+      // Agent Claim list: group each sponsor's agent leaves by recipient, one bucket per (recipient, rate), the claiming agent under it
+      const isAgentList = listMode.kind === 'claim' && listMode.role === 'Agent';
+      const recipientProfiles = new Map<string, ReceiptProfile>();
+      if (isAgentList) {
+        await Promise.all(Array.from(new Set(tree.flatMap((node) => node.rates.flatMap((rate) => rate.agents.flatMap((agent) => agent.rates.flatMap((leaf) => leaf.recipients ?? [])))))).map(async (key) => { recipientProfiles.set(key.toLowerCase(), await profileOf(key)); }));
+      }
+      const buildTrees = (): Record<string, { account: spCoinAccount; buckets: RecipientStakeInfo[] }[]> => {
+        const out: Record<string, { account: spCoinAccount; buckets: RecipientStakeInfo[] }[]> = {};
+        tree.forEach((node, nodeIndex) => {
+          const byRecipient = new Map<string, { account: spCoinAccount; buckets: Map<string, RecipientStakeInfo> }>();
+          for (const rate of node.rates) {
+            for (const agent of rate.agents) {
+              for (const leaf of agent.rates) {
+                for (const [recipientKey, part] of Object.entries(leaf.byRecipient ?? {})) {
+                  const rk = recipientKey.toLowerCase();
+                  if (!byRecipient.has(rk)) byRecipient.set(rk, { account: account(recipientProfiles.get(rk) ?? { address: recipientKey }), buckets: new Map() });
+                  const entry = byRecipient.get(rk)!;
+                  let bucket = entry.buckets.get(rate.recipientRateKey);
+                  if (!bucket) {
+                    bucket = { rateKey: rate.recipientRateKey, stakedSPCoins: '0', agentAccounts: [], recipientSharePending: '0', sponsorSharePending: '0' };
+                    entry.buckets.set(rate.recipientRateKey, bucket);
+                  }
+                  let agentInfo = bucket.agentAccounts.find((a) => String(a.account.address ?? '').toLowerCase() === agent.agentKey.toLowerCase());
+                  if (!agentInfo) {
+                    agentInfo = { account: account(agentProfiles.get(agent.agentKey.toLowerCase()) ?? { address: agent.agentKey }), stakedSPCoins: '0', pendingSPCoins: '0', sharePending: '0', agentRates: [] };
+                    bucket.agentAccounts.push(agentInfo);
+                  }
+                  // the reward figures exist once the chain clock has been read; without it the tree still shows who is where, with the staked amounts
+                  const known = part.agent !== undefined && part.recipient !== undefined && part.sponsor !== undefined;
+                  agentInfo.stakedSPCoins = (BigInt(agentInfo.stakedSPCoins) + BigInt(part.staked)).toString();
+                  agentInfo.sharePending = known && agentInfo.sharePending !== undefined ? (BigInt(agentInfo.sharePending) + BigInt(part.agent!)).toString() : undefined;
+                  agentInfo.pendingSPCoins = known && agentInfo.pendingSPCoins !== undefined ? (BigInt(agentInfo.pendingSPCoins) + BigInt(part.recipient!)).toString() : undefined;
+                  agentInfo.agentRates.push({ agentRateKey: leaf.agentRateKey, stakedSPCoins: part.staked, pendingSPCoins: part.recipient });
+                  bucket.stakedSPCoins = (BigInt(bucket.stakedSPCoins) + BigInt(part.staked)).toString();
+                  bucket.recipientSharePending = known && bucket.recipientSharePending !== undefined ? (BigInt(bucket.recipientSharePending) + BigInt(part.recipient!)).toString() : undefined;
+                  bucket.sponsorSharePending = known && bucket.sponsorSharePending !== undefined ? (BigInt(bucket.sponsorSharePending) + BigInt(part.sponsor!)).toString() : undefined;
+                }
+              }
+            }
+          }
+          out[String(rows[nodeIndex]?.address ?? '').trim().toLowerCase()] = Array.from(byRecipient.values()).map((entry) => ({ account: entry.account, buckets: Array.from(entry.buckets.values()) }));
         });
         return out;
       };
@@ -231,9 +289,11 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
         ? () => {
             recompute?.(chainClockOf()!.current());
             setStakeInfoByAddress(buildInfo());
+            if (isAgentList) setTreeRows(buildTrees());
           }
         : undefined;
       setStakeInfoByAddress(info);
+      setTreeRows(isAgentList ? buildTrees() : undefined);
       snapshots.set(cacheKey, { recipients: rows, stakeInfoByAddress: info });
     } catch (err) {
       if (mine === generation.current) {
@@ -244,7 +304,7 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
         openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SponsorStakingList:loadFailed');
       }
     } finally {
-      if (mine === generation.current) setLoading(false);
+      if (mine === generation.current) { setLoading(false); setLoadedOnce(true); }
     }
   }, [sponsor, host, listMode]);
 
@@ -259,6 +319,11 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
   }, [isVisible, sponsor, fetchList]);
 
   useRegisterRefresh(fetchList, isVisible);
+
+  // headless (the Rewards page's Unstake): with nothing to un-stake (or a failed read, which the message panel reports) no popup will come, so the runner ends
+  useEffect(() => {
+    if (headless && loadedOnce && !loading && (error || recipients.length === 0)) onClose?.();
+  }, [headless, loadedOnce, loading, error, recipients.length, onClose]);
 
   // Auto Refresh (Claim lists): the rewards tick every second from the clocks already read, and the list itself is read again every 20 s (stakes and clocks can change)
   useEffect(() => {
@@ -308,6 +373,12 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
           }),
           'ConnectedSponsorStakingList:unstake',
         );
+        // 2026-11-30 (owner: account types are written when a sponsorship changes): recount what the sponsor, every recipient the walk touched and the agent are on this network, and save it on their account files. Not awaited.
+        void refreshAccountTypesAfterWrite([sponsor, agent?.address, ...result.legs.map((leg) => leg.recipient)], {
+          chainId: Number(exchangeContext?.apiCoreSyncedMembers?.network?.appChainId ?? 0),
+          contract: host.contractAddress(),
+          read: (accountKey) => host.read('getAccountRecord', [{ key: 'Account Key', value: accountKey }]),
+        });
         host.onChanged?.({ sponsor, recipients: Array.from(new Set(result.legs.map((leg) => leg.recipient))) });
         void fetchList();
       } catch (err) {
@@ -317,6 +388,7 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
         );
       } finally {
         setActiveUnstakeKey(null);
+        if (headless) onClose?.();
       }
     },
     [host, sponsor, decimals, exchangeContext, activeProfile, showReceipt, fetchList],
@@ -413,6 +485,8 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
   }, [listMode, host, sponsor, fetchList, setErrorMessage, openPanel, recipients, stakeInfoByAddress, exchangeContext, activeProfile, decimals, showReceipt]);
 
   const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
+  // the account this list is for, as the wallet header shows it (name, symbol, picture) when it is the active one: the popup's Sponsor avatar and the panel's Sponsor row both use it
+  const sponsorAccountForPopup = account(activeProfile?.address && activeProfile.address.toLowerCase() === sponsor.toLowerCase() ? activeProfile : { address: sponsor });
 
   return (
     <SponsorStakingListPanel
@@ -431,8 +505,11 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
           mode="REVOKE"
           isSpCoin
           spCoinContract={host.spCoinContract}
-          activeAccount={activeAccount}
-          recipientAccount={target?.recipient}
+          // 2026-12-02 (owner): the Sponsor avatar is the account that signs (the header's profile, with its picture), not the context's bare copy; an un-stake of everything passes how many recipients it covers (or the one address when it is one)
+          activeAccount={sponsorAccountForPopup}
+          revokeAll={!!target?.all}
+          recipientAccount={target?.all ? (recipients.length === 1 ? recipients[0] : undefined) : target?.recipient}
+          recipientCount={target?.all && recipients.length > 1 ? recipients.length : undefined}
           agentAccount={target?.agent}
           hasAgent={Boolean(target?.agent)}
           totalAmount={totalAmount}
@@ -444,10 +521,15 @@ export default function ConnectedSponsorStakingList({ host }: { host: SponsorSta
       mode={listMode.kind}
       autoRefresh={listMode.kind === 'claim' ? autoRefresh : undefined}
       onAutoRefreshChange={changeAutoRefresh}
+      // 2026-12-02 (owner: the Rewards page's Unstake button unstakes all after a confirmation popup): the list opens straight onto that confirmation; cancelling it goes back to the Rewards page
+      confirmAllOnOpen={listMode.kind === 'unstake' && !!listMode.all}
+      popupOnly={!!headless}
+      onCancelUnstake={headless ? () => onClose?.() : listMode.kind === 'unstake' && listMode.all ? () => closePanel('NAV_POP:ConnectedSponsorStakingList:cancelUnstakeAll') : undefined}
       firstColumnLabel={listMode.kind === 'claim' ? (listMode.role === 'Sponsor' ? 'Sponsorship Contracts' : 'Sponsor') : undefined}
       onClaimRewards={handleClaim}
       claimRole={listMode.kind === 'claim' ? listMode.role : undefined}
-      sponsorAccount={account(activeProfile?.address && activeProfile.address.toLowerCase() === sponsor.toLowerCase() ? activeProfile : { address: sponsor })}
+      treeRowsBySponsor={listMode.kind === 'claim' && listMode.role === 'Agent' ? treeRows : undefined}
+      sponsorAccount={sponsorAccountForPopup}
     />
   );
 }

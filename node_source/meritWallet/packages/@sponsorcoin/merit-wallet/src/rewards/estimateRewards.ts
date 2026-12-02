@@ -270,6 +270,18 @@ export async function addPendingToTree(role: 'Sponsor' | 'Recipient' | 'Agent', 
                   }
                   leaf.pending = total.toString();
                 });
+                // 2026-12-01 (owner: every breakdown is Sponsor > Recipient > Agent): each merged recipient's own staked amount and the three parties' cuts, so the Agent Claim list can show the recipient level
+                slots.push((at) => {
+                  const by: Record<string, { staked: string; sponsor: string; recipient: string; agent: string }> = {};
+                  (leaf.recipients ?? []).forEach((recipientKey, i) => {
+                    const set = sets[i];
+                    if (!set || !set.inserted) { by[recipientKey] = { staked: '0', sponsor: '0', recipient: '0', agent: '0' }; return; }
+                    const { recipientAgentPool, sponsorReward } = splitRewardPool(accrue(set.totalStaked, set.lastUpdate, at, annualInflation), rateKey);
+                    const split = splitAgentPool(recipientAgentPool, leaf.agentRateKey);
+                    by[recipientKey] = { staked: String(set.totalStaked), sponsor: sponsorReward.toString(), recipient: split.recipientReward.toString(), agent: split.agentReward.toString() };
+                  });
+                  leaf.byRecipient = by;
+                });
               }
             }
             return;
@@ -278,16 +290,21 @@ export async function addPendingToTree(role: 'Sponsor' | 'Recipient' | 'Agent', 
           const direct = await readSet(read, setKey);
           // 2026-11-18 (owner: the Sponsor Claim list shows every party's share of a bucket): the recipient's cut of each part (the direct stake, then each agent leaf), summed per bucket below
           const recipientParts = new Map<string, bigint>();
+          // 2026-12-01 (owner: the Recipient Claim list shows Sponsor > Recipient > Agent): the sponsor's own cut of each part, summed per bucket below (the Recipient list's Sponsor row)
+          const sponsorParts = new Map<string, bigint>();
           slots.push((at) => {
             let pending = 0n;
             let recipientPart = 0n;
+            let sponsorPart = 0n;
             if (direct.inserted) {
               const { recipientAgentPool, sponsorReward } = splitRewardPool(accrue(direct.totalStaked, direct.lastUpdate, at, annualInflation), rateKey);
               pending = role === 'Sponsor' ? sponsorReward : recipientAgentPool;
               recipientPart = recipientAgentPool;
+              sponsorPart = sponsorReward;
             }
             rate.pendingDirect = pending.toString();
             recipientParts.set('direct', recipientPart);
+            sponsorParts.set('direct', sponsorPart);
           });
           for (const agent of rate.agents) {
             for (const leaf of agent.rates) {
@@ -304,6 +321,7 @@ export async function addPendingToTree(role: 'Sponsor' | 'Recipient' | 'Agent', 
                   leaf.pending = '0';
                   leaf.agentSharePending = '0';
                   recipientParts.set(`${agent.agentKey}:${leaf.agentRateKey}`, 0n);
+                  sponsorParts.set(`${agent.agentKey}:${leaf.agentRateKey}`, 0n);
                   return;
                 }
                 const { recipientAgentPool, sponsorReward } = splitRewardPool(accrue(set.totalStaked, set.lastUpdate, at, annualInflation), rateKey);
@@ -311,6 +329,7 @@ export async function addPendingToTree(role: 'Sponsor' | 'Recipient' | 'Agent', 
                 leaf.pending = (role === 'Sponsor' ? sponsorReward : recipientReward).toString();
                 leaf.agentSharePending = agentReward.toString();
                 recipientParts.set(`${agent.agentKey}:${leaf.agentRateKey}`, recipientReward);
+                sponsorParts.set(`${agent.agentKey}:${leaf.agentRateKey}`, sponsorReward);
               });
             }
           }
@@ -318,6 +337,9 @@ export async function addPendingToTree(role: 'Sponsor' | 'Recipient' | 'Agent', 
             let total = 0n;
             for (const part of recipientParts.values()) total += part;
             rate.recipientSharePending = total.toString();
+            let sponsorTotal = 0n;
+            for (const part of sponsorParts.values()) sponsorTotal += part;
+            rate.sponsorSharePending = sponsorTotal.toString();
           });
         }),
       );

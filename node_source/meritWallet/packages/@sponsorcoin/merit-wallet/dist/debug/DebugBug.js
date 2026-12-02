@@ -7,7 +7,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { dropdownProbe } from '../platform/dropdownProbe';
 import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
-import { existenceStatsReport, feedCacheReport, feedPrefetchReport } from '@sponsorcoin/spcoin-exchange-engine';
+import { existenceStatsReport, feedCacheReport, feedPrefetchReport, pictureLoadReport, profileReadReport, installFetchWatch } from '@sponsorcoin/spcoin-exchange-engine';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import DialogPortal from '../DialogPortal';
 import { useMouseScrollPercent, useWheelScroll } from '../display/mouseScroll';
@@ -34,7 +34,8 @@ export function useDebugRuntime() {
         const offError = platform.onDeviceError?.((kind, text) => meritDebug.error(kind, text));
         meritDebug.setSection('device', () => platform.deviceInfo?.() ?? {});
         // 2026-11-28 (owner: "add bug info"): the list cache and the idle prefetch (kept or not, loading, how long, how many rows, who started it)
-        meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport() }));
+        installFetchWatch();
+        meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport(), pictures: pictureLoadReport(), profileReads: profileReadReport() }));
         // 2026-11-29 (owner: the dropdown icon size): the icon, text block, name line and button sizes of the Settings rows and the header's dropdowns, measured on screen
         meritDebug.setSection('dropdownIcons', dropdownProbe);
         return () => {

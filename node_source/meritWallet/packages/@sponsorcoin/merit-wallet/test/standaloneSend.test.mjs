@@ -28,7 +28,7 @@ function load(rel) {
 }
 const { createStandaloneWallet } = load('standalone/createStandaloneWallet');
 const { createStandaloneSend } = load('standalone/standaloneSend');
-const { describeApproval } = load('standalone/describeApproval');
+const { describeApproval } = load('approval/transactionApproval');
 
 const mem = () => { let v; return { async read() { return v; }, async write(x) { v = JSON.parse(JSON.stringify(x)); }, async clear() { v = undefined; } }; };
 const mems = () => { let v; return { async get() { return v; }, async set(x) { v = x; }, async clear() { v = undefined; } }; };

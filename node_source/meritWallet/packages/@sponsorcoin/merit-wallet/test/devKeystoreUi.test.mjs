@@ -22,7 +22,7 @@ let state = read('components', 'wallet', 'lib', 'useWebWalletPasswordSession.ts'
 let provider = read('components', 'wallet', 'lib', 'walletState.tsx');
 let panel = read('components', 'views', 'BrowserWalletPanel.tsx');
 if (m === 'hookIgnoresStatus') hook = swap(hook, 'if (alive) setOpen(status.available);', 'if (alive) setOpen(true);');
-if (m === 'testAccountsAlways') config = swap(config, 'configTestAccounts: showTestAccounts ? {', 'configTestAccounts: true ? {');
+if (m === 'testAccountsAlways') config = swap(config, 'configTestAccountsContent: showTestAccounts ? <', 'configTestAccountsContent: true ? <');
 if (m === 'entriesAlwaysOpen') manager = swap(manager, 'devKeystoreOpen ? undefined : {', 'true ? undefined : {');
 if (m === 'rawFailureText') state = swap(state, 'response.status === 404 ? DEV_WALLET_NOT_AVAILABLE', 'false ? DEV_WALLET_NOT_AVAILABLE');
 if (m === 'noInstallNote') panel = swap(panel, '{reachable[c.id] === false ? (', '{false ? (');
@@ -37,7 +37,7 @@ await test('the dev keystore counts as open only when its own status says so (th
 
 await test('the Config tab shows Test Accounts only where the dev keystore is open', () => {
   assert.match(config, /const showTestAccounts = useDevKeystoreAvailable\(\);/);
-  assert.match(config, /configTestAccounts: showTestAccounts \? \{ api: webTestAccountsApi, [^\n]+ : undefined,/);
+  assert.match(config, /configTestAccountsContent: showTestAccounts \? <TestAccountsSection api=\{webTestAccountsApi\} [^\n]+ : undefined,/);
 });
 
 await test('the main wallet\'s create / import entries are disabled with the reason where the dev keystore is closed', () => {

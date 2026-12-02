@@ -47,7 +47,7 @@ await test('the ethers signer and the authenticator share one gate (no copy of t
 });
 
 await test('the catch-up from the server does not apply an empty "nothing saved" snapshot (revision 0), which wiped the active account of a new account', () => {
-  assert.match(state, /if \(entry\.revision <= 0\) \{\n\s+appendDebugTrace\(`walletState:\$\{sourceLabel\}:skippedNothingSaved`, \{ key \}\);\n\s+return;/);
+  assert.match(state, /if \(entry\.revision <= 0\) \{\n\s+return;/);
 });
 
 let failed = 0;

@@ -38,7 +38,7 @@ import WalletImage from './WalletImage';
 import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configTitle } from './walletType';
-import { PlatformCopyProvider } from '@sponsorcoin/spcoin-panels';
+import { PlatformCopyProvider, AccountRoleSourceContext } from '@sponsorcoin/spcoin-panels';
 import { MouseScrollProvider, useWheelScroll } from './display/mouseScroll';
 import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleControl, OwnDisplayScale, useMetaTableScale, metaTableScaleControl, usePanelSizeScale, panelSizeScaleControl, PANEL_SCALE_MIN, PANEL_SCALE_MAX, useMessagePanelsScale, messagePanelsScaleControl, MESSAGE_SCALE_MIN, MESSAGE_SCALE_MAX, useMouseScrollScale, mouseScrollScaleControl, TABLE_SCALE_MIN, TABLE_SCALE_MAX, META_SCALE_MIN, META_SCALE_MAX, FRAME_BASE_FACTOR } from './display/walletFrameScale';
 import { usePeerStates } from './peer/peerConnection';
@@ -81,6 +81,7 @@ import ConnectedNetworkPanel from './ConnectedNetworkPanel';
 import ConnectedMessagePanel from './ConnectedMessagePanel';
 import { useMeritApprovalMessagePanel } from './approval/useMeritApprovalMessagePanel';
 import { pendingApprovalMessageStore } from './approval/pendingApprovalMessageStore';
+import { useAccountRoles } from './panels/useAccountRoles';
 import ConnectedRewardsPanel from './rewards/ConnectedRewardsPanel';
 import AddAccountFlow from './account/AddAccountFlow';
 import ConnectedSponsorPanel from './sponsor/ConnectedSponsorPanel';
@@ -1714,7 +1715,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             : activeTab === 'SPONSOR'
                 ? React.createElement(ConnectedSponsorPanel, { host: tradeHost })
                 : activeTab === 'REWARDS' && rewardsHost
-                    ? React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: { ...rewardsExtras, accountPicker: { address: rewardsAccountAddress, onPick: () => setActiveList('rewardsAccount') } } })
+                    ? React.createElement(ConnectedRewardsPanel, { host: rewardsHost, extras: { ...rewardsExtras, stakingHost, accountPicker: { address: rewardsAccountAddress, onPick: () => setActiveList('rewardsAccount') } } })
                     : activeTab === 'REWARDS'
                         ? React.createElement(ManageSponsorshipsPanel, {
                             // 2026-09-24, SPONSOR_STAKING_LIST EXT wiring (minimal bar) —
@@ -1855,6 +1856,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const activeAccountEntry = listedActive && hostActiveEntry && String(listedActive.address ?? '').toLowerCase() === hostActiveAddress.toLowerCase()
         ? { ...listedActive, name: activeAccountName || listedActive.name, symbol: activeAccountSymbol || listedActive.symbol, iconSrc: activeAccountLogoURL || listedActive.iconSrc, icon: listedActive.icon ?? hostActiveEntry.icon }
         : listedActive ?? hostActiveEntry;
+    const rolesContract = rewardsHost?.contractAddress() ?? '';
+    const accountRoleSource = React.useMemo(() => ({ chainId: appChainId, contract: rolesContract }), [appChainId, rolesContract]);
+    const accountRoles = useAccountRoles(activeAccountEntry?.address, appChainId, rewardsHost?.contractAddress(), rewardsHost ? { rpcUrl: rewardsHost.rpcUrl, accessSource: rewardsHost.accessSource, readMode: rewardsHost.readMode } : undefined);
     activeProfileRef.current = activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined;
     // 2026-11-29 (owner: the Settings section): with no saved setting, two defaults are filled from the network the page is on: the sell token is the native token, the buy token is the active spCoin. Everything else stays empty until it is set in Settings. A saved default is never overwritten, so this does nothing once they are there.
     const knownSpCoin = defaultsContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress;
@@ -2181,7 +2185,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // PanelGate's props type requires `children` as a prop, so createElement's children argument does not type-check here
     // eslint-disable-next-line react/no-children-prop
     // While a step popup is drawn in MESSAGE_PANEL the tab body stays mounted (hidden): the popup's flow (the Sponsor tab's confirm hook) lives in it.
-    const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp, children: tabBody });
+    // 2026-12-02 (owner: on the Rewards page everything down to the SpCoins / Amount / Options row must not scroll): the gate's wrapper is a plain block, which left the Rewards table's own scrolling box no height to fill, so the whole page scrolled. On that tab the wrapper is a flex column that takes the room, so only the table's rows scroll.
+    const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp, style: activeTab === 'REWARDS' ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined, children: tabBody });
     // 2026-10-10: the shared Add a Wallet/Account flow (the host's addAccountHost), shown over the wallet like the profile editor.
     // docs/meritMigration.txt row 19 (found by the deep walk, 2026-10-20, in BOTH apps): backing out of the Add a Wallet/Account screens left the tab's title over a BLANK body. "Add a Wallet" closes the account-list overlay and then opens the add flow, so when the flow is
     // popped there is no invoker for the panel tree to restore and no radio panel is visible; clicking the tab you are already on does nothing by rule (handleTabClick), so the blank stayed until another tab was chosen.
@@ -2595,51 +2600,53 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         openPanel(TAB_PANEL_IDS[activeTab], 'MeritWallet:seedActiveTab');
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [seedTabOnStack, passwordPanelShowing, displayStackIds.length, activeTab]);
-    return (_jsx(ImageCacheContext.Provider, { value: imageCacheValue, children: _jsx(TableDataScaleProvider, { percent: tableScale.percent, onChange: tableScale.setPercent, min: TABLE_SCALE_MIN, max: TABLE_SCALE_MAX, children: _jsx(MetaTableScaleProvider, { percent: metaTableScale.percent, onChange: metaTableScale.setPercent, min: META_SCALE_MIN, max: META_SCALE_MAX, children: _jsx(PanelSizeScaleProvider, { percent: panelSizeScale.percent, onChange: panelSizeScale.setPercent, min: PANEL_SCALE_MIN, max: PANEL_SCALE_MAX, children: _jsx(MessagePanelsScaleProvider, { percent: messagePanelsScale.percent, onChange: messagePanelsScale.setPercent, min: MESSAGE_SCALE_MIN, max: MESSAGE_SCALE_MAX, children: _jsx(MouseScrollProvider, { percent: mouseScroll.percent, children: _jsx(OwnDisplayScale, { own: ownScale, scale: frameScale, children: _jsx(RefreshTreeProvider, { tree: refreshTree, refreshToken: refreshToken ?? 0, onDone: setTreeDoneToken, children: _jsx(WalletBalanceContext.Provider, { value: walletBalanceValue, children: _jsx(WalletConnectProvider, { hasAccount: !!String(activeAccountAddress ?? '').trim(), activeAddress: String(activeAccountAddress ?? '').trim(), openAccountList: () => setActiveList('account'), children: _jsx(ActiveAccountProfileContext.Provider, { value: activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined, children: _jsxs("div", { ref: wheelRef, className: walletFrameClassName, style: ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked), children: [_jsx("style", { children: walletFrameCss }), passwordPanelShowing && (_jsx("div", { style: debugBugStyle.corner, children: _jsx(DebugBugButton, {}) })), passwordPanelShowing && (
-                                                        // 2026-11-19 (owner): the grey header is ALWAYS on the login screen (it holds the close X, and the ladybug sits left of it), so it is not behind the panel-tree switch
-                                                        _jsx(LoginHeader, { title: recoveryPhrase || passwordMode === 'setup' ? 'Create Merit Wallet Account' : 'Merit Wallet Login', onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc })), !passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.WALLET_NETWORK_HEADER, lazyLoad: false, children: _jsx(WalletNetworkHeader, { mode: "normal", leftSlot: _jsx(NetworkSelectDropDown, { label: activeNetworkRow?.name, symbol: activeChainInfo?.symbol ?? activeNetworkRow?.symbol, name: activeChainInfo?.name ?? activeNetworkRow?.name, id: activeNetworkRow?.id, 
-                                                                    // 2026-09-16, on live report ("the NetworkSelectDropDown is
-                                                                    // not showing the network icon in the WALLET_NETWORK_HEADER")
-                                                                    // — activeNetworkRow.iconSrc was already real (same value the
-                                                                    // Select Network list's own rows resolve their icon from
-                                                                    // below), this render site just never turned it into an
-                                                                    // <img> and passed it into NetworkSelectDropDown's own icon
-                                                                    // slot — same conversion the network-list rows already do.
-                                                                    icon: activeNetworkRow?.iconSrc
-                                                                        ? React.createElement('img', {
-                                                                            src: activeNetworkRow.iconSrc,
-                                                                            alt: '',
-                                                                            style: fitImageStyle,
-                                                                        })
-                                                                        : undefined, onSelectClick: () => toggleList('network'), 
-                                                                    // 2026-11-24 (owner): a single click on the header image no longer opens NETWORK_PANEL; only a press and hold (or a right click) does
-                                                                    onIconContextMenu: activeNetworkRow
-                                                                        ? () => {
-                                                                            openNetworkDetail(activeNetworkRow.id);
-                                                                            onNetworkIconClick?.(activeNetworkRow.id);
-                                                                        }
-                                                                        : undefined, chevronUp: activeListMode === 'network' || activeChild === SP_COIN_DISPLAY.NETWORK_LIST }), titleBadgeSrc: titleBadgeSrc, extraActions: _jsx(DebugBugButton, {}), onRefresh: onRefresh, refreshing: refreshBusy, onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc }) })), !passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER, lazyLoad: false, children: _jsx(WalletAccountHeader, { icon: activeAccountEntry?.icon, address: activeAccountEntry?.address, symbol: activeAccountEntry?.symbol, name: activeAccountEntry?.name, placeholderLabel: "Select Account", onSelectClick: () => toggleList('account'), 
-                                                                // 2026-11-24 (owner): a single click on the header avatar no longer opens ACCOUNT_PANEL; only a press and hold (or a right click) does
-                                                                onIconContextMenu: (address) => { if (!address)
-                                                                    return; openAccountDetail(address); onAccountIconClick?.(address); }, walletName: activeWalletName }) })), !passwordPanelShowing && (_jsx(AgentHeaderPanel, { agentName: agentAccount?.name, agentLogoURL: agentAccount?.logoURL, children: _jsx(ConnectedAgentSelectDropDown, {}) })), _jsxs("div", { style: walletFrameStyle.body, children: [!passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.PANEL_TITLE, lazyLoad: false, children: _jsx(PanelTitle, { title: panelTitle, onMenuClick: handleMenuClick, menuOpen: menuTabHeaderVisible, 
-                                                                        // 2026-10-03, on request — on the Account Login / Create Account
-                                                                        // screen the title bar shows only its title: no back button (nothing
-                                                                        // to go back to while locked) and no hamburger menu.
-                                                                        hideBackButton: passwordPanelShowing, hideMenuButton: passwordPanelShowing, 
-                                                                        // 2026-09-15 — the back arrow already existed (inert, no
-                                                                        // onBackClick ever passed); now real whenever a list overlay is
-                                                                        // open, closing it back to the tab it was opened from.
-                                                                        // 2026-10-05, task 11c (live report: back arrow did nothing
-                                                                        // with SPONSORSHIP_PANEL open — no detail overlay was open,
-                                                                        // so this was `undefined` and the click was inert) — final
-                                                                        // fallback is now the real panel-tree pop-top: closePanel's
-                                                                        // legacy string-first overload pops the top IS_STACK_COMPONENT
-                                                                        // off displayStack, hides it (NAV_CLOSE: invoker →
-                                                                        // radio-restore-on-pop) and re-opens whatever is next on the
-                                                                        // stack (usePanelTree.ts's closePanel pop-top branch). No-ops
-                                                                        // safely when the stack is empty. Same call shape as the web
-                                                                        // app's own ActiveWalletPanelTitle back button.
-                                                                        onBackClick: handleBack }) })), _jsx(MenuTabHeaderBar, { open: menuTabHeaderVisible && !passwordPanelShowing, activeTab: highlightedTab, onTabClick: handleTabClick, children: _jsxs(WalletRadioPanels, { children: [bodyWithTab, stakingListNode] }) })] }), _jsx(WalletSessionDialogs, { dialog: sessionDialog, onClose: () => setSessionDialog(null), session: walletSession })] }) }) }) }) }) }) }) }) }) }) }) }));
+    return (_jsx(ImageCacheContext.Provider, { value: imageCacheValue, children: _jsx(TableDataScaleProvider, { percent: tableScale.percent, onChange: tableScale.setPercent, min: TABLE_SCALE_MIN, max: TABLE_SCALE_MAX, children: _jsx(MetaTableScaleProvider, { percent: metaTableScale.percent, onChange: metaTableScale.setPercent, min: META_SCALE_MIN, max: META_SCALE_MAX, children: _jsx(AccountRoleSourceContext.Provider, { value: accountRoleSource, children: _jsx(PanelSizeScaleProvider, { percent: panelSizeScale.percent, onChange: panelSizeScale.setPercent, min: PANEL_SCALE_MIN, max: PANEL_SCALE_MAX, children: _jsx(MessagePanelsScaleProvider, { percent: messagePanelsScale.percent, onChange: messagePanelsScale.setPercent, min: MESSAGE_SCALE_MIN, max: MESSAGE_SCALE_MAX, children: _jsx(MouseScrollProvider, { percent: mouseScroll.percent, children: _jsx(OwnDisplayScale, { own: ownScale, scale: frameScale, children: _jsx(RefreshTreeProvider, { tree: refreshTree, refreshToken: refreshToken ?? 0, onDone: setTreeDoneToken, children: _jsx(WalletBalanceContext.Provider, { value: walletBalanceValue, children: _jsx(WalletConnectProvider, { hasAccount: !!String(activeAccountAddress ?? '').trim(), activeAddress: String(activeAccountAddress ?? '').trim(), openAccountList: () => setActiveList('account'), children: _jsx(ActiveAccountProfileContext.Provider, { value: activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined, children: _jsxs("div", { ref: wheelRef, className: walletFrameClassName, style: ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked), children: [_jsx("style", { children: walletFrameCss }), passwordPanelShowing && (_jsx("div", { style: debugBugStyle.corner, children: _jsx(DebugBugButton, {}) })), passwordPanelShowing && (
+                                                            // 2026-11-19 (owner): the grey header is ALWAYS on the login screen (it holds the close X, and the ladybug sits left of it), so it is not behind the panel-tree switch
+                                                            _jsx(LoginHeader, { title: recoveryPhrase || passwordMode === 'setup' ? 'Create Merit Wallet Account' : 'Merit Wallet Login', onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc })), !passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.WALLET_NETWORK_HEADER, children: _jsx(WalletNetworkHeader, { mode: "normal", leftSlot: _jsx(NetworkSelectDropDown, { label: activeNetworkRow?.name, symbol: activeChainInfo?.symbol ?? activeNetworkRow?.symbol, name: activeChainInfo?.name ?? activeNetworkRow?.name, id: activeNetworkRow?.id, 
+                                                                        // 2026-09-16, on live report ("the NetworkSelectDropDown is
+                                                                        // not showing the network icon in the WALLET_NETWORK_HEADER")
+                                                                        // — activeNetworkRow.iconSrc was already real (same value the
+                                                                        // Select Network list's own rows resolve their icon from
+                                                                        // below), this render site just never turned it into an
+                                                                        // <img> and passed it into NetworkSelectDropDown's own icon
+                                                                        // slot — same conversion the network-list rows already do.
+                                                                        icon: activeNetworkRow?.iconSrc
+                                                                            ? React.createElement('img', {
+                                                                                src: activeNetworkRow.iconSrc,
+                                                                                alt: '',
+                                                                                style: fitImageStyle,
+                                                                            })
+                                                                            : undefined, onSelectClick: () => toggleList('network'), 
+                                                                        // 2026-11-24 (owner): a single click on the header image no longer opens NETWORK_PANEL; only a press and hold (or a right click) does
+                                                                        onIconContextMenu: activeNetworkRow
+                                                                            ? () => {
+                                                                                openNetworkDetail(activeNetworkRow.id);
+                                                                                onNetworkIconClick?.(activeNetworkRow.id);
+                                                                            }
+                                                                            : undefined, chevronUp: activeListMode === 'network' || activeChild === SP_COIN_DISPLAY.NETWORK_LIST }), titleBadgeSrc: titleBadgeSrc, extraActions: _jsx(DebugBugButton, {}), onRefresh: onRefresh, refreshing: refreshBusy, onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc }) })), !passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER, children: _jsx(WalletAccountHeader, { icon: activeAccountEntry?.icon, address: activeAccountEntry?.address, symbol: activeAccountEntry?.symbol, name: activeAccountEntry?.name, placeholderLabel: "Select Account", onSelectClick: () => toggleList('account'), 
+                                                                    // 2026-11-24 (owner): a single click on the header avatar no longer opens ACCOUNT_PANEL; only a press and hold (or a right click) does
+                                                                    onIconContextMenu: (address) => { if (!address)
+                                                                        return; openAccountDetail(address); onAccountIconClick?.(address); }, walletName: activeWalletName, roles: accountRoles, 
+                                                                    // 2026-12-01 (owner: remove the S R A strip at the right of the header account title): the strip now sits beside the name in the pill (ACCOUNT_ROLE_COMPONENT inside the account dropdown), so nothing is drawn at the right edge
+                                                                    roleSlot: null }) })), !passwordPanelShowing && (_jsx(AgentHeaderPanel, { agentName: agentAccount?.name, agentLogoURL: agentAccount?.logoURL, children: _jsx(ConnectedAgentSelectDropDown, {}) })), _jsxs("div", { style: walletFrameStyle.body, children: [!passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.PANEL_TITLE, children: _jsx(PanelTitle, { title: panelTitle, onMenuClick: handleMenuClick, menuOpen: menuTabHeaderVisible, 
+                                                                            // 2026-10-03, on request — on the Account Login / Create Account
+                                                                            // screen the title bar shows only its title: no back button (nothing
+                                                                            // to go back to while locked) and no hamburger menu.
+                                                                            hideBackButton: passwordPanelShowing, hideMenuButton: passwordPanelShowing, 
+                                                                            // 2026-09-15 — the back arrow already existed (inert, no
+                                                                            // onBackClick ever passed); now real whenever a list overlay is
+                                                                            // open, closing it back to the tab it was opened from.
+                                                                            // 2026-10-05, task 11c (live report: back arrow did nothing
+                                                                            // with SPONSORSHIP_PANEL open — no detail overlay was open,
+                                                                            // so this was `undefined` and the click was inert) — final
+                                                                            // fallback is now the real panel-tree pop-top: closePanel's
+                                                                            // legacy string-first overload pops the top IS_STACK_COMPONENT
+                                                                            // off displayStack, hides it (NAV_CLOSE: invoker →
+                                                                            // radio-restore-on-pop) and re-opens whatever is next on the
+                                                                            // stack (usePanelTree.ts's closePanel pop-top branch). No-ops
+                                                                            // safely when the stack is empty. Same call shape as the web
+                                                                            // app's own ActiveWalletPanelTitle back button.
+                                                                            onBackClick: handleBack }) })), _jsx(MenuTabHeaderBar, { open: menuTabHeaderVisible && !passwordPanelShowing, activeTab: highlightedTab, onTabClick: handleTabClick, children: _jsxs(WalletRadioPanels, { children: [bodyWithTab, stakingListNode] }) })] }), _jsx(WalletSessionDialogs, { dialog: sessionDialog, onClose: () => setSessionDialog(null), session: walletSession })] }) }) }) }) }) }) }) }) }) }) }) }) }));
 }
 let warnedNoAccountSource = false;
 /**

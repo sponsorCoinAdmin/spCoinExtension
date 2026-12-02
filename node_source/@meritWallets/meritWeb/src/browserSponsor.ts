@@ -97,12 +97,16 @@ export function createBrowserSponsorHosts({ authenticator, chainId, rpcUrl, from
       return { transactionHash: result.transactionHash };
     },
     onClaimed: () => onChanged?.(),
+    // does this wallet hold the key? the accounts the authenticator can sign for
+    ownsAccount: async (address) => (await authenticator.accounts()).some((entry) => entry.address.toLowerCase() === address.toLowerCase()),
   };
 
   const spCoinContract = { address: spCoinAddress() as `0x${string}`, chainId, name: 'Sponsor Coin', symbol: 'SPCOIN', decimals: 18, balance: 0n } as never;
   const stakingHost: SponsorStakingHost = {
     contractAddress: spCoinAddress,
     read,
+    // 2026-12-01 (owner: the Claim lists must break the reward out per party): the chain's time, the one clock input the per-row reward figures need (without it the lists show staked amounts only)
+    blockTimestamp: () => readChainTimestamp((method, params) => publicClientFor(rpcUrl).request({ method, params } as never)),
     send: async (method, args) => {
       const account = from();
       if (!account) throw new Error('Select and activate an account first.');

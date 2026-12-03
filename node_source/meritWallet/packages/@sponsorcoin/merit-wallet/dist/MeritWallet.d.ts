@@ -17,6 +17,7 @@ import type { WalletSessionHost } from './walletSessionHost';
 import { type AccountDetailHost } from './account/AccountDetailScreen';
 import { type SecuritySetupHost } from './SecuritySetupScreen';
 import { type WalletOnboardingPanelProps } from './WalletOnboardingPanel';
+import type { RecoveryMethodInput } from './vault/vaultCrypto';
 import { type SponsorStakingHost } from './sponsor/ConnectedSponsorStakingList';
 import { type HostTransactionResult } from './receipt/transactionReceipts';
 import type { AuthenticationType } from './auth/authenticationType';
@@ -208,8 +209,17 @@ export interface MeritWalletProps {
      * The lock gate lives here, in the component; whether and where the wallet is shown at all stays with the host (a layout gate).
      */
     walletLocked?: boolean;
-    /** Shown as a "Forgot password? Reset wallet" link under the lock screen; the host confirms and wipes (the wallet can only be restored from its Secret Recovery Phrase). */
+    /** Legacy phrase-only reset. This rebuilds the phrase-derived wallet and may omit imported keys/settings. */
     onResetWallet?: () => void;
+    /** Recover the existing vault after two enrolled methods are verified. */
+    onRecoverWallet?: (methods: RecoveryMethodInput[], newPassword: string) => Promise<void>;
+    /** Methods enrolled for the locked vault; used to avoid offering unavailable paths. */
+    recoveryMethods?: Array<{
+        id: string;
+        type: string;
+    }>;
+    /** Legacy phrase-only rebuild; may discard imported accounts and settings. */
+    onLegacyRecoverWallet?: (phrase: string, newPassword: string) => Promise<void>;
     passwordErrorText?: string;
     /** 2026-10-14: a neutral line above the login form (the extension: a site is waiting to connect). */
     passwordNoticeText?: string;

@@ -4,6 +4,7 @@
 // inside the popup and keeps it open. Host-independent (no web or chrome code). DeleteWalletDialog is the red, wording-specific cousin of this.
 'use client';
 
+import PasswordField from './PasswordField';
 import { dialogStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import DialogPortal from './DialogPortal';
@@ -49,13 +50,12 @@ export default function PasswordPromptDialog({
       >
         <p style={dialogStyle.title}>{title}</p>
         <p style={dialogStyle.message}>{message}</p>
-        <input
-          type="password"
+        <PasswordField
           autoFocus
           autoComplete="current-password"
           placeholder="Wallet password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={setPassword}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();

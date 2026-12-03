@@ -12,6 +12,7 @@
 // is flagged devOrigin, which the signer step uses to refuse them on any chain except 31337 (their keys are public).
 import { english, generateMnemonic, mnemonicToAccount, privateKeyToAccount, type HDAccount, type PrivateKeyAccount } from 'viem/accounts';
 import type { VaultSession } from './vaultSession';
+import type { RecoveryMethodInput } from './vaultCrypto';
 import { VaultLockedError } from './vaultSession';
 
 export type WalletAccountSource = 'generated' | 'imported';
@@ -131,8 +132,8 @@ export function isHardhatDevAddress(address: string): boolean {
 export async function createWallet(
   session: VaultSession<WalletVaultContents>,
   password: string,
-  options: { mnemonic?: string } = {},
-): Promise<{ address: `0x${string}`; mnemonic: string }> {
+  options: { mnemonic?: string; recoveryCode?: string; pendingSetup?: boolean } = {},
+): Promise<{ address: `0x${string}`; mnemonic: string; recoveryCode?: string }> {
   let mnemonic: string;
   if (options.mnemonic !== undefined) {
     mnemonic = normalizeMnemonic(options.mnemonic);
@@ -140,17 +141,31 @@ export async function createWallet(
   } else {
     mnemonic = generateMnemonic(english);
   }
+  const contents = await walletContentsFromMnemonic(mnemonic);
+  const address = deriveAddress(mnemonic, 0);
+  const recoveryMethods: RecoveryMethodInput[] | undefined = options.recoveryCode
+    ? [
+        { id: 'phrase', type: 'phrase', secret: mnemonic },
+        { id: 'recovery-code', type: 'recovery-code', secret: options.recoveryCode },
+      ]
+    : undefined;
+  await session.create(password, contents, recoveryMethods, { pendingSetup: options.pendingSetup });
+  return { address, mnemonic, ...(options.recoveryCode ? { recoveryCode: options.recoveryCode } : {}) };
+}
+
+/** Build the phrase-derived part of a new vault, shared by setup and password recovery. */
+export async function walletContentsFromMnemonic(input: string): Promise<WalletVaultContents> {
+  const mnemonic = normalizeMnemonic(input);
+  if (!(await isValidMnemonic(mnemonic))) throw new WalletAccountError('That Secret Recovery Phrase is not valid.');
   const devOrigin = mnemonic === HARDHAT_DEV_MNEMONIC;
   const address = deriveAddress(mnemonic, 0);
-  const contents: WalletVaultContents = {
+  return {
     version: 1,
     hd: { mnemonic, count: 1, ...(devOrigin ? { devOrigin: true } : {}) },
     imported: [],
     names: { [lower(address)]: 'Account 1' },
     active: lower(address),
   };
-  await session.create(password, contents);
-  return { address, mnemonic };
 }
 
 // ---- the accounts of an unlocked vault -----------------------------------------------------------------------------------------------

@@ -10,6 +10,7 @@
 // and an account's details (rename, copy the address, show its private key, remove an imported account), plus "Show Secret Recovery Phrase".
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import PasswordField from './PasswordField';
 import { sameAddress as same } from './wallet/sameAddress';
 import { detailPanelStyle, formKitStyle, vaultAccountsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useState } from 'react';
@@ -59,7 +60,7 @@ function PasswordGate({ label, run, revealTitle }) {
                 setBusy(false);
                 setPassword('');
             });
-        }, children: [_jsx("p", { style: muted, children: "Enter your wallet password to continue." }), _jsx("input", { type: "password", autoFocus: true, value: password, onChange: (e) => setPassword(e.target.value), placeholder: "Password", style: input }), error && _jsx("p", { style: errorStyle, children: error }), _jsx("button", { type: "submit", disabled: busy || !password, style: formKitStyle.primaryDim(busy || !password), children: busy ? 'Checking…' : 'Continue' }), _jsx("button", { type: "button", style: ghostButton, onClick: close, children: "Cancel" })] }));
+        }, children: [_jsx("p", { style: muted, children: "Enter your wallet password to continue." }), _jsx(PasswordField, { autoFocus: true, autoComplete: "current-password", placeholder: "Password", value: password, onChange: setPassword }), error && _jsx("p", { style: errorStyle, children: error }), _jsx("button", { type: "submit", disabled: busy || !password, style: formKitStyle.primaryDim(busy || !password), children: busy ? 'Checking…' : 'Continue' }), _jsx("button", { type: "button", style: ghostButton, onClick: close, children: "Cancel" })] }));
 }
 export default function VaultAccountsPanel({ api, onActiveChanged }) {
     const [screen, setScreen] = useState({ kind: 'list' });

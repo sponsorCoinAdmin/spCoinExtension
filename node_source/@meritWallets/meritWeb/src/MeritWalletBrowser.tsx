@@ -27,6 +27,56 @@ import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData, type BrowserDataSnapshot } from './registerBrowserData';
 import { createBrowserWallet, type BrowserChain, type BrowserWallet, type BrowserWalletOptions } from './createBrowserWallet';
 
+function RecoverySetupGate({ vault, onComplete }: { vault: BrowserWallet['vault']; onComplete(): void }) {
+  const [password, setPassword] = useState('');
+  const [phrase, setPhrase] = useState('');
+  const [code, setCode] = useState('');
+  const [phraseSaved, setPhraseSaved] = useState(false);
+  const [codeSaved, setCodeSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!phrase && !code) return;
+    const clear = () => { setPhrase(''); setCode(''); setPassword(''); setPhraseSaved(false); setCodeSaved(false); };
+    const onVisibility = () => { if (document.visibilityState !== 'visible') clear(); };
+    const timer = window.setTimeout(clear, 120_000);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [phrase, code]);
+  const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 8, border: '1px solid #475569', background: '#111827', color: '#e2e8f0', font: 'inherit' };
+  const card: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 14, padding: 22, color: '#e2e8f0', background: '#0b1020', borderRadius: 12, maxWidth: 680, margin: '24px auto', lineHeight: 1.5 };
+  const prepare = async (event: React.FormEvent) => {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      const result = await vault.prepareRecovery({ kind: 'password', value: password });
+      setPhrase(result.recoveryPhrase); setCode(result.recoveryCode); setPhraseSaved(false); setCodeSaved(false);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Recovery setup could not start.'); }
+    finally { setBusy(false); }
+  };
+  const finish = async () => {
+    setBusy(true); setError('');
+    try { await vault.enableRecovery({ kind: 'password', value: password }, code); setPhrase(''); setCode(''); onComplete(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Recovery setup could not be saved.'); }
+    finally { setBusy(false); }
+  };
+  return <div style={card}>
+    <h2 style={{ margin: 0 }}>Set up wallet recovery</h2>
+    <p style={{ margin: 0, color: '#a8b2c5' }}>Before opening this wallet, save both your Secret Recovery Phrase and a new one-time recovery code. Together they can change the password while keeping all accounts and settings.</p>
+    {!phrase ? <form onSubmit={prepare} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <input type="password" autoComplete="current-password" aria-label="Current wallet password" placeholder="Current wallet password" value={password} onChange={(event) => setPassword(event.target.value)} style={input} />
+      <button type="submit" disabled={busy || !password} style={{ ...input, background: '#405493', cursor: 'pointer' }}>{busy ? 'Checking…' : 'Show recovery materials'}</button>
+    </form> : <>
+      <label>Secret Recovery Phrase<textarea readOnly value={phrase} rows={3} style={{ ...input, display: 'block', marginTop: 6, resize: 'vertical' }} /></label>
+      <label>One-time recovery code<input readOnly value={code} style={{ ...input, display: 'block', marginTop: 6 }} /></label>
+      <label><input type="checkbox" checked={phraseSaved} onChange={(event) => setPhraseSaved(event.target.checked)} /> I saved the phrase securely.</label>
+      <label><input type="checkbox" checked={codeSaved} onChange={(event) => setCodeSaved(event.target.checked)} /> I saved the recovery code separately.</label>
+      <button type="button" disabled={busy || !phraseSaved || !codeSaved || !password} onClick={() => void finish()} style={{ ...input, background: '#405493', cursor: 'pointer' }}>{busy ? 'Saving…' : 'Finish recovery setup'}</button>
+      <button type="button" disabled={busy} onClick={() => { setPhrase(''); setCode(''); setPhraseSaved(false); setCodeSaved(false); }} style={{ ...input, background: 'transparent', cursor: 'pointer' }}>Hide these materials</button>
+    </>}
+    {error ? <p role="alert" style={{ margin: 0, color: '#fca5a5' }}>{error}</p> : null}
+  </div>;
+}
+
 export interface MeritWalletBrowserProps extends Omit<BrowserWalletOptions, 'chains'> {
   /** The chains the wallet works on. Ignored when `core` is given. */
   chains?: readonly BrowserChain[];
@@ -101,6 +151,8 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   useState(() => meritDebug.setSection('recents', () => describeRecents()));
   // undefined while the first read is in flight: the screen stays blank so a wallet that exists never flashes the setup page.
   const [hasWallet, setHasWallet] = useState<boolean | undefined>(undefined);
+  const [recoveryMethods, setRecoveryMethods] = useState<Array<{ id: string; type: string }>>([]);
+  const [recoveryStatus, setRecoveryStatus] = useState<{ vaultVersion: number | null; recoveryMethodTypes: string[] }>({ vaultVersion: null, recoveryMethodTypes: [] });
   // Setup stays up through the recovery-phrase step even though the vault already exists by then.
   const [setupOpen, setSetupOpen] = useState(false);
   // The active account's address, for the providers' wallet source (the vault's own choice, else its first account; none while locked).
@@ -108,12 +160,24 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
 
   const refresh = useCallback(async () => {
     setHasWallet(await core.vault.hasWallet().catch(() => false));
+    setRecoveryMethods(await core.vault.recoveryMethods().catch(() => []));
+    setRecoveryStatus(await core.vault.recoveryStatus().catch(() => ({ vaultVersion: null, recoveryMethodTypes: [] })));
     try {
       setAddress(core.vault.isUnlocked() ? core.vault.activeAddress() ?? core.vault.accounts()[0]?.address : undefined);
     } catch {
       setAddress(undefined);
     }
   }, [core]);
+
+  useEffect(() => {
+    meritDebug.setSection('recovery', () => ({
+      vaultVersion: recoveryStatus.vaultVersion ?? '(unavailable)',
+      enrolledMethodTypes: recoveryStatus.recoveryMethodTypes,
+      wholeVaultRecoveryReady: recoveryStatus.recoveryMethodTypes.includes('phrase') && recoveryStatus.recoveryMethodTypes.includes('recovery-code'),
+      state: !hasWallet ? 'not-set-up' : recoveryStatus.vaultVersion === null ? 'status-unavailable' : recoveryStatus.recoveryMethodTypes.length ? 'methods-enrolled' : 'no-methods-enrolled',
+    }));
+    return () => meritDebug.setSection('recovery', undefined);
+  }, [hasWallet, recoveryStatus]);
 
   useEffect(() => {
     let live = true;
@@ -290,13 +354,24 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   const onboarding =
     hasWallet === false || setupOpen
       ? {
-          createWallet: async (password: string) => {
+          createWallet: async (password: string, recoveryCode?: string) => {
             setSetupOpen(true);
-            return core.onboarding.createWallet(password);
+            return core.onboarding.createWallet(password, recoveryCode);
           },
+          saveRecoveryEmail: async (email: string) => {
+            try {
+              if (email) localStorage.setItem('merit.wallet.recoveryEmail.v1', email);
+              else localStorage.removeItem('merit.wallet.recoveryEmail.v1');
+            } catch {
+              if (!email) return;
+              throw new Error('This browser could not save the recovery email locally. Clear the email field or enable local browser storage and try again.');
+            }
+          },
+          discardWallet: async (password: string) => core.onboarding.discardWallet(password),
+          completeSetup: async () => core.onboarding.completeSetup(),
           importWallet: async (phrase: string, password: string) => {
             setSetupOpen(true);
-            await core.onboarding.importWallet(phrase, password);
+            return core.onboarding.importWallet(phrase, password);
           },
           restoreBackup: async (file: string, password: string) => {
             setSetupOpen(true);
@@ -334,7 +409,20 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
         configDisplaySizeContent: React.createElement(DisplaySizePanel, { percent: displayScale.percent, onPercentChange: (next: number) => (next === displayScale.defaultPercent ? displayScale.reset() : displayScale.setPercent(next)), defaultPercent: displayScale.defaultPercent, min: DISPLAY_PERCENT_MIN, max: DISPLAY_PERCENT_MAX }),
       },
       actions: { sendAmount, onSendAmountChange: setSendAmount, sendBusy, onSendSubmit, tradeHost },
-      lock: { onboarding, passwordIconSrc: brandLogoSrc, securitySetup },
+      lock: {
+        onboarding,
+        passwordIconSrc: brandLogoSrc,
+        securitySetup,
+        onRecoverWallet: async (methods, newPassword) => {
+          await core.vault.recoverWithMethods(methods, newPassword);
+          await refresh();
+        },
+        recoveryMethods,
+        onLegacyRecoverWallet: async (phrase: string, newPassword: string) => {
+          await core.vault.recoverFromPhrase(phrase, { kind: 'password', value: newPassword });
+          await refresh();
+        },
+      },
       config: { walletSession },
       platform: platform ? { platform } : undefined,
     },
@@ -342,8 +430,12 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   // The wallet draws its own dark card (border, fill, rounded corners) around its screens, but the first-run setup screen is returned bare (the extension's side panel is that screen's card). On a page it needs the same card, so it gets the wallet's own frame here.
   // 2026-11-27 (owner: the recovery phrase page was cut off at the bottom with no way to scroll, so the next step was out of reach): the first-run screens sit in this scroll region, so a page taller than the window scrolls (the frame itself clips).
   const framed = onboarding ? React.createElement('div', { className: walletFrameClassName, style: walletFrameStyle.frame(fullWidth, docked) }, React.createElement('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } }, view)) : view;
+  const recoverySetupRequired = !onboarding && hasWallet && core.vault.isUnlocked() && recoveryMethods.length < 2;
+  const content = recoverySetupRequired
+    ? React.createElement(RecoverySetupGate, { vault: core.vault, onComplete: () => void refresh() })
+    : framed;
   // The wallet reads its panel tree, display stack and exchange context from its surroundings: mounted here, from the page's own storage, so it never depends on (or shares state with) an app around it.
   // 2026-11-24 (owner): a pinch on a header bar changes this page's Display Size (the same one the Config slider sets; a size equal to the screen's default is the default again)
   const pinchDisplay = (next: number) => (next === displayScale.defaultPercent ? displayScale.reset() : displayScale.setPercent(next));
-  return React.createElement(BrowserProviders, { chainId: chain.chainId, address }, React.createElement(DisplayScaleProvider, { percent: displayScale.percent, onChange: pinchDisplay, min: DISPLAY_PERCENT_MIN, max: DISPLAY_PERCENT_MAX }, React.createElement(ChainFollower, { chainId: chain.chainId }), framed));
+  return React.createElement(BrowserProviders, { chainId: chain.chainId, address }, React.createElement(DisplayScaleProvider, { percent: displayScale.percent, onChange: pinchDisplay, min: DISPLAY_PERCENT_MIN, max: DISPLAY_PERCENT_MAX }, React.createElement(ChainFollower, { chainId: chain.chainId }), content));
 }

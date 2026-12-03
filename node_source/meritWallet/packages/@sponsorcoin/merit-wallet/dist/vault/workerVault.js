@@ -100,17 +100,43 @@ export function createWorkerVault(transport, options = {}) {
             return initialized;
         },
         isUnlocked: () => unlocked,
-        async create(credential) {
-            const reply = await call({ type: 'merit/vault/create', password: password(credential) });
+        async create(credential, options) {
+            const reply = await call({ type: 'merit/vault/create', password: password(credential), ...(options?.recoveryCode?.trim() ? { recoveryCode: options.recoveryCode.trim() } : {}) });
             await call({ type: 'merit/accounts/list' });
             notify();
-            return { recoveryPhrase: String(reply.mnemonic ?? ''), accounts: accountList };
+            return { recoveryPhrase: String(reply.mnemonic ?? ''), recoveryCode: String(reply.recoveryCode ?? ''), accounts: accountList };
         },
         async importPhrase(phrase, credential) {
             await call({ type: 'merit/vault/create', password: password(credential), mnemonic: phrase });
             await call({ type: 'merit/accounts/list' });
             notify();
             return accountList;
+        },
+        async importPhraseWithRecovery(phrase, credential, recoveryCode) {
+            const reply = await call({ type: 'merit/vault/create', password: password(credential), mnemonic: phrase, recoveryCode });
+            await call({ type: 'merit/accounts/list' });
+            notify();
+            return { accounts: accountList, recoveryCode: String(reply.recoveryCode ?? recoveryCode) };
+        },
+        async recoverFromPhrase() {
+            throw new VaultError('unsupported', 'Password recovery is not available in this wallet host yet.');
+        },
+        async recoverWithMethods(methods, newPassword) {
+            await call({ type: 'merit/vault/recoverWithMethods', methods, newPassword });
+            await call({ type: 'merit/accounts/list' });
+            notify();
+        },
+        async recoveryMethods() { return (await call({ type: 'merit/vault/recoveryMethods' })).recoveryMethods ?? []; },
+        async recoveryStatus() {
+            const reply = await call({ type: 'merit/vault/recoveryStatus' });
+            return { vaultVersion: Number.isInteger(reply.vaultVersion) ? Number(reply.vaultVersion) : null, recoveryMethodTypes: Array.isArray(reply.recoveryMethodTypes) ? reply.recoveryMethodTypes.map(String) : [] };
+        },
+        async prepareRecovery(credential) {
+            const reply = await call({ type: 'merit/vault/prepareRecovery', password: password(credential) });
+            return { recoveryPhrase: String(reply.mnemonic ?? ''), recoveryCode: String(reply.recoveryCode ?? '') };
+        },
+        async enableRecovery(credential, recoveryCode) {
+            await call({ type: 'merit/vault/enableRecovery', password: password(credential), recoveryCode });
         },
         async importKey(privateKey, name) {
             const reply = await call({ type: 'merit/accounts/importPrivateKey', privateKey, name });

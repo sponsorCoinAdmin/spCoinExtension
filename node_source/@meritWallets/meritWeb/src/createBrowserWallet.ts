@@ -5,7 +5,7 @@
 // Pure TypeScript: no React, no DOM at import time (the browser APIs are looked up when the vault is first used), so it is testable under node with small fakes.
 //
 // Signing goes through `approvals` (nothing signs until a screen approves; the approval page is useBrowserApproval.ts). The engine hooks, the data snapshot, send and swap are the other files of this package.
-import { createAuthenticatorRegistry, createIndexedDbVaultStorage, createLocalVaultParts, createVaultAuthenticator, createWallet, createWebSessionStore, type Authenticator, type LocalVaultParts, type VaultCapability, type Wallet } from '@sponsorcoin/merit-wallet';
+import { createAuthenticatorRegistry, createIndexedDbVaultStorage, createLocalVaultParts, createVaultAuthenticator, createWallet, createRecoveryCode, createWebSessionStore, type Authenticator, type LocalVaultParts, type VaultCapability, type Wallet } from '@sponsorcoin/merit-wallet';
 import { ApprovalController, type VaultSessionStore, type VaultStorage } from '@sponsorcoin/merit-wallet/vault';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 
@@ -33,8 +33,10 @@ export const BROWSER_AUTO_LOCK_MS = 15 * 60_000;
 
 export interface BrowserOnboarding {
   /** Create a new wallet under `password`; resolves with the Secret Recovery Phrase to show ONCE. */
-  createWallet(password: string): Promise<{ recoveryPhrase: string }>;
-  importWallet(recoveryPhrase: string, password: string): Promise<void>;
+  createWallet(password: string, recoveryCode?: string): Promise<{ recoveryPhrase: string; recoveryCode: string }>;
+  discardWallet(password: string): Promise<void>;
+  completeSetup(): Promise<void>;
+  importWallet(recoveryPhrase: string, password: string): Promise<{ recoveryCode?: string }>;
   restoreBackup(file: string, password: string): Promise<void>;
 }
 
@@ -113,9 +115,20 @@ export function createBrowserWallet(options: BrowserWalletOptions): BrowserWalle
     approvals,
     announceAccountsChanged: announceAccounts,
     onboarding: {
-      createWallet: async (password) => ({ recoveryPhrase: (await vault.create({ kind: 'password', value: password })).recoveryPhrase }),
+      createWallet: async (password, recoveryCode) => {
+        const created = await vault.create({ kind: 'password', value: password }, { recoveryCode, pendingSetup: true });
+        return { recoveryPhrase: created.recoveryPhrase, recoveryCode: created.recoveryCode };
+      },
+      completeSetup: async () => {
+        await vault.completeSetup?.();
+      },
+      discardWallet: async (password) => {
+        await vault.deleteWallet({ kind: 'password', value: password });
+      },
       importWallet: async (recoveryPhrase, password) => {
-        await vault.importPhrase(recoveryPhrase, { kind: 'password', value: password });
+        const recoveryCode = createRecoveryCode();
+        await vault.importPhraseWithRecovery(recoveryPhrase, { kind: 'password', value: password }, recoveryCode, { pendingSetup: true });
+        return { recoveryCode };
       },
       restoreBackup: async (file, password) => {
         await vault.importBackup(file, { kind: 'password', value: password });

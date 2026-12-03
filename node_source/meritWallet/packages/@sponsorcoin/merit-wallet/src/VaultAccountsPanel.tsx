@@ -10,6 +10,7 @@
 // and an account's details (rename, copy the address, show its private key, remove an imported account), plus "Show Secret Recovery Phrase".
 'use client';
 
+import PasswordField from './PasswordField';
 import { sameAddress as same } from './wallet/sameAddress';
 import { detailPanelStyle, formKitStyle, vaultAccountsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useState } from 'react';
@@ -129,7 +130,7 @@ function PasswordGate({ label, run, revealTitle }: { label: string; run: (passwo
       }}
     >
       <p style={muted}>Enter your wallet password to continue.</p>
-      <input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" style={input} />
+      <PasswordField autoFocus autoComplete="current-password" placeholder="Password" value={password} onChange={setPassword} />
       {error && <p style={errorStyle}>{error}</p>}
       <button type="submit" disabled={busy || !password} style={formKitStyle.primaryDim(busy || !password)}>{busy ? 'Checking…' : 'Continue'}</button>
       <button type="button" style={ghostButton} onClick={close}>Cancel</button>

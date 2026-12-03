@@ -4,6 +4,7 @@
 // inside the popup and keeps it open. Host-independent (no web or chrome code). DeleteWalletDialog is the red, wording-specific cousin of this.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import PasswordField from './PasswordField';
 import { dialogStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import DialogPortal from './DialogPortal';
@@ -24,7 +25,7 @@ export default function PasswordPromptDialog({ title, message, confirmLabel, onC
         })
             .finally(() => setBusy(false));
     };
-    return (_jsx(DialogPortal, { children: _jsx("div", { role: "dialog", "aria-modal": "true", style: dialogStyle.backdrop, children: _jsxs("div", { style: dialogStyle.formCard, children: [_jsx("p", { style: dialogStyle.title, children: title }), _jsx("p", { style: dialogStyle.message, children: message }), _jsx("input", { type: "password", autoFocus: true, autoComplete: "current-password", placeholder: "Wallet password", value: password, onChange: (e) => setPassword(e.target.value), onKeyDown: (e) => {
+    return (_jsx(DialogPortal, { children: _jsx("div", { role: "dialog", "aria-modal": "true", style: dialogStyle.backdrop, children: _jsxs("div", { style: dialogStyle.formCard, children: [_jsx("p", { style: dialogStyle.title, children: title }), _jsx("p", { style: dialogStyle.message, children: message }), _jsx(PasswordField, { autoFocus: true, autoComplete: "current-password", placeholder: "Wallet password", value: password, onChange: setPassword, onKeyDown: (e) => {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
                                 submit();

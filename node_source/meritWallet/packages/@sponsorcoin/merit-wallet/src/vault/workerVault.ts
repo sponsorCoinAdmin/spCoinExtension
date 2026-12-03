@@ -8,6 +8,7 @@
 // The interface asks a few things synchronously (isUnlocked, accounts, activeAddress), so the adapter keeps the last state the worker reported (every reply carries `unlocked`; the worker also broadcasts
 // `merit/vault/changed`). `ready` resolves after the first read; `refresh()` re-reads on demand. Only the password credential exists in the worker today (PIN and biometric are 'unsupported').
 import { BACKUP_FORMAT, VaultError, parseBackupFile, type VaultAccount, type VaultCapability, type VaultCredential, type VaultErrorCode } from './vaultCapability';
+import type { RecoveryMethodInput } from './vaultCrypto';
 import type { WalletPlatform } from '../auth/authenticator';
 import type { EncryptedVault } from './vaultCrypto';
 
@@ -17,6 +18,10 @@ export interface WorkerReply {
   initialized?: boolean;
   unlocked?: boolean;
   mnemonic?: string;
+  recoveryCode?: string;
+  recoveryMethods?: Array<{ id: string; type: string }>;
+  vaultVersion?: number | null;
+  recoveryMethodTypes?: string[];
   accounts?: { address: string; name?: string; source?: string; devOrigin?: boolean }[];
   account?: { address: string; name?: string; source?: string; devOrigin?: boolean };
   active?: string;
@@ -125,17 +130,43 @@ export function createWorkerVault(transport: WorkerVaultTransport, options: { la
       return initialized;
     },
     isUnlocked: () => unlocked,
-    async create(credential) {
-      const reply = await call({ type: 'merit/vault/create', password: password(credential) });
+    async create(credential, options) {
+      const reply = await call({ type: 'merit/vault/create', password: password(credential), ...(options?.recoveryCode?.trim() ? { recoveryCode: options.recoveryCode.trim() } : {}) });
       await call({ type: 'merit/accounts/list' });
       notify();
-      return { recoveryPhrase: String(reply.mnemonic ?? ''), accounts: accountList };
+      return { recoveryPhrase: String(reply.mnemonic ?? ''), recoveryCode: String(reply.recoveryCode ?? ''), accounts: accountList };
     },
     async importPhrase(phrase, credential) {
       await call({ type: 'merit/vault/create', password: password(credential), mnemonic: phrase });
       await call({ type: 'merit/accounts/list' });
       notify();
       return accountList;
+    },
+    async importPhraseWithRecovery(phrase, credential, recoveryCode) {
+      const reply = await call({ type: 'merit/vault/create', password: password(credential), mnemonic: phrase, recoveryCode });
+      await call({ type: 'merit/accounts/list' });
+      notify();
+      return { accounts: accountList, recoveryCode: String(reply.recoveryCode ?? recoveryCode) };
+    },
+    async recoverFromPhrase() {
+      throw new VaultError('unsupported', 'Password recovery is not available in this wallet host yet.');
+    },
+    async recoverWithMethods(methods, newPassword) {
+      await call({ type: 'merit/vault/recoverWithMethods', methods, newPassword });
+      await call({ type: 'merit/accounts/list' });
+      notify();
+    },
+    async recoveryMethods() { return (await call({ type: 'merit/vault/recoveryMethods' })).recoveryMethods ?? []; },
+    async recoveryStatus() {
+      const reply = await call({ type: 'merit/vault/recoveryStatus' });
+      return { vaultVersion: Number.isInteger(reply.vaultVersion) ? Number(reply.vaultVersion) : null, recoveryMethodTypes: Array.isArray(reply.recoveryMethodTypes) ? reply.recoveryMethodTypes.map(String) : [] };
+    },
+    async prepareRecovery(credential) {
+      const reply = await call({ type: 'merit/vault/prepareRecovery', password: password(credential) });
+      return { recoveryPhrase: String(reply.mnemonic ?? ''), recoveryCode: String(reply.recoveryCode ?? '') };
+    },
+    async enableRecovery(credential, recoveryCode) {
+      await call({ type: 'merit/vault/enableRecovery', password: password(credential), recoveryCode });
     },
     async importKey(privateKey, name) {
       const reply = await call({ type: 'merit/accounts/importPrivateKey', privateKey, name });

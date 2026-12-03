@@ -22,6 +22,8 @@ import {
   WalletAccounts,
   WrongPasswordError,
   createWallet,
+  createRecoveryCode,
+  type RecoveryMethodInput,
   type EncryptedVault,
   type VaultSessionStore,
   type ApprovalRequestInfo,
@@ -60,7 +62,12 @@ const chromeSessionStore: VaultSessionStore = {
 
 type VaultRequest =
   | { type: 'merit/vault/status' }
-  | { type: 'merit/vault/create'; password: string; mnemonic?: string }
+  | { type: 'merit/vault/create'; password: string; mnemonic?: string; recoveryCode?: string }
+  | { type: 'merit/vault/recoverWithMethods'; methods: RecoveryMethodInput[]; newPassword: string }
+  | { type: 'merit/vault/recoveryMethods' }
+  | { type: 'merit/vault/recoveryStatus' }
+  | { type: 'merit/vault/prepareRecovery'; password: string }
+  | { type: 'merit/vault/enableRecovery'; password: string; recoveryCode: string }
   | { type: 'merit/vault/unlock'; password: string }
   | { type: 'merit/vault/lock' }
   | { type: 'merit/vault/changePassword'; oldPassword: string; newPassword: string }
@@ -99,6 +106,7 @@ type VaultResponse =
       unlocked: boolean;
       /** Only from create: the Secret Recovery Phrase, shown once for backup. */
       mnemonic?: string;
+      recoveryCode?: string;
       accounts?: WalletAccountRecord[];
       account?: WalletAccountRecord;
       active?: string;
@@ -109,6 +117,9 @@ type VaultResponse =
       backup?: EncryptedVault;
       privateKey?: string;
       testAccounts?: { loaded: number; total: number; added?: number; removed?: number; kept?: number };
+      recoveryMethods?: Array<{ id: string; type: string }>;
+      vaultVersion?: number | null;
+      recoveryMethodTypes?: string[];
     }
   | { ok: false; error: 'wrong-password' | 'too-many-attempts' | 'locked' | 'invalid-request' | 'forbidden' | 'failed'; message?: string };
 
@@ -153,13 +164,40 @@ async function handle(request: VaultRequest): Promise<VaultResponse> {
   try {
     switch (request.type) {
       case 'merit/vault/status':
-        return snapshot();
+        return { ...(await snapshot({ recoveryMethods: await session.recoveryMethods() })), ...(await session.recoveryStatus()) };
       case 'merit/vault/create':
         if (typeof request.password !== 'string' || request.password.length < MIN_PASSWORD_LENGTH) return { ok: false, error: 'invalid-request', message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
         {
-          const created = await createWallet(session, request.password, request.mnemonic === undefined ? {} : { mnemonic: request.mnemonic });
-          return snapshot({ mnemonic: created.mnemonic, active: created.address });
+          const recoveryCode = request.recoveryCode || createRecoveryCode();
+          // Create and enroll the phrase plus one-time code atomically before returning recovery material.
+          const created = await createWallet(session, request.password, {
+            ...(request.mnemonic === undefined ? {} : { mnemonic: request.mnemonic }),
+            recoveryCode,
+          });
+          return snapshot({ mnemonic: created.mnemonic, recoveryCode: created.recoveryCode, active: created.address });
         }
+      case 'merit/vault/recoverWithMethods':
+        if (typeof request.newPassword !== 'string' || request.newPassword.length < MIN_PASSWORD_LENGTH || !Array.isArray(request.methods) || request.methods.length !== 2) return { ok: false, error: 'invalid-request', message: 'Enter two recovery methods and a new password of at least 8 characters.' };
+        await session.recoverWithMethods(request.methods, request.newPassword);
+        return snapshot();
+      case 'merit/vault/recoveryMethods':
+        return snapshot({ recoveryMethods: await session.recoveryMethods() });
+      case 'merit/vault/recoveryStatus':
+        return snapshot(await session.recoveryStatus());
+      case 'merit/vault/prepareRecovery': {
+        if (typeof request.password !== 'string' || !request.password) return { ok: false, error: 'invalid-request' };
+        const recoveryPhrase = await accounts.revealMnemonic(request.password);
+        return snapshot({ mnemonic: recoveryPhrase, recoveryCode: createRecoveryCode() });
+      }
+      case 'merit/vault/enableRecovery': {
+        if (typeof request.password !== 'string' || !request.password || typeof request.recoveryCode !== 'string') return { ok: false, error: 'invalid-request' };
+        const recoveryPhrase = await accounts.revealMnemonic(request.password);
+        await session.enrollRecovery(request.password, [
+          { id: 'phrase', type: 'phrase', secret: recoveryPhrase },
+          { id: 'recovery-code', type: 'recovery-code', secret: request.recoveryCode },
+        ]);
+        return snapshot();
+      }
       case 'merit/vault/unlock':
         if (typeof request.password !== 'string' || !request.password) return { ok: false, error: 'invalid-request' };
         await session.unlock(request.password);

@@ -1,4 +1,4 @@
-import { WrongPasswordError, type EncryptedVault } from './vaultCrypto';
+import { WrongPasswordError, type RecoveryMethodInput, type EncryptedVault } from './vaultCrypto';
 /** Where the encrypted vault lives (chrome.storage.local in the extension). Holds ciphertext only. */
 export interface VaultStorage {
     read(): Promise<EncryptedVault | undefined>;
@@ -85,7 +85,15 @@ export declare class VaultSession<T = unknown> {
     /** The decrypted contents. Only while unlocked; the caller must not keep or log them. */
     getData(): T;
     /** Set up the wallet: encrypt `initial` under `password`, store it, and leave the session unlocked. */
-    create(password: string, initial: T): Promise<void>;
+    create(password: string, initial: T, recoveryMethods?: RecoveryMethodInput[], options?: {
+        pendingSetup?: boolean;
+    }): Promise<void>;
+    /** True while first-run setup made this vault and the person has not pressed Continue yet (walletCreated === false). */
+    isSetupPending(): Promise<boolean>;
+    /** The person pressed Continue: the wallet now counts as created. */
+    completeSetup(): Promise<void>;
+    /** Replace a locked vault after the owner proves control with its recovery phrase. Imported keys in the old vault cannot be recovered by a phrase. */
+    recover(password: string, initial: T): Promise<void>;
     /** Decrypt the stored vault into memory. Throws WrongPasswordError for a wrong password. */
     unlock(password: string): Promise<void>;
     /** Drop the decrypted data and the key. The vault stays in storage. */
@@ -96,8 +104,22 @@ export declare class VaultSession<T = unknown> {
     verifyPassword(password: string): Promise<void>;
     /** Verify the old password against the stored vault, then re-encrypt everything under a fresh salt and key derived from the new one. */
     changePassword(oldPassword: string, newPassword: string): Promise<void>;
+    /** Recover a v2 vault with any two enrolled methods and change only the password wrapper. */
+    recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    /** Enroll recovery factors for an unlocked v2 vault without changing its payload. */
+    enrollRecovery(password: string, methods: RecoveryMethodInput[]): Promise<void>;
     /** The encrypted vault exactly as stored, for a backup file. It is ciphertext: useless without the password. */
     exportBackup(): Promise<EncryptedVault>;
+    /** The public IDs/types only; never returns recovery shares or secrets. */
+    recoveryMethods(): Promise<Array<{
+        id: string;
+        type: string;
+    }>>;
+    /** Non-secret recovery diagnostics for the Ladybug dump. Never returns vault data or recovery envelopes. */
+    recoveryStatus(): Promise<{
+        vaultVersion: number | null;
+        recoveryMethodTypes: string[];
+    }>;
     /** Restore a backup made by exportBackup. The password must open it; an existing vault must be wiped first. Leaves the session unlocked. */
     importBackup(vault: EncryptedVault, password: string): Promise<void>;
     /** Forgot the password: delete the vault (MetaMask: reset the wallet, then import again). Irreversible. */

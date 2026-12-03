@@ -21,10 +21,15 @@ export interface BrowserWalletOptions {
 export declare const BROWSER_AUTO_LOCK_MS: number;
 export interface BrowserOnboarding {
     /** Create a new wallet under `password`; resolves with the Secret Recovery Phrase to show ONCE. */
-    createWallet(password: string): Promise<{
+    createWallet(password: string, recoveryCode?: string): Promise<{
         recoveryPhrase: string;
+        recoveryCode: string;
     }>;
-    importWallet(recoveryPhrase: string, password: string): Promise<void>;
+    discardWallet(password: string): Promise<void>;
+    completeSetup(): Promise<void>;
+    importWallet(recoveryPhrase: string, password: string): Promise<{
+        recoveryCode?: string;
+    }>;
     restoreBackup(file: string, password: string): Promise<void>;
 }
 export interface BrowserWallet {

@@ -91,6 +91,7 @@ import {
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar } from '@sponsorcoin/spcoin-panels';
 import type { Wallet } from './wallet/wallet';
 import { domPlatform } from './platform/domPlatform';
+import { meritDebug } from './debug/debugStore';
 import { MeritPlatformContext, usePlatform, type MeritPlatform } from './platform/platform';
 import { RefreshTreeProvider, ImageCacheContext } from './refresh/refreshReact';
 import { createRefreshTree } from './refresh/refreshTree';
@@ -136,6 +137,8 @@ import UnlockSecondStep from './UnlockSecondStep';
 import { setStakingListMode, useStakingListMode } from './sponsor/stakingListMode';
 import { anySignInStep, requiredSignInSteps, type SignInOptions } from './security/signInOptions';
 import WalletOnboardingPanel, { type WalletOnboardingPanelProps } from './WalletOnboardingPanel';
+import PasswordRecoveryPanel from './PasswordRecoveryPanel';
+import type { RecoveryMethodInput } from './vault/vaultCrypto';
 import ConnectedSponsorStakingList, { type SponsorStakingHost } from './sponsor/ConnectedSponsorStakingList';
 import { buildSendReceipt, toMessageAccount, type HostTransactionResult } from './receipt/transactionReceipts';
 import { isNativePlaceholder } from './send/sendTransfer';
@@ -704,8 +707,14 @@ export interface MeritWalletProps {
    * The lock gate lives here, in the component; whether and where the wallet is shown at all stays with the host (a layout gate).
    */
   walletLocked?: boolean;
-  /** Shown as a "Forgot password? Reset wallet" link under the lock screen; the host confirms and wipes (the wallet can only be restored from its Secret Recovery Phrase). */
+  /** Legacy phrase-only reset. This rebuilds the phrase-derived wallet and may omit imported keys/settings. */
   onResetWallet?: () => void;
+  /** Recover the existing vault after two enrolled methods are verified. */
+  onRecoverWallet?: (methods: RecoveryMethodInput[], newPassword: string) => Promise<void>;
+  /** Methods enrolled for the locked vault; used to avoid offering unavailable paths. */
+  recoveryMethods?: Array<{ id: string; type: string }>;
+  /** Legacy phrase-only rebuild; may discard imported accounts and settings. */
+  onLegacyRecoverWallet?: (phrase: string, newPassword: string) => Promise<void>;
   passwordErrorText?: string;
   /** 2026-10-14: a neutral line above the login form (the extension: a site is waiting to connect). */
   passwordNoticeText?: string;
@@ -906,7 +915,9 @@ function MeritWalletInner({
   passwordIconSrc,
   approvalHost,
   walletLocked,
-  onResetWallet,
+  onRecoverWallet,
+  recoveryMethods,
+  onLegacyRecoverWallet,
   passwordErrorText,
   passwordNoticeText,
   onPasswordSubmit,
@@ -964,6 +975,7 @@ function MeritWalletInner({
 
     setPanelVisible: setRealPanelVisible,
   } = usePanelTree();
+  const passwordPanelVisible = usePanelVisible(SP_COIN_DISPLAY.PASSWORD_PANEL);
   // 2026-10-29, on request ("it should at least open in message panel [...]
   // Yes, move it into Message Panel") — replaces <ApprovalResponder
   // host={approvalHost} /> (see this file's own git history): same
@@ -1179,6 +1191,7 @@ function MeritWalletInner({
   const hasFetchedOnceRef = useRef(false);
   // 2026-11-04: an image put in (or dropped from) the cache changes this, so the rows are read again from the cache, not refetched
   const [imageVersion, setImageVersion] = useState(0);
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false);
   // 2026-11-13: first-run pages after the password: the phrase, then the optional second step, then the warning page (the phrase itself is already dropped by its screen)
   const [setupStage, setSetupStage] = useState<'phrase' | 'security' | 'warning'>('phrase');
   // 2026-11-13: the password typed on the unlock screen, held in memory only while the extra sign-in steps are asked for
@@ -3002,6 +3015,39 @@ function MeritWalletInner({
   // display AGENT_HEADER_PANEL") — shared by the password overlay below and the
   // agent header's render site, so both follow the one condition.
   const passwordPanelShowing = !!walletLocked || activeMainOverlay === SP_COIN_DISPLAY.PASSWORD_PANEL;
+  const enrolledRecoveryMethods = recoveryMethods ?? [];
+  const loginPanelDebug = React.useRef<Record<string, unknown>>({});
+  loginPanelDebug.current = {
+    walletLocked: walletLocked ?? '(unknown)',
+    loginMode: passwordMode ?? '(unset)',
+    activeOverlay: activeMainOverlay == null ? null : String(activeMainOverlay),
+    passwordPanelVisible,
+    passwordPanelShowing,
+    recoverActionAvailable: !!onRecoverWallet,
+    recoverActionVisible: passwordMode === 'unlock' && !!passwordErrorText && !!onRecoverWallet,
+    recoveryFormOpen: passwordRecoveryOpen,
+    recoveryMethods: enrolledRecoveryMethods.map(({ id, type }) => ({ id, type })),
+    wholeVaultRecoveryAvailable: enrolledRecoveryMethods.some((method) => method.id === 'phrase' && method.type === 'phrase')
+      && enrolledRecoveryMethods.some((method) => method.id === 'recovery-code' && method.type === 'recovery-code'),
+    staleLoginPanel: walletLocked === false && activeMainOverlay === SP_COIN_DISPLAY.PASSWORD_PANEL,
+  };
+  React.useEffect(() => {
+    meritDebug.setSection('loginPanel', () => loginPanelDebug.current);
+    return () => meritDebug.setSection('loginPanel', undefined);
+  }, []);
+  React.useEffect(() => {
+    engineTrace('MeritWallet:loginPanelState', loginPanelDebug.current);
+  }, [walletLocked, passwordMode, passwordErrorText, activeMainOverlay, passwordPanelVisible, passwordPanelShowing, onRecoverWallet, passwordRecoveryOpen]);
+  // The stand-alone browser host has no app-level PasswordGateOrchestrator.
+  // A restored PASSWORD_PANEL can therefore outlive the browser vault's
+  // restored session and cover a wallet that is already unlocked. Pop that
+  // stale overlay once the host has explicitly reported the unlocked state.
+  React.useEffect(() => {
+    if (walletLocked !== false || activeMainOverlay !== SP_COIN_DISPLAY.PASSWORD_PANEL) return;
+    loginPanelDebug.current = { ...loginPanelDebug.current, cleanup: 'popped stale login panel while wallet was unlocked' };
+    engineTrace('MeritWallet:staleLoginPanelCleanup', loginPanelDebug.current);
+    closePanel(SP_COIN_DISPLAY.PASSWORD_PANEL, 'NAV_POP:MeritWallet:staleUnlockedPasswordPanel');
+  }, [walletLocked, activeMainOverlay, closePanel]);
   const passwordOverlay =
     passwordPanelShowing && recoveryPhrase && securitySetup && setupStage === 'warning'
       ? React.createElement(SecurityWarningScreen, { onContinue: () => { setSetupStage('phrase'); onRecoveryPhraseSaved?.(); } })
@@ -3032,25 +3078,31 @@ function MeritWalletInner({
           },
           submitting: passwordSubmitting,
           clearOnSubmit: true,
+          footer: passwordPanelShowing && passwordMode === 'unlock' && passwordErrorText && onRecoverWallet
+            ? React.createElement('button', {
+                type: 'button',
+                onClick: () => {
+                  engineTrace('MeritWallet:recoveryOpen', {
+                    methodTypes: enrolledRecoveryMethods.map(({ type }) => type),
+                    wholeVaultAvailable: enrolledRecoveryMethods.some((method) => method.id === 'phrase' && method.type === 'phrase')
+                      && enrolledRecoveryMethods.some((method) => method.id === 'recovery-code' && method.type === 'recovery-code'),
+                  });
+                  setPasswordRecoveryOpen(true);
+                },
+                style: { background: 'none', border: 0, color: '#dc6666', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 14, fontWeight: 400, padding: '4px 0' },
+              }, 'Recover Password')
+            : undefined,
         })
       : null;
-  const passwordOverlayWithReset =
-    passwordOverlay && walletLocked && onResetWallet
-      ? React.createElement(
-          React.Fragment,
-          null,
-          passwordOverlay,
-          React.createElement(
-            'div',
-            { style: walletFrameStyle.forgotRow },
-            React.createElement(
-              'button',
-              { type: 'button', onClick: onResetWallet, style: walletFrameStyle.forgotLink },
-              'Forgot password? Reset wallet',
-            ),
-          ),
-        )
-      : passwordOverlay;
+  const passwordOverlayWithReset = passwordRecoveryOpen && onRecoverWallet
+    ? React.createElement(PasswordRecoveryPanel, {
+        recover: onRecoverWallet,
+        availableMethods: recoveryMethods,
+        recoverLegacy: onLegacyRecoverWallet,
+        onCancel: () => setPasswordRecoveryOpen(false),
+        onRecovered: () => setPasswordRecoveryOpen(false),
+      })
+    : passwordOverlay;
 
   // 2026-10-05 — PANEL_TREE_PANEL is a main-radio view (opened from Config), not a tab: it replaces the body
   // while it is the showing member, exactly like the other full-body overlays.
@@ -3335,7 +3387,7 @@ function MeritWalletInner({
       {passwordPanelShowing && (
         // 2026-11-19 (owner): the grey header is ALWAYS on the login screen (it holds the close X, and the ladybug sits left of it), so it is not behind the panel-tree switch
         <LoginHeader
-          title={recoveryPhrase || passwordMode === 'setup' ? 'Create Merit Wallet Account' : 'Merit Wallet Login'}
+          title={passwordRecoveryOpen ? 'Recover Merit Wallet' : (recoveryPhrase || passwordMode === 'setup') ? 'Create Merit Wallet Account' : 'Merit Wallet Login'}
           onClose={onClose}
           appType={appType}
           wwwIconSrc={wwwIconSrc}

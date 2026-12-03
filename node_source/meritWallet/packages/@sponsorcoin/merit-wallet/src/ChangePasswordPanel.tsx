@@ -4,6 +4,7 @@
 // re-encrypts the vault (the extension sends merit/vault/changePassword to its worker, which checks the old password again).
 'use client';
 
+import PasswordField from './PasswordField';
 import { formKitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
@@ -50,9 +51,9 @@ export default function ChangePasswordPanel({ changePassword, onDone, note, titl
       }}
     >
       <p style={formKitStyle.heading}>{title}</p>
-      <input type="password" autoComplete="current-password" placeholder="Current password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} style={field} />
-      <input type="password" autoComplete="new-password" placeholder="New password" value={newPw} onChange={(e) => setNewPw(e.target.value)} style={field} />
-      <input type="password" autoComplete="new-password" placeholder="Confirm new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} style={field} />
+      <PasswordField autoComplete="current-password" placeholder="Current password" value={oldPw} onChange={setOldPw} />
+      <PasswordField autoComplete="new-password" placeholder="New password" value={newPw} onChange={setNewPw} />
+      <PasswordField autoComplete="new-password" placeholder="Confirm new password" value={confirm} onChange={setConfirm} />
       {error && <p style={formKitStyle.error}>{error}</p>}
       <button type="submit" disabled={busy || !oldPw} style={formKitStyle.primaryDim(busy || !oldPw)}>{busy ? 'Changing…' : confirmLabel}</button>
       {note && <p style={formKitStyle.note}>{note}</p>}

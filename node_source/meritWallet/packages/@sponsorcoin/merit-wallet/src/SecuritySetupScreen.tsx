@@ -6,10 +6,9 @@
 // The password is always on. Passcode and a phone or email code are listed as coming soon. The host supplies what is kept and checked (enrollTotp / enrollPasskey / signIn); an option the host does not supply is not offered.
 'use client';
 
-import { assetPreviewRowStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
 import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { useState, type ReactNode } from 'react';
-import { LOCAL_STORAGE_WARNING } from './SecurityWarningScreen';
 import { useCopyFeedback } from './platform/useCopyFeedback';
 import { passkeysSupported, registerPasskey, type PasskeyRegistration } from './security/passkey';
 import type { SignInHost, SignInOptions } from './security/signInOptions';
@@ -49,6 +48,8 @@ const MFA_INFO = 'A code sent to your phone or email as a further step. It needs
 
 const muted = formKitStyle.muted;
 const box = formKitStyle.box('12px');
+// 2026-12-03 (owner): the password settings card has no padding on the right, so its check boxes end at the same edge as the other options' check boxes.
+const passwordCard = formKitStyle.box('12px 0 12px 12px');
 
 /**
  * An option's header line: its name (press it to open or close the option), a check box that only says whether the method is ACTIVE, and the info icon at the end of the line (the same icon the lists use);
@@ -67,11 +68,11 @@ export function OptionTitle({ id, title, info, expanded, onToggle, active }: { i
               <span style={formKitStyle.heading}>{expanded ? '▾' : '▸'} {title}</span>
             </button>
           )}
-          <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} onChange={(e) => active.onChange(e.target.checked)} />
+          <button type="button" id={id} aria-label={`About ${title}`} title={info} onClick={() => setShown((open) => !open)} style={recoveryPhraseStyle.optionInfo}>
+            <img src={STATIC_INFO_ICON_URL} alt="Info" style={recoveryPhraseStyle.optionInfoImage} />
+          </button>
         </div>
-        <button type="button" id={id} aria-label={`About ${title}`} title={info} onClick={() => setShown((open) => !open)} style={assetPreviewRowStyle.button(true)}>
-          <img src={STATIC_INFO_ICON_URL} alt="Info" style={assetPreviewRowStyle.img} />
-        </button>
+        <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} onChange={(e) => active.onChange(e.target.checked)} />
       </div>
       {shown && <p id={`${id}_TEXT`} style={muted}>{info}</p>}
     </>
@@ -171,7 +172,7 @@ export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credent
       <p style={muted}>Choose what the wallet asks for when you unlock it. A second step proves it is really you, so a password alone is not enough. Press an option's name to open it and set it up; its box says whether it is active.{onDone ? ' You can change these later in Config, Security.' : ''}</p>
 
       <OptionTitle id="WALLET_SIGN_IN_PASSWORD" title="Use password" info={PASSWORD_INFO} expanded={passwordContent ? open.password : undefined} onToggle={() => toggleOpen('password')} active={{ checked: true, disabled: true, onChange: () => undefined }} />
-      {passwordContent && open.password && <div id="WALLET_SIGN_IN_PASSWORD_CARD" style={box}>{passwordContent}</div>}
+      {passwordContent && open.password && <div id="WALLET_SIGN_IN_PASSWORD_CARD" style={passwordCard}>{passwordContent}</div>}
 
       {enrollPasskey && (
         <>
@@ -227,13 +228,7 @@ export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credent
 
       {accountButtons}
 
-      {/* in first-run setup the warning is its own page (SecurityWarningScreen); inside Config -> Security it stays here as a note */}
-      {!onDone && (
-        <div id="WALLET_SECURITY_LOCAL_WARNING" role="note">
-          <p style={formKitStyle.error}>Stored only on this device</p>
-          {LOCAL_STORAGE_WARNING.map((line) => <p key={line} style={muted}>{line}</p>)}
-        </div>
-      )}
+      {/* in first-run setup the warning is its own page (SecurityWarningScreen); inside Config -> Security (2026-12-03, owner) it is the info icon on the "Reveal Secret Recovery Phrase" row (WalletSecuritySection) */}
 
       {error && <p style={formKitStyle.error}>{error}</p>}
       {onDone && <button type="button" id="WALLET_SECURITY_DONE" disabled={totpSettingUp} style={formKitStyle.primaryDim(totpSettingUp)} onClick={onDone}>{anyEnrolled ? 'Continue' : 'Skip for now'}</button>}

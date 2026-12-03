@@ -17,7 +17,7 @@ export { default as ConnectedMessagePanel } from './ConnectedMessagePanel';
 export { buildSendReceipt, buildStakeReceipt, toMessageAccount, sendOutcomeToHostResult, sendFailureToHostResult } from './receipt/transactionReceipts';
 export { default as ConnectedNetworkPanel, networkElementFromRegistry, useLiveNetworkFromContext } from './ConnectedNetworkPanel';
 export { MERIT_WALLET_PROPS_ARE_ALL_CLASSIFIED } from './hostContract';
-export { VAULT_VERSION, VAULT_ALGORITHM, DEFAULT_PBKDF2_ITERATIONS, WrongPasswordError, createEncryptedVault, unlockEncryptedVault, deriveVaultKey, encryptWithKey, decryptWithKey, } from './vault/vaultCrypto';
+export { VAULT_VERSION, VAULT_ALGORITHM, DEFAULT_PBKDF2_ITERATIONS, WrongPasswordError, createEncryptedVault, unlockEncryptedVault, deriveVaultKey, encryptWithKey, decryptWithKey, createRecoveryCode, } from './vault/vaultCrypto';
 export { VaultSession, VaultLockedError } from './vault/vaultSession';
 export { useWalletConfigPanelProps, splitPersistedTimeout, joinPersistedTimeout, HOUR_OPTIONS, MINUTE_OPTIONS } from './walletConfigPanelProps';
 export { createLocalVaultParts } from './vault/vaultCapability';

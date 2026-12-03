@@ -14,6 +14,7 @@ type Reply = {
   accounts?: Array<{ address: string; name: string; source: 'generated' | 'imported'; devOrigin: boolean }>;
   active?: string;
   mnemonic?: string;
+  recoveryCode?: string;
   privateKey?: string;
   testAccounts?: { loaded: number; total: number; added?: number; removed?: number; kept?: number };
 };
@@ -67,12 +68,13 @@ export const vaultAccountsApi: VaultAccountsApi = {
 };
 
 export const vaultOnboarding = {
-  async createWallet(password: string): Promise<{ recoveryPhrase: string }> {
+  async createWallet(password: string): Promise<{ recoveryPhrase: string; recoveryCode: string }> {
     const reply = await call({ type: 'merit/vault/create', password });
-    return { recoveryPhrase: reply.mnemonic ?? '' };
+    return { recoveryPhrase: reply.mnemonic ?? '', recoveryCode: reply.recoveryCode ?? '' };
   },
-  async importWallet(recoveryPhrase: string, password: string): Promise<void> {
-    await call({ type: 'merit/vault/create', password, mnemonic: recoveryPhrase });
+  async importWallet(recoveryPhrase: string, password: string): Promise<{ recoveryCode: string }> {
+    const reply = await call({ type: 'merit/vault/create', password, mnemonic: recoveryPhrase });
+    return { recoveryCode: reply.recoveryCode ?? '' };
   },
   // 2026-10-12 (docs/authenticationDesign.txt V8): the first screen restores an encrypted backup file through the vault capability (the same code and the same errors as everywhere)
   async restoreBackup(file: string, password: string): Promise<void> {

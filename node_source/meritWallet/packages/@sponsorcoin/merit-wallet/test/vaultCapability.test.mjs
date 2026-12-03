@@ -50,6 +50,7 @@ function memStorage() {
   let v;
   return { read: async () => (v ? JSON.parse(JSON.stringify(v)) : undefined), write: async (x) => { v = JSON.parse(JSON.stringify(x)); }, clear: async () => { v = undefined; }, raw: () => v };
 }
+const createLocalVaultOver = (storage) => createLocalVault({ storage, iterations: 1000 });
 const make = (extra = {}) => { const storage = memStorage(); return { storage, vault: createLocalVault({ storage, iterations: 1000, ...extra }) }; };
 const pw = (value) => ({ kind: 'password', value });
 const code = async (promise) => { try { await promise; return 'no error'; } catch (e) { return e instanceof VaultError ? e.code : 'other:' + (e && e.message); } };
@@ -107,6 +108,85 @@ await test('importPhrase: an invalid phrase is refused (invalid_phrase) and noth
   const { vault } = make();
   assert.equal(await code(vault.importPhrase('this is not a valid recovery phrase at all really no', pw('password-1'))), 'invalid_phrase');
   assert.equal(await vault.hasWallet(), false);
+});
+await test('create with a code the person chose (2026-12-03): a short code like 1153 is used as given and recovers the vault; blank still makes a random one; 3 characters or one repeated character is refused', async () => {
+  const { vault } = make();
+  const r = await vault.create(pw('password-1'), { recoveryCode: '1153' });
+  assert.equal(r.recoveryCode, '1153');
+  const phrase = r.recoveryPhrase;
+  vault.lock();
+  await vault.recoverWithMethods([
+    { id: 'phrase', type: 'phrase', secret: phrase },
+    { id: 'recovery-code', type: 'recovery-code', secret: '1153' },
+  ], 'password-2');
+  assert.equal(vault.isUnlocked(), true);
+  const blank = make().vault;
+  const generated = await blank.create(pw('password-1'), { recoveryCode: '  ' });
+  assert.match(generated.recoveryCode, /^(?:[0-9A-F]{8}-){7}[0-9A-F]{8}$/);
+  for (const bad of ['115', '1111', 'aaaa']) {
+    const fresh = make().vault;
+    await assert.rejects(fresh.create(pw('password-1'), { recoveryCode: bad }));
+    assert.equal(await fresh.hasWallet(), false);
+  }
+});
+await test('walletCreated (2026-12-03): a wallet setup made but never confirmed is discarded at the next start; a confirmed one, and one made without the setup step (every older wallet), survive', async () => {
+  // never confirmed: the person closed the app on the phrase page
+  const { storage, vault } = make();
+  assert.equal(await vault.hasWallet(), false); // the start check: the app always asks before first-run setup
+  await vault.create(pw('password-1'), { pendingSetup: true });
+  assert.equal(await vault.hasWallet(), true, 'still there for the running setup');
+  const restarted = createLocalVaultOver(storage);
+  assert.equal(await restarted.hasWallet(), false, 'restart: an unconfirmed wallet is discarded');
+  assert.equal(await storage.read(), undefined);
+  // confirmed with Continue
+  const second = make();
+  await second.vault.hasWallet();
+  await second.vault.create(pw('password-1'), { pendingSetup: true });
+  await second.vault.completeSetup();
+  assert.equal(await createLocalVaultOver(second.storage).hasWallet(), true, 'restart: a confirmed wallet stays');
+  // an older wallet / a host without the setup step: no flag, so it is never discarded
+  const legacy = make();
+  await legacy.vault.create(pw('password-1'));
+  assert.equal(await createLocalVaultOver(legacy.storage).hasWallet(), true);
+  // nothing to confirm
+  await assert.rejects(make().vault.completeSetup());
+  // the same running wallet is not wiped by a later hasWallet call
+  const live = make();
+  assert.equal(await live.vault.hasWallet(), false);
+  await live.vault.create(pw('password-1'), { pendingSetup: true });
+  assert.equal(await live.vault.hasWallet(), true);
+  assert.equal(await live.vault.hasWallet(), true);
+});
+await test('importPhraseWithRecovery enrolls both methods and shows a one-time recovery code', async () => {
+  const { vault } = make();
+  const codeValue = load('vaultCrypto').createRecoveryCode();
+  const imported = await vault.importPhraseWithRecovery(ABANDON, pw('password-1'), codeValue);
+  assert.equal(imported.recoveryCode, codeValue);
+  assert.equal(imported.accounts[0].address, '0x9858EfFD232B4033E47d90003D41EC34EcaEda94');
+  assert.deepEqual(await vault.recoveryMethods(), [
+    { id: 'phrase', type: 'phrase' },
+    { id: 'recovery-code', type: 'recovery-code' },
+  ]);
+  vault.lock();
+  await vault.recoverWithMethods([
+    { id: 'phrase', type: 'phrase', secret: ABANDON },
+    { id: 'recovery-code', type: 'recovery-code', secret: codeValue },
+  ], 'password-2');
+  assert.equal(vault.isUnlocked(), true);
+  assert.equal(vault.accounts()[0].address, imported.accounts[0].address);
+});
+await test('an unlocked wallet can save recovery materials before enrollment, then enroll after confirmation', async () => {
+  const { vault } = make();
+  await vault.importPhrase(ABANDON, pw('password-1'));
+  const materials = await vault.prepareRecovery(pw('password-1'));
+  assert.equal(materials.recoveryPhrase, ABANDON);
+  assert.match(materials.recoveryCode, /^(?:[0-9A-F]{8}-){7}[0-9A-F]{8}$/);
+  assert.deepEqual(await vault.recoveryMethods(), []);
+  await vault.enableRecovery(pw('password-1'), materials.recoveryCode);
+  assert.deepEqual(await vault.recoveryMethods(), [
+    { id: 'phrase', type: 'phrase' },
+    { id: 'recovery-code', type: 'recovery-code' },
+  ]);
 });
 await test('lock / unlock: locked accounts() answers locked; a wrong credential is wrong_credential and stays locked; the right one opens', async () => {
   const { vault } = make();

@@ -7,10 +7,10 @@
 //
 // The credential is not assumed to be a password: { kind: 'password' | 'pin' | 'biometric', value }. A local vault opens with a password or a PIN (the value is the secret); 'biometric' is for a host that
 // supplies its own unlock (a phone) and is refused here with 'unsupported'.
-import { WrongPasswordError, type EncryptedVault } from './vaultCrypto';
+import { createRecoveryCode, recoveryCodeProblem, WrongPasswordError, type EncryptedVault, type RecoveryMethodInput } from './vaultCrypto';
 import type { WalletPlatform } from '../auth/authenticator';
 import { TooManyAttemptsError, VaultLockedError, VaultSession, type VaultSessionOptions } from './vaultSession';
-import { WalletAccountError, WalletAccounts, createWallet, type WalletAccountRecord, type WalletVaultContents } from './walletAccounts';
+import { WalletAccountError, WalletAccounts, createWallet, walletContentsFromMnemonic, type WalletAccountRecord, type WalletVaultContents } from './walletAccounts';
 
 export type VaultCredentialKind = 'password' | 'pin' | 'biometric';
 
@@ -76,9 +76,25 @@ export interface VaultCapability {
   hasWallet(): Promise<boolean>;
   isUnlocked(): boolean;
   /** Set a new wallet up under the credential. The recovery phrase is returned ONCE, for the "write this down" screen. */
-  create(credential: VaultCredential): Promise<{ recoveryPhrase: string; accounts: VaultAccount[] }>;
+  create(credential: VaultCredential, options?: { recoveryCode?: string; pendingSetup?: boolean }): Promise<{ recoveryPhrase: string; recoveryCode: string; accounts: VaultAccount[] }>;
   /** Set a wallet up from an existing recovery phrase (the same derivation as every other vault, so the same phrase gives the same accounts). */
   importPhrase(phrase: string, credential: VaultCredential): Promise<VaultAccount[]>;
+  /** Import an existing phrase and enroll the phrase plus a new one-time code for whole-vault recovery. */
+  importPhraseWithRecovery(phrase: string, credential: VaultCredential, recoveryCode: string, options?: { pendingSetup?: boolean }): Promise<{ accounts: VaultAccount[]; recoveryCode: string }>;
+  /** 2026-12-03 (owner): the person pressed Continue on the phrase page; the wallet now counts as created (walletCreated). Omitted by a vault that has no such step. */
+  completeSetup?(): Promise<void>;
+  /** Recover access to a locked vault using its Secret Recovery Phrase, replacing its password. Imported private-key accounts are not recoverable from the phrase. */
+  recoverFromPhrase(phrase: string, credential: VaultCredential): Promise<VaultAccount[]>;
+  /** Recover the existing v2 vault with any two enrolled methods; preserves all vault data. */
+  recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+  /** Public method IDs/types only. */
+  recoveryMethods(): Promise<Array<{ id: string; type: string }>>;
+  /** Vault version and recovery-factor types only, for non-secret diagnostics. */
+  recoveryStatus(): Promise<{ vaultVersion: number | null; recoveryMethodTypes: string[] }>;
+  /** Check the current password and prepare recovery materials without enrolling them. */
+  prepareRecovery(credential: VaultCredential): Promise<{ recoveryPhrase: string; recoveryCode: string }>;
+  /** Enroll the phrase and code after the owner confirms both were saved. */
+  enableRecovery(credential: VaultCredential, recoveryCode: string): Promise<void>;
   importKey(privateKey: string, name?: string): Promise<VaultAccount>;
   /** Derive the next account from the recovery phrase (unlocked only). */
   addAccount(name?: string): Promise<VaultAccount>;
@@ -196,18 +212,30 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
     }
   };
   const list = () => wallet.list().map(toAccount);
+  let startupChecked = false;
 
   const vault: VaultCapability = {
     label: options.label ?? 'this device',
     platform: options.platform,
     capabilities: { create: true, importPhrase: true, importKey: true, backup: true, changeCredential: true, delete: true, revealKey: true, revealPhrase: true, biometric: false, removeAccount: true },
-    hasWallet: () => session.isInitialized(),
+    // 2026-12-03 (owner): the first time this running wallet asks, a vault that setup made but the person never confirmed (walletCreated false) is discarded, so a closed or lost setup starts again and cannot be unlocked with just the password.
+    hasWallet: async () => {
+      if (!startupChecked) {
+        startupChecked = true;
+        if (await session.isSetupPending()) await session.wipe();
+      }
+      return session.isInitialized();
+    },
+    completeSetup: () => guard(() => session.completeSetup()),
     isUnlocked: () => session.isUnlocked(),
-    create: (credential) =>
+    create: (credential, createOptions) =>
       guard(async () => {
         const secret = secretOf(credential, true);
-        const { mnemonic } = await createWallet(session, secret);
-        return { recoveryPhrase: mnemonic, accounts: list() };
+        const chosen = createOptions?.recoveryCode?.trim();
+        if (chosen) { const problem = recoveryCodeProblem(chosen); if (problem) throw new Error(problem); }
+        const recoveryCode = chosen || createRecoveryCode();
+        const { mnemonic } = await createWallet(session, secret, { recoveryCode, pendingSetup: createOptions?.pendingSetup });
+        return { recoveryPhrase: mnemonic, recoveryCode, accounts: list() };
       }),
     importPhrase: (phrase, credential) =>
       guard(async () => {
@@ -215,6 +243,34 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
         await createWallet(session, secret, { mnemonic: phrase });
         return list();
       }),
+    importPhraseWithRecovery: (phrase, credential, recoveryCode, importOptions) =>
+      guard(async () => {
+        const secret = secretOf(credential, true);
+        await createWallet(session, secret, { mnemonic: phrase, recoveryCode, pendingSetup: importOptions?.pendingSetup });
+        return { accounts: list(), recoveryCode };
+      }),
+    recoverFromPhrase: (phrase, credential) =>
+      guard(async () => {
+        const secret = secretOf(credential, true);
+        const contents = await walletContentsFromMnemonic(phrase);
+        await session.recover(secret, contents);
+        return list();
+      }),
+    recoverWithMethods: (methods, newPassword) => guard(() => session.recoverWithMethods(methods, secretOf({ kind: 'password', value: newPassword }, true))),
+    recoveryMethods: () => session.recoveryMethods(),
+    recoveryStatus: () => session.recoveryStatus(),
+    prepareRecovery: (credential) => guard(async () => ({
+      recoveryPhrase: await wallet.revealMnemonic(secretOf(credential, false)),
+      recoveryCode: createRecoveryCode(),
+    })),
+    enableRecovery: (credential, recoveryCode) => guard(async () => {
+      const secret = secretOf(credential, false);
+      const recoveryPhrase = await wallet.revealMnemonic(secret);
+      await session.enrollRecovery(secret, [
+        { id: 'phrase', type: 'phrase', secret: recoveryPhrase },
+        { id: 'recovery-code', type: 'recovery-code', secret: recoveryCode },
+      ]);
+    }),
     importKey: (privateKey, name) => guard(async () => toAccount(await wallet.importPrivateKey(privateKey, name))),
     addAccount: (name) => guard(async () => toAccount(await wallet.addDerived(name))),
     setActive: (address) => guard(() => wallet.setActive(address)),

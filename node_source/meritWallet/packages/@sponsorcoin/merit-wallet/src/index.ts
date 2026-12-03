@@ -53,6 +53,9 @@ export {
   deriveVaultKey,
   encryptWithKey,
   decryptWithKey,
+  createRecoveryCode,
+  type RecoveryMethodInput,
+  type RecoveryMethodType,
   type EncryptedVault,
 } from './vault/vaultCrypto';
 export { VaultSession, VaultLockedError, type VaultStorage, type VaultSessionOptions, type VaultSessionStore, type PersistedVaultSession } from './vault/vaultSession';

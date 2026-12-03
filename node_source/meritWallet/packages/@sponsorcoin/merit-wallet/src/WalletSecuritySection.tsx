@@ -6,14 +6,14 @@
 // the active account's private key, and (as in MetaMask) the Secret Recovery Phrase. No host imports: the host passes the two reveal calls.
 'use client';
 
-import { configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
+import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { useState } from 'react';
 import { useCopyFeedback } from './platform/useCopyFeedback';
 import { SmallYellowButton } from '@sponsorcoin/spcoin-panels';
 import PasswordPromptDialog from './PasswordPromptDialog';
-import { useActiveAccountProfile } from './swap/activeAccountProfile';
 import { SECRET_SHOWN_MAX_MS, useSecretClearing } from './security/secretClearing';
-import { toDisplayAddress } from '@sponsorcoin/spcoin-panels';
+import { LOCAL_STORAGE_WARNING } from './SecurityWarningScreen';
 
 export interface WalletSecurityApi {
   /** Resolve with the account's private key; throw a readable message for a wrong password. */
@@ -29,9 +29,12 @@ function RevealRow({
   dialogMessage,
   disabled,
   reveal,
+  note,
 }: {
   title: string;
   hint?: string;
+  /** 2026-12-03 (owner): when given, an info icon follows the title; pressing it shows this note (a heading and its lines) under the row. */
+  note?: { heading: string; lines: readonly string[] };
   dialogTitle: string;
   dialogMessage: string;
   disabled?: boolean;
@@ -40,6 +43,7 @@ function RevealRow({
   const [asking, setAsking] = useState(false);
   const [secret, setSecret] = useState('');
   const [visible, setVisible] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const { copied, copy: copyToClipboard } = useCopyFeedback();
 
   const clear = () => {
@@ -56,8 +60,21 @@ function RevealRow({
   };
 
   return (
-    <div style={configSectionStyle.column(6)}>
-      <span style={configSectionStyle.label}>{title}</span>
+    <div style={configSectionStyle.revealRow}>
+      <span style={configSectionStyle.revealTitle}>
+        {title}
+        {note ? (
+          <button type="button" aria-label={`About ${title}`} aria-expanded={noteOpen} title={note.heading} onClick={() => setNoteOpen((open) => !open)} style={recoveryPhraseStyle.optionInfo}>
+            <img src={STATIC_INFO_ICON_URL} alt="Info" style={recoveryPhraseStyle.optionInfoImage} />
+          </button>
+        ) : null}
+      </span>
+      {note && noteOpen ? (
+        <div role="note">
+          <p style={formKitStyle.error}>{note.heading}</p>
+          {note.lines.map((line) => <p key={line} style={formKitStyle.muted}>{line}</p>)}
+        </div>
+      ) : null}
       {hint && <span style={configSectionStyle.hint}>{hint}</span>}
       {secret ? (
         <>
@@ -94,25 +111,16 @@ function RevealRow({
 }
 
 export default function WalletSecuritySection({ api }: { api: WalletSecurityApi }) {
-  const profile = useActiveAccountProfile();
-  const address = profile?.address ?? '';
-  const who = [profile?.symbol, profile?.name].filter(Boolean).join(' | ');
   return (
-    <div style={configSectionStyle.column(14)}>
-      <RevealRow
-        title="Security — Reveal Private Key"
-        hint={address ? `${who ? `${who} — ` : ''}${toDisplayAddress(address)}` : 'Select an account first.'}
-        dialogTitle="Reveal Private Key"
-        dialogMessage="Anyone with this key controls the account. Enter your wallet password to continue."
-        disabled={!address}
-        reveal={(password) => api.revealPrivateKey(password, address)}
-      />
+    <div style={configSectionStyle.securityColumn}>
+      {/* 2026-12-03 (owner): no private-key row on the Config page; an account's key is revealed from that account's own screen. */}
       {api.revealPhrase && (
         <RevealRow
           title="Security — Reveal Secret Recovery Phrase"
           hint="The phrase restores every account of this wallet."
           dialogTitle="Reveal Secret Recovery Phrase"
           dialogMessage="Anyone with this phrase controls every account. Enter your wallet password to continue."
+          note={{ heading: 'Stored only on this device', lines: LOCAL_STORAGE_WARNING }}
           reveal={(password) => api.revealPhrase!(password)}
         />
       )}

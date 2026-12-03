@@ -54,10 +54,15 @@ export declare function isHardhatDevAddress(address: string): boolean;
  */
 export declare function createWallet(session: VaultSession<WalletVaultContents>, password: string, options?: {
     mnemonic?: string;
+    recoveryCode?: string;
+    pendingSetup?: boolean;
 }): Promise<{
     address: `0x${string}`;
     mnemonic: string;
+    recoveryCode?: string;
 }>;
+/** Build the phrase-derived part of a new vault, shared by setup and password recovery. */
+export declare function walletContentsFromMnemonic(input: string): Promise<WalletVaultContents>;
 export declare class WalletAccounts {
     private readonly session;
     constructor(session: VaultSession<WalletVaultContents>);

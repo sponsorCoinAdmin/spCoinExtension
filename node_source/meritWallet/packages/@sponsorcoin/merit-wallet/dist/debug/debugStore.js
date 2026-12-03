@@ -16,7 +16,13 @@ const MAX_LINE_CHARS = 200;
 const MAX_ERRORS = 50;
 /** Events that fire many times a second and say nothing about a number: kept out of the trace so the useful lines stay on screen. */
 const NOISE = /useStepPanel:(hide|hostMounted|hostUnmounted)|TradeButtonSlot:|useConfirmPopupFlow:|SellSelectPanelLayoutContainer:balance|setExchangeContext:write.*"changedTopLevelKeys":\["displayPanels"\]/;
-const SECRET_KEY = /password|passphrase|mnemonic|phrase|private|secret|seed|keystore|totp|credential/i;
+const SECRET_KEY = /password|passphrase|mnemonic|phrase|private|secret|seed|keystore|totp|credential|recovery.?code|factor.?input/i;
+function redactText(text) {
+    return text
+        .replace(/\b(password|passphrase|mnemonic|phrase|privateKey|secret|seed|keystore|totp|credential|recoveryCode|factorInput)\s*[:=]\s*[^,;]*/gi, '$1=[hidden]')
+        .replace(/\b(?:[0-9A-F]{8}-){7}[0-9A-F]{8}\b/gi, '[hidden recovery code]')
+        .replace(/\b[0-9A-F]{64}\b/gi, '[hidden recovery code]');
+}
 /** The fixed order of the dump; a section a host did not register is printed as "(not provided)" so the two dumps always have the same lines. */
 export const DEBUG_SECTIONS = ['app', 'device', 'chain', 'clock', 'account', 'rewards', 'worker'];
 const stamp = (ms) => new Date(ms).toISOString().slice(11, 23);
@@ -69,14 +75,14 @@ export function createDebugStore(clock = () => Date.now()) {
         log(who, what) {
             if (NOISE.test(`${who}:${what}`) || NOISE.test(what))
                 return;
-            const text = `${who}: ${what}`;
+            const text = redactText(`${who}: ${what}`);
             lines.push(`${stamp(clock())} ${text.length > MAX_LINE_CHARS ? `${text.slice(0, MAX_LINE_CHARS)}…` : text}`);
             if (lines.length > MAX_LINES)
                 lines = lines.slice(-MAX_LINES);
             bump();
         },
         error(kind, text) {
-            errors.push(`${stamp(clock())} ${kind}: ${text}`);
+            errors.push(`${stamp(clock())} ${kind}: ${redactText(text)}`);
             if (errors.length > MAX_ERRORS)
                 errors = errors.slice(-MAX_ERRORS);
             bump();

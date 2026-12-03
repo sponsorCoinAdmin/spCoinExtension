@@ -1,4 +1,4 @@
-import { type EncryptedVault } from './vaultCrypto';
+import { type EncryptedVault, type RecoveryMethodInput } from './vaultCrypto';
 import type { WalletPlatform } from '../auth/authenticator';
 import { VaultSession, type VaultSessionOptions } from './vaultSession';
 import { WalletAccounts, type WalletVaultContents } from './walletAccounts';
@@ -43,12 +43,46 @@ export interface VaultCapability {
     hasWallet(): Promise<boolean>;
     isUnlocked(): boolean;
     /** Set a new wallet up under the credential. The recovery phrase is returned ONCE, for the "write this down" screen. */
-    create(credential: VaultCredential): Promise<{
+    create(credential: VaultCredential, options?: {
+        recoveryCode?: string;
+        pendingSetup?: boolean;
+    }): Promise<{
         recoveryPhrase: string;
+        recoveryCode: string;
         accounts: VaultAccount[];
     }>;
     /** Set a wallet up from an existing recovery phrase (the same derivation as every other vault, so the same phrase gives the same accounts). */
     importPhrase(phrase: string, credential: VaultCredential): Promise<VaultAccount[]>;
+    /** Import an existing phrase and enroll the phrase plus a new one-time code for whole-vault recovery. */
+    importPhraseWithRecovery(phrase: string, credential: VaultCredential, recoveryCode: string, options?: {
+        pendingSetup?: boolean;
+    }): Promise<{
+        accounts: VaultAccount[];
+        recoveryCode: string;
+    }>;
+    /** 2026-12-03 (owner): the person pressed Continue on the phrase page; the wallet now counts as created (walletCreated). Omitted by a vault that has no such step. */
+    completeSetup?(): Promise<void>;
+    /** Recover access to a locked vault using its Secret Recovery Phrase, replacing its password. Imported private-key accounts are not recoverable from the phrase. */
+    recoverFromPhrase(phrase: string, credential: VaultCredential): Promise<VaultAccount[]>;
+    /** Recover the existing v2 vault with any two enrolled methods; preserves all vault data. */
+    recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    /** Public method IDs/types only. */
+    recoveryMethods(): Promise<Array<{
+        id: string;
+        type: string;
+    }>>;
+    /** Vault version and recovery-factor types only, for non-secret diagnostics. */
+    recoveryStatus(): Promise<{
+        vaultVersion: number | null;
+        recoveryMethodTypes: string[];
+    }>;
+    /** Check the current password and prepare recovery materials without enrolling them. */
+    prepareRecovery(credential: VaultCredential): Promise<{
+        recoveryPhrase: string;
+        recoveryCode: string;
+    }>;
+    /** Enroll the phrase and code after the owner confirms both were saved. */
+    enableRecovery(credential: VaultCredential, recoveryCode: string): Promise<void>;
     importKey(privateKey: string, name?: string): Promise<VaultAccount>;
     /** Derive the next account from the recovery phrase (unlocked only). */
     addAccount(name?: string): Promise<VaultAccount>;

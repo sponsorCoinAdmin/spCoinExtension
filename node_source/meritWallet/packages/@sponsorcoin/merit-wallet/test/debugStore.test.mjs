@@ -87,6 +87,17 @@ await test('layout noise is kept out of the trace; real events stay', async () =
   assert.ok(text.includes('## trace (1)'));
   assert.ok(text.includes('panel: side panel loaded'));
 });
+await test('secret-like recovery diagnostics and event payloads are redacted', async () => {
+  const s = createDebugStore(T);
+  s.setSection('recovery', () => ({ vaultVersion: 2, enrolledMethodTypes: ['phrase', 'recovery-code'], recoveryCode: 'TOP-SECRET-CODE' }));
+  s.log('passwordRecovery', 'submit failed; recoveryCode=TOP-SECRET-CODE phrase=abandon abandon ability');
+  const text = await s.buildDump(T());
+  assert.ok(text.includes('vaultVersion: 2'));
+  assert.ok(text.includes('recoveryCode: (hidden)'));
+  assert.ok(!text.includes('TOP-SECRET-CODE'));
+  assert.ok(!text.includes('abandon abandon ability'));
+});
+
 await test('the trace and the errors are rings (the newest are kept)', async () => {
   const s = createDebugStore(T);
   for (let i = 0; i < 400; i += 1) s.log('x', `line ${i}`);

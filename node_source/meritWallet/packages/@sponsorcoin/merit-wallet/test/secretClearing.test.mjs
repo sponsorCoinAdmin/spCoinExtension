@@ -124,13 +124,13 @@ await test('the new-wallet phrase screens (the shared one and the web wallet pag
 });
 
 await test('the web wallet page shows the phrase of a NEW wallet whatever the wallet state (creating unlocks it) and keeps the accounts back until the person continues', () => {
-  assert.match(hostPhrase, /\{recoveryPhrase \? \([\s\S]{0,60}<div className=\{card\}>[\s\S]{0,80}Write down your recovery phrase/);
+  assert.match(hostPhrase, /\{recoveryPhrase \? \([\s\S]*?<div className=\{card\}>[\s\S]*?Write down your recovery phrase/);
   assert.match(hostPhrase, /\{phase === 'unlocked' && !recoveryPhrase \? \(/);
 });
 
 await test('after the phrase is hidden the person can still continue, and is told where to see it again', () => {
   const { readFileSync } = fs;
-  assert.match(phraseScreen, /disabled=\{!saved && !phraseHidden\}/);
+  assert.match(phraseScreen, /disabled=\{\(!saved && !phraseHidden\) \|\| \(!!recoveryCode && !codeSaved && !codeHidden\)\}/);
   assert.match(phraseScreen, /show the phrase again in Security, with your password/);
   assert.ok(readFileSync);
 });

@@ -12,8 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'src');
-const WEB = path.join(HERE, '..', '..', '..', '..', '..', '..');
-const req = createRequire(path.join(WEB, 'package.json'));
+const req = createRequire(import.meta.url);
 const ts = req('typescript');
 const m = process.env.MUTANT;
 
@@ -41,6 +40,7 @@ const { VaultError } = load('vault/vaultCapability');
 const { VaultSession, TooManyAttemptsError } = load('vault/vaultSession');
 const { WalletAccounts, WalletAccountError, createWallet } = load('vault/walletAccounts');
 const { WrongPasswordError } = load('vault/vaultCrypto');
+const { createRecoveryCode } = load('vault/vaultCrypto');
 
 // The fake worker: the same message handling as walletBackground.ts, over the real session and accounts.
 function fakeWorker() {
@@ -55,10 +55,18 @@ function fakeWorker() {
   async function handle(r) {
     try {
       switch (r.type) {
-        case 'merit/vault/status': return snapshot();
+        case 'merit/vault/status': return snapshot({ recoveryMethods: await session.recoveryMethods() });
         case 'merit/vault/create':
           if (typeof r.password !== 'string' || r.password.length < 8) return { ok: false, error: 'invalid-request', message: 'Password must be at least 8 characters.' };
-          { const c = await createWallet(session, r.password, r.mnemonic === undefined ? {} : { mnemonic: r.mnemonic }); return snapshot({ mnemonic: c.mnemonic, active: c.address }); }
+          { const recoveryCode = r.recoveryCode || createRecoveryCode(); const c = await createWallet(session, r.password, { ...(r.mnemonic === undefined ? {} : { mnemonic: r.mnemonic }), recoveryCode }); return snapshot({ mnemonic: c.mnemonic, recoveryCode: c.recoveryCode, active: c.address }); }
+        case 'merit/vault/recoverWithMethods': await session.recoverWithMethods(r.methods, r.newPassword); return snapshot();
+        case 'merit/vault/recoveryMethods': return snapshot({ recoveryMethods: await session.recoveryMethods() });
+        case 'merit/vault/recoveryStatus': return snapshot(await session.recoveryStatus());
+        case 'merit/vault/prepareRecovery': return snapshot({ mnemonic: await accounts.revealMnemonic(r.password), recoveryCode: createRecoveryCode() });
+        case 'merit/vault/enableRecovery': await session.enrollRecovery(r.password, [
+          { id: 'phrase', type: 'phrase', secret: await accounts.revealMnemonic(r.password) },
+          { id: 'recovery-code', type: 'recovery-code', secret: r.recoveryCode },
+        ]); return snapshot();
         case 'merit/vault/unlock': await session.unlock(r.password); return snapshot();
         case 'merit/vault/lock': session.lock(); return snapshot();
         case 'merit/vault/changePassword':
@@ -111,6 +119,32 @@ await test('set up: no wallet at first; create returns the phrase once and the a
   assert.equal(v.isUnlocked(), true);
   assert.equal(await v.hasWallet(), true);
   assert.equal(v.label, 'this device');
+});
+await test('recovery: create returns the code; two methods recover the same worker vault', async () => {
+  const w = fakeWorker(); const v = createWorkerVault(w.transport);
+  const made = await v.create(pw('password-1'));
+  assert.match(made.recoveryCode, /^(?:[0-9A-F]{8}-){7}[0-9A-F]{8}$/);
+  assert.equal((await v.recoveryMethods()).length, 2);
+  assert.deepEqual(await v.recoveryStatus(), { vaultVersion: 2, recoveryMethodTypes: ['phrase', 'recovery-code'] });
+  v.lock();
+  await v.recoverWithMethods([
+    { id: 'phrase', type: 'phrase', secret: made.recoveryPhrase },
+    { id: 'recovery-code', type: 'recovery-code', secret: made.recoveryCode },
+  ], 'new-password');
+  assert.equal(v.isUnlocked(), true);
+  assert.equal(v.accounts()[0].address, made.accounts[0].address);
+  await v.lock(); await v.unlock(pw('new-password'));
+  assert.equal(v.accounts()[0].address, made.accounts[0].address);
+});
+await test('recovery setup: legacy phrase vault can prepare and enroll factors after unlock', async () => {
+  const w = fakeWorker(); const v = createWorkerVault(w.transport);
+  await createWallet(w.session, 'password-1', { mnemonic: ABANDON });
+  await v.refresh();
+  assert.equal((await v.recoveryMethods()).length, 0);
+  const prepared = await v.prepareRecovery(pw('password-1'));
+  assert.equal(prepared.recoveryPhrase, ABANDON);
+  await v.enableRecovery(pw('password-1'), prepared.recoveryCode);
+  assert.deepEqual(await v.recoveryMethods(), [{ id: 'phrase', type: 'phrase' }, { id: 'recovery-code', type: 'recovery-code' }]);
 });
 await test('lock and unlock: lock is immediate; a wrong password is wrong_credential; the right one unlocks and lists the accounts', async () => {
   const w = fakeWorker();

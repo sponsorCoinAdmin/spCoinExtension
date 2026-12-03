@@ -4,6 +4,7 @@
 // re-encrypts the vault (the extension sends merit/vault/changePassword to its worker, which checks the old password again).
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import PasswordField from './PasswordField';
 import { formKitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
@@ -38,5 +39,5 @@ export default function ChangePasswordPanel({ changePassword, onDone, note, titl
                 .then(() => setChanged(true))
                 .catch((err) => setError(err instanceof Error ? err.message : 'The password could not be changed.'))
                 .finally(() => setBusy(false));
-        }, children: [_jsx("p", { style: formKitStyle.heading, children: title }), _jsx("input", { type: "password", autoComplete: "current-password", placeholder: "Current password", value: oldPw, onChange: (e) => setOldPw(e.target.value), style: field }), _jsx("input", { type: "password", autoComplete: "new-password", placeholder: "New password", value: newPw, onChange: (e) => setNewPw(e.target.value), style: field }), _jsx("input", { type: "password", autoComplete: "new-password", placeholder: "Confirm new password", value: confirm, onChange: (e) => setConfirm(e.target.value), style: field }), error && _jsx("p", { style: formKitStyle.error, children: error }), _jsx("button", { type: "submit", disabled: busy || !oldPw, style: formKitStyle.primaryDim(busy || !oldPw), children: busy ? 'Changing…' : confirmLabel }), note && _jsx("p", { style: formKitStyle.note, children: note })] }));
+        }, children: [_jsx("p", { style: formKitStyle.heading, children: title }), _jsx(PasswordField, { autoComplete: "current-password", placeholder: "Current password", value: oldPw, onChange: setOldPw }), _jsx(PasswordField, { autoComplete: "new-password", placeholder: "New password", value: newPw, onChange: setNewPw }), _jsx(PasswordField, { autoComplete: "new-password", placeholder: "Confirm new password", value: confirm, onChange: setConfirm }), error && _jsx("p", { style: formKitStyle.error, children: error }), _jsx("button", { type: "submit", disabled: busy || !oldPw, style: formKitStyle.primaryDim(busy || !oldPw), children: busy ? 'Changing…' : confirmLabel }), note && _jsx("p", { style: formKitStyle.note, children: note })] }));
 }

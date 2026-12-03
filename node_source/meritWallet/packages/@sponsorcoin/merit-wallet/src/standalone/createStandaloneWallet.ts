@@ -10,6 +10,7 @@ import type { Authenticator } from '../auth/authenticator';
 import { ApprovalController } from '../vault/approvals';
 import { createIndexedDbVaultStorage, createWebSessionStore } from '../vault/browserStorage';
 import { createLocalVaultParts, type LocalVaultParts, type VaultCapability } from '../vault/vaultCapability';
+import { createRecoveryCode } from '../vault/vaultCrypto';
 import { createVaultAuthenticator } from '../vault/vaultAuthenticator';
 import type { VaultSessionStore, VaultStorage } from '../vault/vaultSession';
 import { createWallet, type Wallet } from '../wallet/wallet';
@@ -38,8 +39,10 @@ export const STANDALONE_AUTO_LOCK_MS = 15 * 60_000;
 
 export interface StandaloneOnboarding {
   /** Create a new wallet under `password`; resolves with the Secret Recovery Phrase to show ONCE. */
-  createWallet(password: string): Promise<{ recoveryPhrase: string }>;
-  importWallet(recoveryPhrase: string, password: string): Promise<void>;
+  createWallet(password: string, recoveryCode?: string): Promise<{ recoveryPhrase: string; recoveryCode: string }>;
+  discardWallet(password: string): Promise<void>;
+  completeSetup(): Promise<void>;
+  importWallet(recoveryPhrase: string, password: string): Promise<{ recoveryCode?: string }>;
   restoreBackup(file: string, password: string): Promise<void>;
 }
 
@@ -113,9 +116,20 @@ export function createStandaloneWallet(options: StandaloneWalletOptions): Standa
     wallet,
     approvals,
     onboarding: {
-      createWallet: async (password) => ({ recoveryPhrase: (await vault.create({ kind: 'password', value: password })).recoveryPhrase }),
+      createWallet: async (password, recoveryCode) => {
+        const created = await vault.create({ kind: 'password', value: password }, { recoveryCode, pendingSetup: true });
+        return { recoveryPhrase: created.recoveryPhrase, recoveryCode: created.recoveryCode };
+      },
+      completeSetup: async () => {
+        await vault.completeSetup?.();
+      },
+      discardWallet: async (password) => {
+        await vault.deleteWallet({ kind: 'password', value: password });
+      },
       importWallet: async (recoveryPhrase, password) => {
-        await vault.importPhrase(recoveryPhrase, { kind: 'password', value: password });
+        const recoveryCode = createRecoveryCode();
+        await vault.importPhraseWithRecovery(recoveryPhrase, { kind: 'password', value: password }, recoveryCode, { pendingSetup: true });
+        return { recoveryCode };
       },
       restoreBackup: async (file, password) => {
         await vault.importBackup(file, { kind: 'password', value: password });

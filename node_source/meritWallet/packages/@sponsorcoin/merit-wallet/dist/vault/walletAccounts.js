@@ -87,17 +87,31 @@ export async function createWallet(session, password, options = {}) {
     else {
         mnemonic = generateMnemonic(english);
     }
+    const contents = await walletContentsFromMnemonic(mnemonic);
+    const address = deriveAddress(mnemonic, 0);
+    const recoveryMethods = options.recoveryCode
+        ? [
+            { id: 'phrase', type: 'phrase', secret: mnemonic },
+            { id: 'recovery-code', type: 'recovery-code', secret: options.recoveryCode },
+        ]
+        : undefined;
+    await session.create(password, contents, recoveryMethods, { pendingSetup: options.pendingSetup });
+    return { address, mnemonic, ...(options.recoveryCode ? { recoveryCode: options.recoveryCode } : {}) };
+}
+/** Build the phrase-derived part of a new vault, shared by setup and password recovery. */
+export async function walletContentsFromMnemonic(input) {
+    const mnemonic = normalizeMnemonic(input);
+    if (!(await isValidMnemonic(mnemonic)))
+        throw new WalletAccountError('That Secret Recovery Phrase is not valid.');
     const devOrigin = mnemonic === HARDHAT_DEV_MNEMONIC;
     const address = deriveAddress(mnemonic, 0);
-    const contents = {
+    return {
         version: 1,
         hd: { mnemonic, count: 1, ...(devOrigin ? { devOrigin: true } : {}) },
         imported: [],
         names: { [lower(address)]: 'Account 1' },
         active: lower(address),
     };
-    await session.create(password, contents);
-    return { address, mnemonic };
 }
 // ---- the accounts of an unlocked vault -----------------------------------------------------------------------------------------------
 export class WalletAccounts {

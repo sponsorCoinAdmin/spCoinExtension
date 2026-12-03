@@ -42,13 +42,20 @@ export function createPhoneVault(manager, options = {}) {
             try {
                 await manager.authenticate('Create your wallet');
                 const made = await manager.setUp();
-                return { recoveryPhrase: made.recoveryPhrase ?? '', accounts: made.accounts.map(toVaultAccount) };
+                return { recoveryPhrase: made.recoveryPhrase ?? '', recoveryCode: '', accounts: made.accounts.map(toVaultAccount) };
             }
             catch (error) {
                 return authToVaultError(error);
             }
         },
         async importPhrase() { throw new VaultError('unsupported', 'A phone wallet cannot be set up from a recovery phrase here.'); },
+        async importPhraseWithRecovery() { throw new VaultError('unsupported', 'Phrase import is not available in this phone vault.'); },
+        async recoverFromPhrase() { throw new VaultError('unsupported', 'A phone wallet uses its device authentication, not a wallet password.'); },
+        async recoverWithMethods() { throw new VaultError('unsupported', 'This phone wallet does not use a password-based vault recovery method.'); },
+        async recoveryMethods() { return []; },
+        async recoveryStatus() { return { vaultVersion: null, recoveryMethodTypes: [] }; },
+        async prepareRecovery() { throw new VaultError('unsupported', 'This phone vault does not use password recovery.'); },
+        async enableRecovery() { throw new VaultError('unsupported', 'This phone vault does not use password recovery.'); },
         async importKey() { throw new VaultError('unsupported', 'A phone wallet keeps its keys inside the secure element: importing a key is not possible.'); },
         async addAccount(name) {
             if (!manager.isUnlocked())

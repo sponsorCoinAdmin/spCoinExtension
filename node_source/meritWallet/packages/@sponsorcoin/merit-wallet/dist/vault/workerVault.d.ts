@@ -7,6 +7,13 @@ export interface WorkerReply {
     initialized?: boolean;
     unlocked?: boolean;
     mnemonic?: string;
+    recoveryCode?: string;
+    recoveryMethods?: Array<{
+        id: string;
+        type: string;
+    }>;
+    vaultVersion?: number | null;
+    recoveryMethodTypes?: string[];
     accounts?: {
         address: string;
         name?: string;

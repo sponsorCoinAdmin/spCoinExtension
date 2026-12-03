@@ -27,6 +27,7 @@ const C = rq('./vaultCrypto.cjs');
 const S = rq('./vaultSession.cjs');
 const { VaultSession, VaultLockedError } = S;
 const { WrongPasswordError, DEFAULT_PBKDF2_ITERATIONS } = C;
+const { createRecoveryCode } = C;
 
 const results = [];
 const test = async (name, fn) => { try { await fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + (e && e.message)]); } };
@@ -44,8 +45,8 @@ await test('create stores an encrypted vault, leaves the session unlocked, and t
   await s.create('pw-1', { secret: 'TOPSECRET-MNEMONIC-WORDS' });
   assert.equal(s.isUnlocked(), true);
   const v = st.raw();
-  assert.equal(v.version, 1); assert.equal(v.algorithm, 'pbkdf2-sha256/aes-256-gcm'); assert.equal(v.iterations, ITER);
-  assert.ok(v.salt && v.iv && v.data);
+  assert.equal(v.version, 2); assert.equal(v.algorithm, 'aes-256-gcm-envelope/pbkdf2-sha256'); assert.equal(v.iterations, ITER);
+  assert.ok(v.salt && v.iv && v.data && v.wrappedKey && v.keyIv);
   assert.ok(!JSON.stringify(v).includes('TOPSECRET'));
   assert.deepEqual(s.getData(), { secret: 'TOPSECRET-MNEMONIC-WORDS' });
 });
@@ -117,8 +118,79 @@ await test('create refuses to overwrite an existing vault', async () => {
 
 await test('a vault from a newer format version is refused, not misread', async () => {
   const st = memStorage(); const s = mk(st); await s.create('pw', { n: 1 }); s.lock();
-  const v = st.raw(); v.version = 2; const st2 = memStorage(); await st2.write(v);
-  await assert.rejects(mk(st2).unlock('pw'), /Unsupported vault version 2/);
+  const v = st.raw(); v.version = 3; const st2 = memStorage(); await st2.write(v);
+  await assert.rejects(mk(st2).unlock('pw'), /Unsupported or malformed vault version 3/);
+});
+
+await test('two enrolled factors recover the same vault and change only its password wrapper', async () => {
+  const st = memStorage(); const s = mk(st);
+  const phrase = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+  const code = createRecoveryCode();
+  await s.create('old-password', { accounts: ['phrase-derived', 'imported-key'], settings: { network: 31337 } }, [
+    { id: 'phrase', type: 'phrase', secret: phrase },
+    { id: 'recovery-code', type: 'recovery-code', secret: code },
+  ]);
+  const before = st.raw(); const payload = before.data; const wrapped = before.wrappedKey;
+  s.lock();
+  await s.recoverWithMethods([
+    { id: 'phrase', type: 'phrase', secret: phrase },
+    { id: 'recovery-code', type: 'recovery-code', secret: code },
+  ], 'new-password');
+  const after = st.raw();
+  assert.equal(after.data, payload, 'the vault payload must not be rebuilt');
+  assert.notEqual(after.wrappedKey, wrapped, 'new password must get a new wrapper');
+  assert.deepEqual(await s.recoveryMethods(), [{ id: 'phrase', type: 'phrase' }, { id: 'recovery-code', type: 'recovery-code' }]);
+  await assert.rejects(mk(st).unlock('old-password'), WrongPasswordError);
+  const reopened = mk(st); await reopened.unlock('new-password');
+  assert.deepEqual(reopened.getData(), { accounts: ['phrase-derived', 'imported-key'], settings: { network: 31337 } });
+});
+
+await test('recovery rejects a wrong factor without changing the stored vault', async () => {
+  const st = memStorage(); const s = mk(st); const code = createRecoveryCode();
+  await s.create('pw', { keep: true }, [
+    { id: 'phrase', type: 'phrase', secret: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' },
+    { id: 'recovery-code', type: 'recovery-code', secret: code },
+  ]);
+  s.lock(); const snapshot = JSON.stringify(st.raw());
+  await assert.rejects(s.recoverWithMethods([
+    { id: 'phrase', type: 'phrase', secret: 'wrong phrase' },
+    { id: 'recovery-code', type: 'recovery-code', secret: code },
+  ], 'new-password'), WrongPasswordError);
+  assert.equal(JSON.stringify(st.raw()), snapshot);
+});
+
+await test('two of three enrolled factors reconstruct the same data key in either order', async () => {
+  const phrase = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+  const code1 = createRecoveryCode(); const code2 = createRecoveryCode();
+  const methods = [
+    { id: 'phrase', type: 'phrase', secret: phrase },
+    { id: 'recovery-code-1', type: 'recovery-code', secret: code1 },
+    { id: 'recovery-code-2', type: 'recovery-code', secret: code2 },
+  ];
+  const { vault } = await C.createEncryptedVault({ preserved: 'all-data' }, 'pw', ITER, false, methods);
+  const pairA = await C.unwrapRecoveryKey(vault, [methods[0], methods[1]]);
+  const pairB = await C.unwrapRecoveryKey(vault, [methods[2], methods[0]]);
+  const keyA = await crypto.subtle.importKey('raw', pairA, { name: 'AES-GCM' }, false, ['decrypt']);
+  const keyB = await crypto.subtle.importKey('raw', pairB, { name: 'AES-GCM' }, false, ['decrypt']);
+  assert.deepEqual(await C.decryptWithKey(vault, keyA), { preserved: 'all-data' });
+  assert.deepEqual(await C.decryptWithKey(vault, keyB), { preserved: 'all-data' });
+  pairA.fill(0); pairB.fill(0);
+});
+
+await test('recovery enrollment leaves the existing encrypted payload unchanged', async () => {
+  const st = memStorage(); const s = mk(st);
+  await s.create('pw', { imported: ['private-key-record'], settings: { theme: 'dark' } });
+  const payload = st.raw().data;
+  const methods = [
+    { id: 'phrase', type: 'phrase', secret: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about' },
+    { id: 'recovery-code', type: 'recovery-code', secret: createRecoveryCode() },
+  ];
+  await s.enrollRecovery('pw', methods);
+  assert.equal(st.raw().data, payload);
+  assert.equal((await s.recoveryMethods()).length, 2);
+  await s.update((current) => ({ ...current, settings: { ...current.settings, updatedAfterEnrollment: true } }));
+  const fresh = mk(st); await fresh.unlock('pw');
+  assert.deepEqual(fresh.getData(), { imported: ['private-key-record'], settings: { theme: 'dark', updatedAfterEnrollment: true } });
 });
 
 await test('onChange fires on unlock and on lock only (not on update)', async () => {

@@ -351,8 +351,9 @@ async function renderWallet() {
   // 2026-10-08 (table row 15): the unlock gate over the vault in the background worker, the shared createWalletSession from
   // @sponsorcoin/merit-wallet (same password rules and messages as the web app). The gate shows only when a vault EXISTS and is locked; creating
   // the vault (setup) is not forced on anyone until the hosted-app accounts are retired (table row 23).
-  type VaultReply = { ok: boolean; initialized?: boolean; unlocked?: boolean; mnemonic?: string; error?: string; message?: string };
+  type VaultReply = { ok: boolean; initialized?: boolean; unlocked?: boolean; mnemonic?: string; recoveryMethods?: Array<{ id: string; type: string }>; error?: string; message?: string };
   const vaultCall = (message: unknown) => chrome.runtime.sendMessage(message) as Promise<VaultReply>;
+  let lockedRecoveryMethods: Array<{ id: string; type: string }> = [];
   // docs/meritMigration.txt row 21: the Config Time Limit IS the vault's auto-lock time. It used to be stored and shown but never applied here, so the vault locked after its built-in 15 minutes whatever the picker said.
   // The worker keeps the minutes it is given and applies them again after a restart (src/walletBackground.ts).
   const applyTimeLimit = (hours: number) => { void vaultCall({ type: 'merit/vault/setAutoLock', minutes: persistedTimeoutMs(hours) / 60_000 }).catch(() => undefined); };
@@ -361,6 +362,7 @@ async function renderWallet() {
     {
       status: async () => {
         const reply = await vaultCall({ type: 'merit/vault/status' }).catch(() => undefined);
+        lockedRecoveryMethods = reply?.recoveryMethods ?? [];
         return reply?.ok ? { initialized: !!reply.initialized, unlocked: !!reply.unlocked } : null;
       },
       create: async (password) => {
@@ -1012,6 +1014,25 @@ async function renderWallet() {
               lock: {
                 // 2026-10-08 (table row 23): the lock gate is the component's own: while the vault is locked it shows the password screen in place of everything.
                 onResetWallet: resetWallet,
+                recoveryMethods: lockedRecoveryMethods,
+                onRecoverWallet: async (methods, newPassword) => {
+                  const reply = await vaultCall({ type: 'merit/vault/recoverWithMethods', methods, newPassword });
+                  if (!reply.ok) throw new Error(reply.message || 'Wallet recovery failed.');
+                  lockedRecoveryMethods = [];
+                  await vaultSession.refresh();
+                },
+                recoverySetupRequired: vaultSession.getState().phase === 'unlocked' && lockedRecoveryMethods.length === 0,
+                onPrepareRecovery: async (password) => {
+                  const reply = await vaultCall({ type: 'merit/vault/prepareRecovery', password });
+                  if (!reply.ok) throw new Error(reply.message || 'Could not prepare recovery materials.');
+                  return { recoveryPhrase: reply.mnemonic ?? '', recoveryCode: reply.recoveryCode ?? '' };
+                },
+                onEnableRecovery: async (password, recoveryCode) => {
+                  const reply = await vaultCall({ type: 'merit/vault/enableRecovery', password, recoveryCode });
+                  if (!reply.ok) throw new Error(reply.message || 'Could not enable recovery.');
+                  await vaultSession.refresh();
+                  render();
+                },
                 // 2026-11-14: sign-in options (authenticator app / passkey), kept in the side panel's localStorage
                 securitySetup: meritSecuritySetup,
                 // 2026-10-14: a site asked to connect (or sign) while the wallet is locked: say so on the login page, like MetaMask's "unlock to continue"; the connect page follows the login.

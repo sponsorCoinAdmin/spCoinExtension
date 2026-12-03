@@ -23,7 +23,7 @@ export { default as ConnectedNetworkPanel, networkElementFromRegistry, useLiveNe
 export type { ConnectedNetworkPanelProps, LiveNetwork } from './ConnectedNetworkPanel';
 export type { HostLayout, HostUiState, HostData, HostSelection, HostActions, HostSlots, HostLock, HostConfig, MeritWalletHost, WalletAccountSummary, WalletTransactionRequest, WalletApprovalRequest, WalletSessionApi, WalletAccountsApi, WalletSigningApi, WalletNetworksApi, MeritWalletApi, } from './hostContract';
 export { MERIT_WALLET_PROPS_ARE_ALL_CLASSIFIED } from './hostContract';
-export { VAULT_VERSION, VAULT_ALGORITHM, DEFAULT_PBKDF2_ITERATIONS, WrongPasswordError, createEncryptedVault, unlockEncryptedVault, deriveVaultKey, encryptWithKey, decryptWithKey, type EncryptedVault, } from './vault/vaultCrypto';
+export { VAULT_VERSION, VAULT_ALGORITHM, DEFAULT_PBKDF2_ITERATIONS, WrongPasswordError, createEncryptedVault, unlockEncryptedVault, deriveVaultKey, encryptWithKey, decryptWithKey, createRecoveryCode, type RecoveryMethodInput, type RecoveryMethodType, type EncryptedVault, } from './vault/vaultCrypto';
 export { VaultSession, VaultLockedError, type VaultStorage, type VaultSessionOptions, type VaultSessionStore, type PersistedVaultSession } from './vault/vaultSession';
 export { useWalletConfigPanelProps, splitPersistedTimeout, joinPersistedTimeout, HOUR_OPTIONS, MINUTE_OPTIONS, type WalletConfigEngine } from './walletConfigPanelProps';
 export { createLocalVaultParts, type LocalVaultParts } from './vault/vaultCapability';

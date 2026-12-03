@@ -9,6 +9,8 @@ export interface MeritPlatform {
     /** 2026-11-27 (owner: share the debug dump from an iPhone): whether the device has a share sheet, and a call that opens it with some text (a title is optional). Both omitted: no Share button is shown. Rejects when the person cancels or the device refuses. */
     canShareText?(): boolean;
     shareText?(text: string, title?: string): Promise<void>;
+    /** 2026-12-03 (owner: Back on the phrase page discards the new wallet): ask the person to confirm before something is thrown away. true = go on. Omitted: no question is asked and the action goes on. */
+    confirm?(message: string): boolean;
     /** Open an address: in a new window by default, in the current one with `sameTab` (a mailto: link). */
     openUrl(url: string, options?: {
         sameTab?: boolean;

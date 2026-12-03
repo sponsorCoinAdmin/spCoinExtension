@@ -36,7 +36,7 @@
 
 import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
-import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle } from '@sponsorcoin/spcoin-common/styles';
+import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
 import { PlatformCopyProvider, AccountRoleSourceContext } from '@sponsorcoin/spcoin-panels';
@@ -3089,7 +3089,7 @@ function MeritWalletInner({
                   });
                   setPasswordRecoveryOpen(true);
                 },
-                style: { background: 'none', border: 0, color: '#dc6666', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', fontSize: 14, fontWeight: 400, padding: '4px 0' },
+                style: passwordRecoveryStyle.link,
               }, 'Recover Password')
             : undefined,
         })

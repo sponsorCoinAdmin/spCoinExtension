@@ -213,6 +213,8 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
   };
   const list = () => wallet.list().map(toAccount);
   let startupChecked = false;
+  // a wallet THIS running copy made and is still setting up is never discarded by the start-up check (only one left by an earlier run is)
+  let createdThisRun = false;
 
   const vault: VaultCapability = {
     label: options.label ?? 'this device',
@@ -222,7 +224,7 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
     hasWallet: async () => {
       if (!startupChecked) {
         startupChecked = true;
-        if (await session.isSetupPending()) await session.wipe();
+        if (!createdThisRun && (await session.isSetupPending())) await session.wipe();
       }
       return session.isInitialized();
     },
@@ -235,6 +237,7 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
         if (chosen) { const problem = recoveryCodeProblem(chosen); if (problem) throw new Error(problem); }
         const recoveryCode = chosen || createRecoveryCode();
         const { mnemonic } = await createWallet(session, secret, { recoveryCode, pendingSetup: createOptions?.pendingSetup });
+        if (createOptions?.pendingSetup) createdThisRun = true;
         return { recoveryPhrase: mnemonic, recoveryCode, accounts: list() };
       }),
     importPhrase: (phrase, credential) =>
@@ -247,6 +250,7 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
       guard(async () => {
         const secret = secretOf(credential, true);
         await createWallet(session, secret, { mnemonic: phrase, recoveryCode, pendingSetup: importOptions?.pendingSetup });
+        if (importOptions?.pendingSetup) createdThisRun = true;
         return { accounts: list(), recoveryCode };
       }),
     recoverFromPhrase: (phrase, credential) =>

@@ -5,6 +5,9 @@
 import { IMAGE_CACHE_UPDATED_EVENT } from '@sponsorcoin/spcoin-feeds/shared';
 import { ACCOUNT_REGISTRY_UPDATED_EVENT } from '@sponsorcoin/spcoin-exchange-engine';
 export const domPlatform = {
+    confirm(message) {
+        return typeof window === 'undefined' ? true : window.confirm(message);
+    },
     async copyText(text) {
         // 2026-11-27 (owner: Copy did nothing on the iPhone): iOS Safari only copies inside the press itself, and the clipboard API there needs a moment that has passed once anything is awaited. So the old way (a field, a selection, a copy command), which is synchronous, goes FIRST; the clipboard API is the second try.
         const field = document.createElement('textarea');

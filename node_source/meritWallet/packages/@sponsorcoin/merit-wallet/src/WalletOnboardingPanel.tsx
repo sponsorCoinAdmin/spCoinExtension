@@ -8,6 +8,7 @@
 import { formKitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import PasswordField from './PasswordField';
+import { usePlatform } from './platform/platform';
 import { isValidMnemonic, normalizeMnemonic } from './vault/walletAccounts';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
 import { createRecoveryCode, recoveryCodeProblem } from './vault/vaultCrypto';
@@ -47,6 +48,7 @@ const muted = formKitStyle.muted;
 const err = formKitStyle.error;
 
 export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps) {
+  const platform = usePlatform();
   const [step, setStep] = useState<Step>('choose');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -141,7 +143,7 @@ export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail,
 
   if (step === 'phrase') {
     const goBack = !discardWallet ? undefined : () => {
-      if (typeof window !== 'undefined' && !window.confirm('Going back discards this new wallet and its Secret Recovery Phrase, and you create it again. Go back?')) return;
+      if (platform.confirm && !platform.confirm('Going back discards this new wallet and its Secret Recovery Phrase, and you create it again. Go back?')) return;
       setBusy(true);
       discardWallet(password)
         .then(() => { setPhrase(''); setRecoveryCode(''); setError(''); setStep('create'); })

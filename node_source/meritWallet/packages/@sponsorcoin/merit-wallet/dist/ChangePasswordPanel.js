@@ -9,7 +9,6 @@ import { formKitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
 const box = formKitStyle.box(12);
-const field = formKitStyle.input;
 const primary = formKitStyle.primary;
 /**
  * 2026-10-11 (docs/design/accountAuthDesign.txt 14.3, item V5): `note` is the host's own small print (the web's development keystore says that every account is re-encrypted); `title` and `confirmLabel`

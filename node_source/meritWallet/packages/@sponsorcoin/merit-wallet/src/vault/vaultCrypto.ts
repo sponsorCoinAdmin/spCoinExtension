@@ -169,7 +169,7 @@ export async function unwrapRecoveryKey(vault: EncryptedVault, methods: Recovery
   if (methods.length !== 2 || new Set(methods.map((method) => method.id)).size !== 2 || !envelopes) {
     throw new Error('Enter two different recovery methods enrolled for this wallet.');
   }
-  const shares = await Promise.all(methods.map(async (method, index) => {
+  const shares = await Promise.all(methods.map(async (method) => {
     const envelope = envelopes.find((item) => item.id === method.id && item.type === method.type);
     if (!envelope) throw new Error('That recovery method is not enrolled for this wallet.');
     try {

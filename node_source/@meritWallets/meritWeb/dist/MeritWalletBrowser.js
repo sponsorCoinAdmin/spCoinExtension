@@ -5,7 +5,6 @@
 // It builds the host object itself (createBrowserWallet: the browser vault, its authenticator, the wallet) and hands it to the same MeritWalletHostView the web app and the extension use, so it is the SAME wallet, not a copy.
 // It supplies: first-run setup (create / import / restore), unlock and lock, the vault's account list and active account, balances, Send, Swap and the approval page. The Rewards tab and the Sponsor tab's staking list read the chain through browserSponsor.ts.
 'use client';
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { walletFrameClassName, walletFrameStyle } from '@sponsorcoin/spcoin-common/styles';
 import { MeritWalletType, accountDetailHostFromProfile, ensureAbsoluteAssetURL, MeritWalletHostView, createSecuritySetup, createBalanceReader, domPlatform, meritDebug } from '@sponsorcoin/merit-wallet';
@@ -26,62 +25,6 @@ import { registerBrowserEngineHosts } from './registerBrowserEngineHosts';
 import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData } from './registerBrowserData';
 import { createBrowserWallet } from './createBrowserWallet';
-function RecoverySetupGate({ vault, onComplete }) {
-    const [password, setPassword] = useState('');
-    const [phrase, setPhrase] = useState('');
-    const [code, setCode] = useState('');
-    const [phraseSaved, setPhraseSaved] = useState(false);
-    const [codeSaved, setCodeSaved] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-    useEffect(() => {
-        if (!phrase && !code)
-            return;
-        const clear = () => { setPhrase(''); setCode(''); setPassword(''); setPhraseSaved(false); setCodeSaved(false); };
-        const onVisibility = () => { if (document.visibilityState !== 'visible')
-            clear(); };
-        const timer = window.setTimeout(clear, 120000);
-        document.addEventListener('visibilitychange', onVisibility);
-        return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility); };
-    }, [phrase, code]);
-    const input = { width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 8, border: '1px solid #475569', background: '#111827', color: '#e2e8f0', font: 'inherit' };
-    const card = { display: 'flex', flexDirection: 'column', gap: 14, padding: 22, color: '#e2e8f0', background: '#0b1020', borderRadius: 12, maxWidth: 680, margin: '24px auto', lineHeight: 1.5 };
-    const prepare = async (event) => {
-        event.preventDefault();
-        setBusy(true);
-        setError('');
-        try {
-            const result = await vault.prepareRecovery({ kind: 'password', value: password });
-            setPhrase(result.recoveryPhrase);
-            setCode(result.recoveryCode);
-            setPhraseSaved(false);
-            setCodeSaved(false);
-        }
-        catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Recovery setup could not start.');
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    const finish = async () => {
-        setBusy(true);
-        setError('');
-        try {
-            await vault.enableRecovery({ kind: 'password', value: password }, code);
-            setPhrase('');
-            setCode('');
-            onComplete();
-        }
-        catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Recovery setup could not be saved.');
-        }
-        finally {
-            setBusy(false);
-        }
-    };
-    return _jsxs("div", { style: card, children: [_jsx("h2", { style: { margin: 0 }, children: "Set up wallet recovery" }), _jsx("p", { style: { margin: 0, color: '#a8b2c5' }, children: "Before opening this wallet, save both your Secret Recovery Phrase and a new one-time recovery code. Together they can change the password while keeping all accounts and settings." }), !phrase ? _jsxs("form", { onSubmit: prepare, style: { display: 'flex', flexDirection: 'column', gap: 12 }, children: [_jsx("input", { type: "password", autoComplete: "current-password", "aria-label": "Current wallet password", placeholder: "Current wallet password", value: password, onChange: (event) => setPassword(event.target.value), style: input }), _jsx("button", { type: "submit", disabled: busy || !password, style: { ...input, background: '#405493', cursor: 'pointer' }, children: busy ? 'Checking…' : 'Show recovery materials' })] }) : _jsxs(_Fragment, { children: [_jsxs("label", { children: ["Secret Recovery Phrase", _jsx("textarea", { readOnly: true, value: phrase, rows: 3, style: { ...input, display: 'block', marginTop: 6, resize: 'vertical' } })] }), _jsxs("label", { children: ["One-time recovery code", _jsx("input", { readOnly: true, value: code, style: { ...input, display: 'block', marginTop: 6 } })] }), _jsxs("label", { children: [_jsx("input", { type: "checkbox", checked: phraseSaved, onChange: (event) => setPhraseSaved(event.target.checked) }), " I saved the phrase securely."] }), _jsxs("label", { children: [_jsx("input", { type: "checkbox", checked: codeSaved, onChange: (event) => setCodeSaved(event.target.checked) }), " I saved the recovery code separately."] }), _jsx("button", { type: "button", disabled: busy || !phraseSaved || !codeSaved || !password, onClick: () => void finish(), style: { ...input, background: '#405493', cursor: 'pointer' }, children: busy ? 'Saving…' : 'Finish recovery setup' }), _jsx("button", { type: "button", disabled: busy, onClick: () => { setPhrase(''); setCode(''); setPhraseSaved(false); setCodeSaved(false); }, style: { ...input, background: 'transparent', cursor: 'pointer' }, children: "Hide these materials" })] }), error ? _jsx("p", { role: "alert", style: { margin: 0, color: '#fca5a5' }, children: error }) : null] });
-}
 /** 2026-11-20: inside the providers, the engine's app chain follows the wallet's chain pick (the Swap tab and the engine's clients read the app chain). Only when the pick changes, so the engine's own mapping of a chain (a Base fork) is not fought. */
 function ChainFollower({ chainId }) {
     const [, setAppChainId] = useAppChainId();
@@ -404,10 +347,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     // The wallet draws its own dark card (border, fill, rounded corners) around its screens, but the first-run setup screen is returned bare (the extension's side panel is that screen's card). On a page it needs the same card, so it gets the wallet's own frame here.
     // 2026-11-27 (owner: the recovery phrase page was cut off at the bottom with no way to scroll, so the next step was out of reach): the first-run screens sit in this scroll region, so a page taller than the window scrolls (the frame itself clips).
     const framed = onboarding ? React.createElement('div', { className: walletFrameClassName, style: walletFrameStyle.frame(fullWidth, docked) }, React.createElement('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } }, view)) : view;
-    const recoverySetupRequired = !onboarding && hasWallet && core.vault.isUnlocked() && recoveryMethods.length < 2;
-    const content = recoverySetupRequired
-        ? React.createElement(RecoverySetupGate, { vault: core.vault, onComplete: () => void refresh() })
-        : framed;
+    const content = framed;
     // The wallet reads its panel tree, display stack and exchange context from its surroundings: mounted here, from the page's own storage, so it never depends on (or shares state with) an app around it.
     // 2026-11-24 (owner): a pinch on a header bar changes this page's Display Size (the same one the Config slider sets; a size equal to the screen's default is the default again)
     const pinchDisplay = (next) => (next === displayScale.defaultPercent ? displayScale.reset() : displayScale.setPercent(next));

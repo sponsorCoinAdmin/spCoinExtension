@@ -27,56 +27,6 @@ import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData, type BrowserDataSnapshot } from './registerBrowserData';
 import { createBrowserWallet, type BrowserChain, type BrowserWallet, type BrowserWalletOptions } from './createBrowserWallet';
 
-function RecoverySetupGate({ vault, onComplete }: { vault: BrowserWallet['vault']; onComplete(): void }) {
-  const [password, setPassword] = useState('');
-  const [phrase, setPhrase] = useState('');
-  const [code, setCode] = useState('');
-  const [phraseSaved, setPhraseSaved] = useState(false);
-  const [codeSaved, setCodeSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!phrase && !code) return;
-    const clear = () => { setPhrase(''); setCode(''); setPassword(''); setPhraseSaved(false); setCodeSaved(false); };
-    const onVisibility = () => { if (document.visibilityState !== 'visible') clear(); };
-    const timer = window.setTimeout(clear, 120_000);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility); };
-  }, [phrase, code]);
-  const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: 12, borderRadius: 8, border: '1px solid #475569', background: '#111827', color: '#e2e8f0', font: 'inherit' };
-  const card: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 14, padding: 22, color: '#e2e8f0', background: '#0b1020', borderRadius: 12, maxWidth: 680, margin: '24px auto', lineHeight: 1.5 };
-  const prepare = async (event: React.FormEvent) => {
-    event.preventDefault(); setBusy(true); setError('');
-    try {
-      const result = await vault.prepareRecovery({ kind: 'password', value: password });
-      setPhrase(result.recoveryPhrase); setCode(result.recoveryCode); setPhraseSaved(false); setCodeSaved(false);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Recovery setup could not start.'); }
-    finally { setBusy(false); }
-  };
-  const finish = async () => {
-    setBusy(true); setError('');
-    try { await vault.enableRecovery({ kind: 'password', value: password }, code); setPhrase(''); setCode(''); onComplete(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Recovery setup could not be saved.'); }
-    finally { setBusy(false); }
-  };
-  return <div style={card}>
-    <h2 style={{ margin: 0 }}>Set up wallet recovery</h2>
-    <p style={{ margin: 0, color: '#a8b2c5' }}>Before opening this wallet, save both your Secret Recovery Phrase and a new one-time recovery code. Together they can change the password while keeping all accounts and settings.</p>
-    {!phrase ? <form onSubmit={prepare} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <input type="password" autoComplete="current-password" aria-label="Current wallet password" placeholder="Current wallet password" value={password} onChange={(event) => setPassword(event.target.value)} style={input} />
-      <button type="submit" disabled={busy || !password} style={{ ...input, background: '#405493', cursor: 'pointer' }}>{busy ? 'Checking…' : 'Show recovery materials'}</button>
-    </form> : <>
-      <label>Secret Recovery Phrase<textarea readOnly value={phrase} rows={3} style={{ ...input, display: 'block', marginTop: 6, resize: 'vertical' }} /></label>
-      <label>One-time recovery code<input readOnly value={code} style={{ ...input, display: 'block', marginTop: 6 }} /></label>
-      <label><input type="checkbox" checked={phraseSaved} onChange={(event) => setPhraseSaved(event.target.checked)} /> I saved the phrase securely.</label>
-      <label><input type="checkbox" checked={codeSaved} onChange={(event) => setCodeSaved(event.target.checked)} /> I saved the recovery code separately.</label>
-      <button type="button" disabled={busy || !phraseSaved || !codeSaved || !password} onClick={() => void finish()} style={{ ...input, background: '#405493', cursor: 'pointer' }}>{busy ? 'Saving…' : 'Finish recovery setup'}</button>
-      <button type="button" disabled={busy} onClick={() => { setPhrase(''); setCode(''); setPhraseSaved(false); setCodeSaved(false); }} style={{ ...input, background: 'transparent', cursor: 'pointer' }}>Hide these materials</button>
-    </>}
-    {error ? <p role="alert" style={{ margin: 0, color: '#fca5a5' }}>{error}</p> : null}
-  </div>;
-}
-
 export interface MeritWalletBrowserProps extends Omit<BrowserWalletOptions, 'chains'> {
   /** The chains the wallet works on. Ignored when `core` is given. */
   chains?: readonly BrowserChain[];
@@ -430,10 +380,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   // The wallet draws its own dark card (border, fill, rounded corners) around its screens, but the first-run setup screen is returned bare (the extension's side panel is that screen's card). On a page it needs the same card, so it gets the wallet's own frame here.
   // 2026-11-27 (owner: the recovery phrase page was cut off at the bottom with no way to scroll, so the next step was out of reach): the first-run screens sit in this scroll region, so a page taller than the window scrolls (the frame itself clips).
   const framed = onboarding ? React.createElement('div', { className: walletFrameClassName, style: walletFrameStyle.frame(fullWidth, docked) }, React.createElement('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } }, view)) : view;
-  const recoverySetupRequired = !onboarding && hasWallet && core.vault.isUnlocked() && recoveryMethods.length < 2;
-  const content = recoverySetupRequired
-    ? React.createElement(RecoverySetupGate, { vault: core.vault, onComplete: () => void refresh() })
-    : framed;
+  const content = framed;
   // The wallet reads its panel tree, display stack and exchange context from its surroundings: mounted here, from the page's own storage, so it never depends on (or shares state with) an app around it.
   // 2026-11-24 (owner): a pinch on a header bar changes this page's Display Size (the same one the Config slider sets; a size equal to the screen's default is the default again)
   const pinchDisplay = (next: number) => (next === displayScale.defaultPercent ? displayScale.reset() : displayScale.setPercent(next));

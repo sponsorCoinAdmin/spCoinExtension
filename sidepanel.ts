@@ -1021,18 +1021,7 @@ async function renderWallet() {
                   lockedRecoveryMethods = [];
                   await vaultSession.refresh();
                 },
-                recoverySetupRequired: vaultSession.getState().phase === 'unlocked' && lockedRecoveryMethods.length === 0,
-                onPrepareRecovery: async (password) => {
-                  const reply = await vaultCall({ type: 'merit/vault/prepareRecovery', password });
-                  if (!reply.ok) throw new Error(reply.message || 'Could not prepare recovery materials.');
-                  return { recoveryPhrase: reply.mnemonic ?? '', recoveryCode: reply.recoveryCode ?? '' };
-                },
-                onEnableRecovery: async (password, recoveryCode) => {
-                  const reply = await vaultCall({ type: 'merit/vault/enableRecovery', password, recoveryCode });
-                  if (!reply.ok) throw new Error(reply.message || 'Could not enable recovery.');
-                  await vaultSession.refresh();
-                  render();
-                },
+                // 2026-12-03: the shared wallet package has no "recovery setup for an older wallet" screen yet (recoverySetupRequired, onPrepareRecovery, onEnableRecovery were passed here but nothing read them, and they broke the typecheck); the worker's prepareRecovery / enableRecovery messages stay for when that screen exists.
                 // 2026-11-14: sign-in options (authenticator app / passkey), kept in the side panel's localStorage
                 securitySetup: meritSecuritySetup,
                 // 2026-10-14: a site asked to connect (or sign) while the wallet is locked: say so on the login page, like MetaMask's "unlock to continue"; the connect page follows the login.

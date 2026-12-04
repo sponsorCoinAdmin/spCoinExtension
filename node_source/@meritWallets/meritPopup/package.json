@@ -1,0 +1,39 @@
+{
+  "name": "@meritWallets/meritPopup",
+  "version": "0.0.1",
+  "description": "The Merit Wallet popup embed: a tiny client script for a third party's page (opens the wallet in a popup on an origin we host, checked messages, an EIP-1193 provider) and the popup page's side (waits for its opener, checks the origin against a signed client record, validates the config, mounts meritWeb).",
+  "type": "module",
+  "main": "./dist/client/index.js",
+  "types": "./dist/client/index.d.ts",
+  "exports": {
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
+    },
+    "./page": {
+      "types": "./dist/page/index.d.ts",
+      "import": "./dist/page/index.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "import": "./dist/protocol.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node test/protocol.test.mjs && node test/origin.test.mjs && node test/config.test.mjs && node test/registry.test.mjs && node test/popupFeatures.test.mjs && node test/placement.test.mjs && node test/embed.test.mjs && node test/handshake.test.mjs",
+    "demo": "npm run build && node demo/serve.mjs",
+    "clean": "rm -rf dist"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

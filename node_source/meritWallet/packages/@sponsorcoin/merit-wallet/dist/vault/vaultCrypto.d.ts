@@ -17,6 +17,8 @@ export interface EncryptedVault {
     keyIv?: string;
     /** v2: two-of-many recovery shares; factors themselves are never stored here. */
     recovery?: RecoveryEnvelope[];
+    /** 2026-12-04: the version 3 recovery record (the seed phrase is always required, plus any ONE extra method). When present it replaces `recovery`. */
+    recoveryV3?: RecoveryRecordV3;
     /**
      * 2026-12-03 (owner): false from the moment first-run setup creates the vault until the person presses Continue on the phrase page; then true.
      * Plain text on purpose: it must be readable before any unlock. Absent (every wallet made before this field) means created, so an old wallet is never discarded.
@@ -24,7 +26,11 @@ export interface EncryptedVault {
      */
     walletCreated?: boolean;
 }
-export type RecoveryMethodType = 'phrase' | 'recovery-code';
+/**
+ * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery method types. 'phrase' is the required half (S1); every other type is a way to open the second half (S2). 'recovery-code' is typed by the person (stretched with
+ * PBKDF2); the rest give back a random 256-bit value and use HKDF.
+ */
+export type RecoveryMethodType = 'phrase' | 'recovery-code' | 'recovery-file' | 'passkey-prf';
 export interface RecoveryMethodInput {
     id: string;
     type: RecoveryMethodType;
@@ -73,4 +79,38 @@ export declare function unlockEncryptedVault<T = unknown>(vault: EncryptedVault,
 export declare function rewrapVaultKey(vault: EncryptedVault, key: CryptoKey, newPassword: string): Promise<{
     vault: EncryptedVault;
     salt: Uint8Array;
+}>;
+export interface HalfEnvelope {
+    id: string;
+    type: RecoveryMethodType;
+    salt: string;
+    iv: string;
+    /** AES-GCM of a 32-byte half under the method's wrapping key. */
+    wrapped: string;
+}
+export interface RecoveryRecordV3 {
+    version: 3;
+    phrase: HalfEnvelope;
+    second: HalfEnvelope[];
+}
+export declare const PHRASE_METHOD_ID = "phrase";
+export declare const isHighEntropyRecoveryType: (type: RecoveryMethodType) => boolean;
+/** The rule a secret must meet for its type, or '' when it does. A short code is allowed (the owner's choice) because the phrase is always required as well. */
+export declare function recoverySecretProblem(method: RecoveryMethodInput): string;
+/** A fresh random 256-bit secret as 64 hexadecimal characters, for the high-entropy types (a recovery file, a passkey secret, ...). */
+export declare function createRecoveryKeyText(): string;
+/** Structural check of a stored record (a restored backup is checked with this before anything is derived). Returns what is wrong, or '' when it is sound. */
+export declare function recoveryRecordProblem(record: unknown): string;
+/** Build a record for K: the phrase half and one envelope per extra method. At least one extra method is required. */
+export declare function createRecoveryRecord(dataKey: Uint8Array, phrase: RecoveryMethodInput, second: RecoveryMethodInput[]): Promise<RecoveryRecordV3>;
+/** Recover K from the phrase and ANY ONE extra method. Throws WrongPasswordError for a wrong secret. */
+export declare function recoverKeyFromRecord(record: RecoveryRecordV3, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<Uint8Array>;
+/** Add an extra method, or replace the one with the same id, knowing only K and the phrase. No other envelope changes. */
+export declare function setSecondMethod(record: RecoveryRecordV3, dataKey: Uint8Array, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<RecoveryRecordV3>;
+/** Remove an extra method. The last one cannot be removed: the wallet always keeps at least one. */
+export declare function removeSecondMethod(record: RecoveryRecordV3, id: string): RecoveryRecordV3;
+/** The ids and types a record holds (never the envelopes' contents). The phrase is listed first. */
+export declare const recordMethods: (record: RecoveryRecordV3) => Array<{
+    id: string;
+    type: RecoveryMethodType;
 }>;

@@ -8,6 +8,10 @@ export interface PasskeyRegistration {
   credentialId: string;
   /** base64url COSE public key, when the browser exposes it. */
   publicKey?: string;
+  /** 2026-12-04: the name the person sees in the list (renamable). */
+  name?: string;
+  /** 2026-12-04: when it was added (ms since 1970). */
+  addedAt?: number;
 }
 
 export function passkeysSupported(credentials: CredentialsContainer | undefined): boolean {
@@ -71,4 +75,53 @@ export async function assertPasskey(
   } catch {
     return false;
   }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// 2026-12-04 (docs/design/vaultRecoveryDesign.txt R8): a passkey as a RECOVERY method, through the WebAuthn PRF extension: the passkey returns a fixed 32-byte value for a fixed salt, which is the method's secret. A passkey that does not support the extension
+// cannot be used (it gives no value): it is refused with a plain message and stays a sign-in step.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+const PRF_SALT = new TextEncoder().encode('merit-wallet-recovery-prf-v1');
+const hexOf = (bytes: ArrayBuffer | Uint8Array): string => Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+
+interface PrfResults { prf?: { enabled?: boolean; results?: { first?: ArrayBuffer } } }
+const prfOf = (credential: PublicKeyCredential | null): PrfResults['prf'] => (credential?.getClientExtensionResults?.() as PrfResults | undefined)?.prf;
+
+/** Ask the passkey for its PRF value (the recovery secret as 64 hex characters). With no credential id the browser offers the passkeys it holds for this site. */
+export async function derivePrfSecret(credentials: CredentialsContainer, credentialId?: string, random: (length: number) => Uint8Array = (length) => crypto.getRandomValues(new Uint8Array(length))): Promise<string> {
+  const got = (await credentials.get({
+    publicKey: {
+      challenge: random(32) as BufferSource,
+      ...(credentialId ? { allowCredentials: [{ type: 'public-key' as const, id: fromBase64Url(credentialId) as BufferSource }] } : {}),
+      userVerification: 'required',
+      timeout: 60000,
+      extensions: { prf: { eval: { first: PRF_SALT } } } as AuthenticationExtensionsClientInputs,
+    },
+  })) as PublicKeyCredential | null;
+  const first = prfOf(got)?.results?.first;
+  if (!first || new Uint8Array(first).length !== 32) throw new Error('This passkey cannot give a recovery key (it does not support the PRF extension). Use another method.');
+  return hexOf(first);
+}
+
+/** Make a passkey for recovery and read its PRF value. Throws a plain message when the browser or the passkey does not support the extension. */
+export async function registerPrfPasskey(user: { id: string; name: string }, credentials: CredentialsContainer, random: (length: number) => Uint8Array = (length) => crypto.getRandomValues(new Uint8Array(length))): Promise<{ credentialId: string; secret: string }> {
+  const created = (await credentials.create({
+    publicKey: {
+      challenge: random(32) as BufferSource,
+      rp: { name: 'Merit Wallet' },
+      user: { id: new TextEncoder().encode(user.id) as BufferSource, name: user.name, displayName: user.name },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      timeout: 60000,
+      extensions: { prf: { eval: { first: PRF_SALT } } } as AuthenticationExtensionsClientInputs,
+    },
+  })) as PublicKeyCredential | null;
+  if (!created) throw new Error('The passkey was not created.');
+  const credentialId = toBase64Url(created.rawId);
+  const prf = prfOf(created);
+  if (!prf?.enabled && !prf?.results?.first) throw new Error('This browser or passkey does not support recovery keys (the PRF extension). Use another method.');
+  // some passkeys only return the value at sign-in, not at creation: ask once more
+  const first = prf.results?.first;
+  return { credentialId, secret: first && new Uint8Array(first).length === 32 ? hexOf(first) : await derivePrfSecret(credentials, credentialId, random) };
 }

@@ -33,6 +33,26 @@ export const domPlatform: MeritPlatform = {
     if (ok) return;
     await navigator.clipboard.writeText(text);
   },
+  async copyImage(svg) {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('The image could not be drawn.'));
+        img.src = url;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      canvas.getContext('2d')!.drawImage(img, 0, 0, 512, 512);
+      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!png) throw new Error('The image could not be made.');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
   canShareText() {
     return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   },

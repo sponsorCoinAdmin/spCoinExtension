@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo client site</title>
+  <style>
+    body { font: 15px system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; }
+    button { font: inherit; padding: 8px 14px; margin: 4px 4px 4px 0; cursor: pointer; }
+    pre { background: #f3f3f3; padding: 10px; min-height: 120px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Demo client site</h1>
+  <p>This page is the third party's. It loads only the client script (a few KB, no wallet code, no keys).</p>
+  <button id="open">Open wallet</button>
+  <button id="chain">eth_chainId</button>
+  <button id="accounts">eth_accounts</button>
+  <button id="sign">eth_sendTransaction (unsupported)</button>
+  <button id="theme">Change theme</button>
+  <button id="bad">Send a bad value</button>
+  <button id="close">Close</button>
+  <pre id="log"></pre>
+  <script type="module">
+    import { createMeritWallet, anchorFromElement } from '/dist/client/index.js';
+    const { wallet: walletOrigin, clientId } = await (await fetch('/origins.json')).json();
+    const log = (text) => { document.getElementById('log').textContent += text + '\n'; };
+    const wallet = createMeritWallet({ walletUrl: walletOrigin, clientId, config: { siteName: 'Demo Shop', theme: { accent: '#0a7' } } });
+    window.wallet = wallet;
+    for (const name of ['closed', 'disconnect', 'configRejected', 'accountsChanged']) wallet.on(name, (d) => log(`event ${name} ${d === undefined ? '' : JSON.stringify(d)}`));
+    const call = async (method) => { try { log(`${method} -> ${JSON.stringify(await wallet.provider.request({ method }))}`); } catch (e) { log(`${method} failed ${e.code}: ${e.message}`); } };
+    document.getElementById('open').onclick = async (e) => { try { await wallet.open(anchorFromElement(e.currentTarget)); log('ready'); } catch (err) { log(`open failed ${err.code}: ${err.message}`); } };
+    document.getElementById('chain').onclick = () => call('eth_chainId');
+    document.getElementById('accounts').onclick = () => call('eth_accounts');
+    document.getElementById('sign').onclick = () => call('eth_sendTransaction');
+    document.getElementById('theme').onclick = () => wallet.update({ theme: { accent: '#c33', background: '#fff4f4' } });
+    document.getElementById('bad').onclick = () => wallet.update({ theme: { accent: 'red; background:url(http://evil)' }, siteIcon: 'https://evil.example/x.png' });
+    document.getElementById('close').onclick = () => wallet.close();
+  </script>
+</body>
+</html>

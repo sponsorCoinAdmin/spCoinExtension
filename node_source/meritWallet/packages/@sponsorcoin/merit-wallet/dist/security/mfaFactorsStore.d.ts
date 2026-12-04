@@ -3,6 +3,8 @@ import { type PasskeyRegistration } from './passkey';
 export interface MfaFactors {
     totpSecret?: string;
     passkeys?: PasskeyRegistration[];
+    /** 2026-12-04: SHA-256 hashes of the authenticator's unused backup codes (the codes themselves are shown once and not kept). */
+    backupCodeHashes?: string[];
 }
 export type MfaStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export interface MfaFactorsHostParts {

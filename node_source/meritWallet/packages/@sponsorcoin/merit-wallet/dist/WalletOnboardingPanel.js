@@ -25,12 +25,11 @@ const ghost = formKitStyle.ghost;
 const field = formKitStyle.input;
 const muted = formKitStyle.muted;
 const err = formKitStyle.error;
-export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail, discardWallet, completeSetup, importWallet, restoreBackup, onDone }) {
+export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, onDone }) {
     const platform = usePlatform();
     const [step, setStep] = useState('choose');
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
-    const [recoveryEmail, setRecoveryEmail] = useState('');
     // 2026-12-03 (owner): the code is optional. The field starts empty; the Create button next to it fills in a random one the person may edit.
     const [chosenCode, setChosenCode] = useState('');
     // The code the person typed or generated on the Create form was already seen there, so the phrase page does not show it again. A code the vault made (the box was blank) is shown on the phrase page, the only place it can be saved.
@@ -58,8 +57,7 @@ export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail,
                     return setError(codeProblem);
                 setBusy(true);
                 setError('');
-                Promise.resolve(saveRecoveryEmail?.(recoveryEmail.trim()))
-                    .then(() => createWallet(password, chosenCode.trim() || undefined))
+                createWallet(password, chosenCode.trim() || undefined)
                     .then((result) => {
                     setCodeChosenHere(!!chosenCode.trim());
                     setPhrase(result.recoveryPhrase);
@@ -69,7 +67,7 @@ export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail,
                 })
                     .catch((e2) => setError(e2 instanceof Error ? e2.message : 'The wallet could not be created.'))
                     .finally(() => setBusy(false));
-            }, children: [title('Create wallet'), _jsx("style", { children: SETUP_CSS }), _jsx("p", { style: muted, children: "Choose a password. It unlocks this wallet on this device." }), passwordFields, saveRecoveryEmail ? (_jsx("input", { type: "email", autoComplete: "email", "aria-label": "Optional recovery email", placeholder: "Recovery Email: (Optional)", title: "The wallet is encrypted and stored in this browser. Your password is used locally, not saved or sent to a server. Your email is stored locally; there is no remote access.", value: recoveryEmail, onChange: (e) => setRecoveryEmail(e.target.value), style: field })) : null, _jsxs("div", { style: formKitStyle.codeRow, children: [_jsx("input", { type: "text", autoComplete: "off", name: "oneTimeRecoveryCode", "aria-label": "One-time recovery code (optional)", placeholder: "One-time recovery code: (Optional)", title: "Optional. Press Create to make a random one-time recovery code, or type your own: at least 4 letters or digits, 3 different characters. You need it together with your Secret Recovery Phrase to recover this wallet. It is shown once and cannot be shown again, so save it somewhere safe. Left blank, one is made for you.", value: chosenCode, onChange: (e) => setChosenCode(e.target.value), style: formKitStyle.codeInput }), _jsxs("button", { type: "button", style: formKitStyle.generateButton, onClick: () => setChosenCode(createRecoveryCode()), children: ["Generate", _jsx("br", {}), "Recovery"] })] }), error && _jsx("p", { style: err, children: error }), _jsx("button", { type: "submit", disabled: busy, style: formKitStyle.primaryDim(busy), children: busy ? 'Creating…' : 'Create wallet' })] }));
+            }, children: [title('Create wallet'), _jsx("style", { children: SETUP_CSS }), _jsx("p", { style: muted, children: "Choose a password. It unlocks this wallet on this device." }), passwordFields, _jsxs("div", { style: formKitStyle.codeRow, children: [_jsx("input", { type: "text", autoComplete: "off", name: "oneTimeRecoveryCode", "aria-label": "One-time recovery code (optional)", placeholder: "One-time recovery code: (Optional)", title: "Optional. Press Create to make a random one-time recovery code, or type your own: at least 4 letters or digits, 3 different characters. You need it together with your Secret Recovery Phrase to recover this wallet. It is shown once and cannot be shown again, so save it somewhere safe. Left blank, one is made for you.", value: chosenCode, onChange: (e) => setChosenCode(e.target.value), style: formKitStyle.codeInput }), _jsxs("button", { type: "button", style: formKitStyle.generateButton, onClick: () => setChosenCode(createRecoveryCode()), children: ["Generate", _jsx("br", {}), "Recovery"] })] }), error && _jsx("p", { style: err, children: error }), _jsx("button", { type: "submit", disabled: busy, style: formKitStyle.primaryDim(busy), children: busy ? 'Creating…' : 'Create wallet' })] }));
     }
     if (step === 'phrase') {
         const goBack = !discardWallet ? undefined : () => {

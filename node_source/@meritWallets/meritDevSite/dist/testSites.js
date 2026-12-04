@@ -5,8 +5,10 @@
 export const TEST_SITE_PROTOCOLS = ['http', 'https'];
 /** The wallet types a test site may be asked to show (the iframe harness's type picker). '' = not asked. */
 export const TEST_SITE_TYPES = ['WEB', 'WEB_APP', 'EXT', 'ANDROID', 'IPHONE'];
+export const TEST_SITE_VIAS = ['popup', 'window'];
+export const DEV_CLIENT_ID = 'dev-client';
 /** The defaults the owner asked for: https, localhost, port 3101, height as tall as the screen. */
-export const DEFAULT_TEST_SITE = { protocol: 'http', host: 'localhost', port: '3101', width: '460', height: 'max', type: '', compare: false, log: false };
+export const DEFAULT_TEST_SITE = { protocol: 'http', host: 'localhost', port: '3101', width: '460', height: 'max', type: '', compare: false, log: false, via: 'popup', clientId: DEV_CLIENT_ID };
 const MIN_SIZE = 200;
 const MAX_SIZE = 4000;
 /** The port box takes digits only. */
@@ -54,6 +56,12 @@ export function buildTestSiteUrl(form) {
         query.push('log=1');
     return `${form.protocol}://${form.host.trim()}${form.port === '' ? '' : `:${Number(form.port)}`}/${query.length ? `?${query.join('&')}` : ''}`;
 }
+/** The wallet page meritPopup opens for these fields: the same protocol, host and port, at /popup.html, with no query. Undefined while the fields are not valid. */
+export function popupWalletUrl(form) {
+    if (testSiteProblem(form))
+        return undefined;
+    return `${form.protocol}://${form.host.trim()}${form.port === '' ? '' : `:${Number(form.port)}`}/popup.html`;
+}
 /** Chrome's extra 17 units of viewport width on a popup (seen on Windows Chrome: asking for 300 gives a viewport of 317). */
 export const POPUP_WIDTH_OFFSET = 17;
 /**
@@ -94,28 +102,4 @@ export function testSiteOpenUrl(form, requested, oid) {
         return undefined;
     const query = [requested ? `rq=${requested}` : '', oid ? `oid=${oid}` : ''].filter(Boolean).join('&');
     return query ? `${url}${url.includes('?') ? '&' : '?'}${query}` : url;
-}
-export const POPUP_LOG_MAX = 30;
-/** The window's own timeline, from the message it sent (merit-popup-log), or undefined. */
-export function popupLogFromMessage(data) {
-    const d = data;
-    if (!d || d.type !== 'merit-popup-log' || typeof d.oid !== 'string' || !Array.isArray(d.frames))
-        return undefined;
-    return { oid: d.oid, frames: d.frames.filter((f) => typeof f === 'string').slice(0, 400) };
-}
-/** The log with a window's timeline added to its entry (by oid). */
-export function mergePopupFrames(log, oid, frames) {
-    return log.map((entry) => (entry.oid === oid ? { ...entry, frames } : entry));
-}
-/** The log as plain text, newest last: what each window was asked for, then what it did. */
-export function formatPopupLog(log) {
-    if (!log.length)
-        return 'No windows opened yet.';
-    return log
-        .map((e) => {
-        const head = `#${e.oid} ${e.openedAt}  asked ${e.target} screen px (window.open width ${e.requested}${e.calibrated ? ', calibrated' : ', first guess'}, ratio ${e.ratio.toFixed(3)})\n  ${e.features}\n  ${e.url}`;
-        const body = e.frames ? e.frames.map((f) => '    ' + f).join('\n') : '    (the window has not reported yet)';
-        return `${head}\n${body}`;
-    })
-        .join('\n\n');
 }

@@ -129,6 +129,20 @@ await test('create with a code the person chose (2026-12-03): a short code like 
     assert.equal(await fresh.hasWallet(), false);
   }
 });
+await test('reveal and update the recovery code (2026-12-03): it is kept in the encrypted vault, shown only for the right password; an updated code replaces the old one for recovery', async () => {
+  const { vault } = make();
+  const r = await vault.create(pw('password-1'), { recoveryCode: '1153' });
+  assert.equal(await vault.revealRecoveryCode(pw('password-1')), '1153');
+  assert.equal(await code(vault.revealRecoveryCode(pw('wrong-password'))), 'wrong_credential');
+  await assert.rejects(vault.updateRecoveryCode(pw('password-1'), '12'));
+  await vault.updateRecoveryCode(pw('password-1'), '7788 9900');
+  assert.equal(await vault.revealRecoveryCode(pw('password-1')), '7788 9900');
+  vault.lock();
+  await assert.rejects(vault.recoverWithMethods([{ id: 'phrase', type: 'phrase', secret: r.recoveryPhrase }, { id: 'recovery-code', type: 'recovery-code', secret: '1153' }], 'password-2'));
+  await vault.recoverWithMethods([{ id: 'phrase', type: 'phrase', secret: r.recoveryPhrase }, { id: 'recovery-code', type: 'recovery-code', secret: '7788 9900' }], 'password-2');
+  assert.equal(vault.isUnlocked(), true);
+  assert.equal(await vault.revealRecoveryCode(pw('password-2')), '7788 9900');
+});
 await test('walletCreated (2026-12-03): a wallet setup made but never confirmed is discarded at the next start; a confirmed one, and one made without the setup step (every older wallet), survive', async () => {
   // never confirmed: the person closed the app on the phrase page
   const { storage, vault } = make();

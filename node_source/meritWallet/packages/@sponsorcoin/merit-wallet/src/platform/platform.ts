@@ -17,6 +17,8 @@ export interface PlatformStorage {
 export interface MeritPlatform {
   /** Put text on the clipboard. Rejects when the device refuses. */
   copyText(text: string): Promise<void>;
+  /** 2026-12-04 (owner: Copy QR Code): put a picture (an SVG image, as text) on the clipboard. Omitted or refused: the caller copies text instead. */
+  copyImage?(svg: string): Promise<void>;
   /** 2026-11-27 (owner: share the debug dump from an iPhone): whether the device has a share sheet, and a call that opens it with some text (a title is optional). Both omitted: no Share button is shown. Rejects when the person cancels or the device refuses. */
   canShareText?(): boolean;
   shareText?(text: string, title?: string): Promise<void>;

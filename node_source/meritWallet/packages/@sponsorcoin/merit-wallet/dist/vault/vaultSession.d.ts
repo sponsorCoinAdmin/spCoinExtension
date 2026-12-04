@@ -34,11 +34,23 @@ export interface VaultSessionOptions {
     maxAttempts?: number;
     /** First refusal period in ms; it doubles with each further wrong guess, up to 15 minutes (default 30,000). */
     lockoutMs?: number;
+    /** 2026-12-04 (owner: security additions): where the wrong-password count and the refusal period are kept, so closing and reopening the wallet does not give a fresh set of tries. Omitted: they live in memory only. */
+    attemptsStore?: AttemptsStore;
     /** Clock, injectable for tests. */
     now?: () => number;
     /** Timer functions, injectable for tests. */
     setTimer?: (fn: () => void, ms: number) => unknown;
     clearTimer?: (handle: unknown) => void;
+}
+/** The wrong-password count and the time until which tries are refused (an absolute time, so it survives a restart). */
+export interface AttemptsState {
+    failed: number;
+    blockedUntil: number;
+}
+export interface AttemptsStore {
+    get(): Promise<AttemptsState | undefined>;
+    set(state: AttemptsState): Promise<void>;
+    clear(): Promise<void>;
 }
 /** Too many wrong passwords in a row: no more tries until `retryAfterMs` has passed. */
 export declare class TooManyAttemptsError extends Error {
@@ -60,6 +72,8 @@ export declare class VaultSession<T = unknown> {
     private readonly lockoutMs;
     private failedAttempts;
     private blockedUntil;
+    private readonly attemptsStore;
+    private attemptsLoaded;
     private data;
     private key;
     private salt;
@@ -71,7 +85,7 @@ export declare class VaultSession<T = unknown> {
     /**
      * Run one password check under the guess limit. After `maxAttempts` wrong passwords in a row the next tries are refused (TooManyAttemptsError)
      * for a period that doubles with each further wrong guess; a correct password clears the count. The counter lives in memory, so it also
-     * restarts when the host restarts; it exists to slow down a script driving the wallet, not to replace a strong password.
+     * restarts with the host unless the host gives an attemptsStore (the browser wallet does, 2026-12-04); it exists to slow down a script driving the wallet, not to replace a strong password.
      */
     private guarded;
     /**
@@ -107,7 +121,28 @@ export declare class VaultSession<T = unknown> {
     /** Recover a v2 vault with any two enrolled methods and change only the password wrapper. */
     recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
     /** Enroll recovery factors for an unlocked v2 vault without changing its payload. */
-    enrollRecovery(password: string, methods: RecoveryMethodInput[]): Promise<void>;
+    enrollRecovery(password: string, methods: RecoveryMethodInput[], options?: {
+        replace?: boolean;
+    }): Promise<void>;
+    /**
+     * 2026-12-04 (docs/design/vaultRecoveryDesign.txt, tasks R1 to R4): open the unlocked vault's data key for one recovery change. The password is checked (under the guess limit), `change` builds the next stored vault from K, and the result is written only after a dry-run
+     * recovery from it reproduces K; the old vault is put back if the read-back fails. `change` returns the next stored vault and the secrets to dry-run with (the phrase and one extra method), or none for a removal (K and the data do not change).
+     */
+    private changeRecovery;
+    /**
+     * Add an extra recovery method, or replace the one with the same id (for example a new one-time code). With no version 3 record yet, one is built from the phrase and `method` (and `alsoKeep`, the methods an older record held that the wallet can still
+     * reproduce). The older `recovery` list is dropped when `dropLegacy` is true (the wallet can reproduce everything it held, or the method being replaced is the one-time code), and kept otherwise so a code the wallet never stored still works.
+     */
+    setRecoveryMethod(password: string, phrase: RecoveryMethodInput, method: RecoveryMethodInput, options?: {
+        alsoKeep?: RecoveryMethodInput[];
+        dropLegacy?: boolean;
+    }): Promise<void>;
+    /** Check that `method` really opens the second half (with the phrase) of the wallet's recovery record: the password is checked, nothing is changed. */
+    verifyRecoveryMethod(password: string, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<boolean>;
+    /** True while recovery is still the older any-two list (`recovery`) with no version 3 record: the wallet can then migrate it at the next password unlock. */
+    hasLegacyRecoveryOnly(): Promise<boolean>;
+    /** Remove an extra recovery method. The wallet keeps at least one. K and the data do not change. */
+    removeRecoveryMethod(password: string, id: string): Promise<void>;
     /** The encrypted vault exactly as stored, for a backup file. It is ciphertext: useless without the password. */
     exportBackup(): Promise<EncryptedVault>;
     /** The public IDs/types only; never returns recovery shares or secrets. */

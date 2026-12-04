@@ -159,7 +159,7 @@ await test('recovery rejects a wrong factor without changing the stored vault', 
   assert.equal(JSON.stringify(st.raw()), snapshot);
 });
 
-await test('two of three enrolled factors reconstruct the same data key in either order', async () => {
+await test('older any-two recovery (wrapRecoveryShares, read-only since 2026-12-04): two of three enrolled factors reconstruct the same data key in either order', async () => {
   const phrase = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
   const code1 = createRecoveryCode(); const code2 = createRecoveryCode();
   const methods = [
@@ -167,13 +167,12 @@ await test('two of three enrolled factors reconstruct the same data key in eithe
     { id: 'recovery-code-1', type: 'recovery-code', secret: code1 },
     { id: 'recovery-code-2', type: 'recovery-code', secret: code2 },
   ];
-  const { vault } = await C.createEncryptedVault({ preserved: 'all-data' }, 'pw', ITER, false, methods);
+  const dataKey = crypto.getRandomValues(new Uint8Array(32));
+  const vault = { recovery: await C.wrapRecoveryShares(dataKey, methods) };
   const pairA = await C.unwrapRecoveryKey(vault, [methods[0], methods[1]]);
   const pairB = await C.unwrapRecoveryKey(vault, [methods[2], methods[0]]);
-  const keyA = await crypto.subtle.importKey('raw', pairA, { name: 'AES-GCM' }, false, ['decrypt']);
-  const keyB = await crypto.subtle.importKey('raw', pairB, { name: 'AES-GCM' }, false, ['decrypt']);
-  assert.deepEqual(await C.decryptWithKey(vault, keyA), { preserved: 'all-data' });
-  assert.deepEqual(await C.decryptWithKey(vault, keyB), { preserved: 'all-data' });
+  assert.deepEqual([...pairA], [...dataKey]);
+  assert.deepEqual([...pairB], [...dataKey]);
   pairA.fill(0); pairB.fill(0);
 });
 

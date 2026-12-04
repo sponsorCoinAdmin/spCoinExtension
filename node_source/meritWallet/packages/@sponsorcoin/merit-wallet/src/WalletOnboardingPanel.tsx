@@ -19,8 +19,6 @@ export interface WalletOnboardingPanelProps {
   /** Create a new wallet under `password`; resolves with the Secret Recovery Phrase to show once. */
   /** `recoveryCode`: the one-time code the person chose (blank: the vault makes one). */
   createWallet(password: string, recoveryCode?: string): Promise<{ recoveryPhrase: string; recoveryCode?: string }>;
-  /** Store an optional recovery email in this host's local storage. Omitted: the field is not offered. */
-  saveRecoveryEmail?(email: string): Promise<void>;
   /** 2026-12-03 (owner): called when the person presses Continue on the phrase page, before onDone: the host marks the wallet created (walletCreated). A wallet never marked is discarded at the next start. */
   completeSetup?(): Promise<void>;
   /** 2026-12-03 (owner: Back on the phrase page means creating the wallet again): remove the wallet that was just created, so the Create form can make it again. Omitted: the phrase page has no back arrow. */
@@ -47,12 +45,11 @@ const field = formKitStyle.input;
 const muted = formKitStyle.muted;
 const err = formKitStyle.error;
 
-export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps) {
+export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps) {
   const platform = usePlatform();
   const [step, setStep] = useState<Step>('choose');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [recoveryEmail, setRecoveryEmail] = useState('');
   // 2026-12-03 (owner): the code is optional. The field starts empty; the Create button next to it fills in a random one the person may edit.
   const [chosenCode, setChosenCode] = useState('');
   // The code the person typed or generated on the Create form was already seen there, so the phrase page does not show it again. A code the vault made (the box was blank) is shown on the phrase page, the only place it can be saved.
@@ -92,8 +89,7 @@ export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail,
           if (codeProblem) return setError(codeProblem);
           setBusy(true);
           setError('');
-          Promise.resolve(saveRecoveryEmail?.(recoveryEmail.trim()))
-            .then(() => createWallet(password, chosenCode.trim() || undefined))
+          createWallet(password, chosenCode.trim() || undefined)
             .then((result) => {
               setCodeChosenHere(!!chosenCode.trim());
               setPhrase(result.recoveryPhrase);
@@ -109,18 +105,6 @@ export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail,
         <style>{SETUP_CSS}</style>
         <p style={muted}>Choose a password. It unlocks this wallet on this device.</p>
         {passwordFields}
-        {saveRecoveryEmail ? (
-          <input
-            type="email"
-            autoComplete="email"
-            aria-label="Optional recovery email"
-            placeholder="Recovery Email: (Optional)"
-            title="The wallet is encrypted and stored in this browser. Your password is used locally, not saved or sent to a server. Your email is stored locally; there is no remote access."
-            value={recoveryEmail}
-            onChange={(e) => setRecoveryEmail(e.target.value)}
-            style={field}
-          />
-        ) : null}
         <div style={formKitStyle.codeRow}>
           <input
             type="text"

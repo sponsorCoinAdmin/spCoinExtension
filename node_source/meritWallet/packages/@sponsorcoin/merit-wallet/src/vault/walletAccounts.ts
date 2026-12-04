@@ -42,6 +42,8 @@ export interface WalletVaultContents {
   active?: string;
   /** 2026-11-10 (docs/design/removeAccountPlan.txt P2): phrase-derived accounts the person deleted. They are only hidden (the Secret Recovery Phrase still derives them); they are not listed, shown, or signed with. */
   hidden?: string[];
+  /** 2026-12-03 (owner: Reveal Recovery Code / Email on the Config page): the one-time recovery code and the recovery email, kept inside the password-encrypted vault so they can be shown again after the password is asked. Absent in every vault made before. */
+  recoveryCode?: string;
 }
 
 export interface WalletAccountRecord {
@@ -141,7 +143,7 @@ export async function createWallet(
   } else {
     mnemonic = generateMnemonic(english);
   }
-  const contents = await walletContentsFromMnemonic(mnemonic);
+  const contents = { ...(await walletContentsFromMnemonic(mnemonic)), ...(options.recoveryCode ? { recoveryCode: options.recoveryCode } : {}) };
   const address = deriveAddress(mnemonic, 0);
   const recoveryMethods: RecoveryMethodInput[] | undefined = options.recoveryCode
     ? [
@@ -301,6 +303,31 @@ export class WalletAccounts {
     const ring = keyrings(this.contents()).find((k) => k.wallet === wallet);
     if (!ring) throw new WalletAccountError('This wallet has no Secret Recovery Phrase.');
     return ring.hd.mnemonic;
+  }
+
+  /** The one-time recovery code the wallet kept (without a password check: for re-locking a recovery record while the vault is unlocked), or undefined when it never kept one. */
+  recoveryCodeKept(): string | undefined {
+    return this.contents().recoveryCode;
+  }
+
+  async clearRecoveryCode(): Promise<void> {
+    await this.session.update((cur) => {
+      const { recoveryCode: _code, ...rest } = cur;
+      return rest;
+    });
+  }
+
+  /** Keep the one-time recovery code in the vault (recovery set up for an older wallet). */
+  async setRecoveryCode(code: string): Promise<void> {
+    await this.session.update((cur) => ({ ...cur, recoveryCode: code }));
+  }
+
+  /** The one-time recovery code, only after the password is checked again. A wallet made before the code was kept in the vault has none to show. */
+  async revealRecoveryCode(password: string): Promise<string> {
+    await this.session.verifyPassword(password);
+    const code = this.contents().recoveryCode;
+    if (!code) throw new WalletAccountError('This wallet did not keep its one-time recovery code: it was shown only once when the wallet was made.');
+    return code;
   }
 
   // ---- Test accounts (Config tab: Load / Unload) --------------------------------------------------------------------------------------

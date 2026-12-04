@@ -72,3 +72,35 @@ export function createWebSessionStore(storage, key = 'merit-wallet-session') {
         },
     };
 }
+/** 2026-12-04 (owner: security additions): the wrong-password count and refusal period, in localStorage (or any Storage-shaped object), so a reload does not give a fresh set of tries. Not secret: a count and a time. */
+export function createWebAttemptsStore(storage, key = 'merit-wallet-attempts') {
+    const area = () => storage ?? globalThis.localStorage;
+    return {
+        async get() {
+            try {
+                const raw = area()?.getItem(key);
+                const value = raw ? JSON.parse(raw) : undefined;
+                return value && Number.isFinite(value.failed) && Number.isFinite(value.blockedUntil) ? { failed: Number(value.failed), blockedUntil: Number(value.blockedUntil) } : undefined;
+            }
+            catch {
+                return undefined;
+            }
+        },
+        async set(state) {
+            try {
+                area()?.setItem(key, JSON.stringify(state));
+            }
+            catch {
+                /* storage blocked: the count lives in memory only */
+            }
+        },
+        async clear() {
+            try {
+                area()?.removeItem(key);
+            }
+            catch {
+                /* nothing to clear */
+            }
+        },
+    };
+}

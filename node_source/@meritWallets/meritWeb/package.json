@@ -1,7 +1,7 @@
 {
   "name": "@meritWallets/meritWeb",
   "version": "0.0.1",
-  "description": "The Merit Wallet web app as a library for the release page (its own copy of the web repo's package, src and tsconfig mirrored by scripts/syncFromWeb.sh). The page injects chains, data and what differs; the package knows nothing about frames.",
+  "description": "The Merit Wallet web app: the wallet itself for a browser page (vault, signer, approvals, data) and the page that runs it. It runs by itself (npm run dev). A host injects what differs (wallet type, platform, close), and the package knows nothing about frames. Hosts never import it: they load its URL.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,28 +20,34 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "echo 'tests run in the web repo'",
-    "clean": "rm -rf dist"
-  },
-  "dependencies": {
-    "@sponsorcoin/merit-wallet": "file:../../meritWallet/packages/@sponsorcoin/merit-wallet"
-  },
-  "peerDependencies": {
-    "@sponsorcoin/merit-wallet": "*",
-    "@sponsorcoin/spcoin-access-modules": "*",
-    "@sponsorcoin/spcoin-common": "*",
-    "@sponsorcoin/spcoin-exchange-engine": "*",
-    "@sponsorcoin/spcoin-feeds": "*",
-    "@sponsorcoin/spcoin-onchain": "*",
-    "@sponsorcoin/spcoin-panels": "*",
-    "@tanstack/react-query": "*",
-    "react": "^18 || ^19",
-    "react-dom": "^18 || ^19",
-    "viem": "*"
+    "test": "node test/walletType.test.mjs && node test/injectables.test.mjs && node test/browserWallet.test.mjs && node test/browserSend.test.mjs",
+    "clean": "rm -rf dist",
+    "dev": "vite",
+    "preview": "vite preview",
+    "build:app": "vite build",
+    "link-libs": "node scripts/linkLibs.mjs",
+    "predev": "node scripts/copyAssets.mjs",
+    "prebuild:app": "node scripts/copyAssets.mjs"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^18",
-    "typescript": "5.8.3"
+    "@types/react-dom": "^18",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "5.8.3",
+    "vite": "^7.0.0"
   },
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "@ledgerhq/hw-app-eth": "^7.13.1",
+    "@ledgerhq/hw-transport-webhid": "^6.36.0",
+    "@tanstack/react-query": "^5.104.0",
+    "@trezor/connect-web": "^10.0.1",
+    "ethers": "^6.17.0",
+    "lucide-react": "^0.487.0",
+    "react": "^18",
+    "react-dom": "^18",
+    "viem": "^2.56.9"
+  }
 }

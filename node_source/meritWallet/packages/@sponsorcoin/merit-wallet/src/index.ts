@@ -61,7 +61,7 @@ export {
 export { VaultSession, VaultLockedError, type VaultStorage, type VaultSessionOptions, type VaultSessionStore, type PersistedVaultSession } from './vault/vaultSession';
 export { useWalletConfigPanelProps, splitPersistedTimeout, joinPersistedTimeout, HOUR_OPTIONS, MINUTE_OPTIONS, type WalletConfigEngine } from './walletConfigPanelProps';
 export { createLocalVaultParts, type LocalVaultParts } from './vault/vaultCapability';
-export { createIndexedDbVaultStorage, createWebSessionStore, type IndexedDbVaultStorageOptions } from './vault/browserStorage';
+export { createIndexedDbVaultStorage, createWebAttemptsStore, createWebSessionStore, type IndexedDbVaultStorageOptions } from './vault/browserStorage';
 export { createVaultAuthenticator, type VaultAuthenticatorOptions } from './vault/vaultAuthenticator';
 // 2026-10-11 (section 15.7, item W1c): the vault capability over a message transport (the extension's background worker, later a phone's native key manager).
 export { createWorkerVault, workerError, type WorkerVault, type WorkerVaultTransport, type WorkerReply } from './vault/workerVault';

@@ -7,7 +7,7 @@
 //     the same arrangement the extension has with chrome.storage.session.
 // Both take the browser API as a parameter (defaulting to globalThis), so they run under a test with a small fake and in any host that has IndexedDB / sessionStorage.
 import type { EncryptedVault } from './vaultCrypto';
-import type { PersistedVaultSession, VaultSessionStore, VaultStorage } from './vaultSession';
+import type { AttemptsState, AttemptsStore, PersistedVaultSession, VaultSessionStore, VaultStorage } from './vaultSession';
 
 export interface IndexedDbVaultStorageOptions {
   /** Defaults to globalThis.indexedDB. */
@@ -80,6 +80,36 @@ export function createWebSessionStore(storage?: Pick<Storage, 'getItem' | 'setIt
         area()?.setItem(key, JSON.stringify(value));
       } catch {
         /* storage full or blocked: the wallet simply asks for the password after a reload */
+      }
+    },
+    async clear() {
+      try {
+        area()?.removeItem(key);
+      } catch {
+        /* nothing to clear */
+      }
+    },
+  };
+}
+
+/** 2026-12-04 (owner: security additions): the wrong-password count and refusal period, in localStorage (or any Storage-shaped object), so a reload does not give a fresh set of tries. Not secret: a count and a time. */
+export function createWebAttemptsStore(storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, key = 'merit-wallet-attempts'): AttemptsStore {
+  const area = () => storage ?? (globalThis as { localStorage?: Storage }).localStorage;
+  return {
+    async get() {
+      try {
+        const raw = area()?.getItem(key);
+        const value = raw ? (JSON.parse(raw) as Partial<AttemptsState>) : undefined;
+        return value && Number.isFinite(value.failed) && Number.isFinite(value.blockedUntil) ? { failed: Number(value.failed), blockedUntil: Number(value.blockedUntil) } : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    async set(state) {
+      try {
+        area()?.setItem(key, JSON.stringify(state));
+      } catch {
+        /* storage blocked: the count lives in memory only */
       }
     },
     async clear() {

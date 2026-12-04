@@ -1,7 +1,7 @@
 export type TestSiteProtocol = 'https' | 'http';
 export declare const TEST_SITE_PROTOCOLS: readonly TestSiteProtocol[];
 /** The wallet types a test site may be asked to show (the iframe harness's type picker). '' = not asked. */
-export declare const TEST_SITE_TYPES: readonly ["WEB", "WEB_APP", "EXT", "ANDROID", "IPHONE"];
+export declare const TEST_SITE_TYPES: readonly ['WEB', 'WEB_APP', 'EXT', 'ANDROID', 'IPHONE'];
 export interface TestSiteForm {
     protocol: TestSiteProtocol;
     host: string;
@@ -16,7 +16,14 @@ export interface TestSiteForm {
     compare: boolean;
     /** The harness's "message log" box. */
     log: boolean;
+    /** 2026-11-29 BRIDGE: how the window is opened. 'popup' = through meritPopup as a registered client (the new design); 'window' = the old plain window.open with the size calibration (to be deleted once nothing needs it). */
+    via: TestSiteVia;
+    /** The client id sent to the wallet when opened through meritPopup (it must be a client of the wallet page's signed record). */
+    clientId: string;
 }
+export type TestSiteVia = 'popup' | 'window';
+export declare const TEST_SITE_VIAS: readonly TestSiteVia[];
+export declare const DEV_CLIENT_ID = "dev-client";
 /** The defaults the owner asked for: https, localhost, port 3101, height as tall as the screen. */
 export declare const DEFAULT_TEST_SITE: TestSiteForm;
 /** The port box takes digits only. */
@@ -25,6 +32,8 @@ export declare function digitsOnly(text: string): string;
 export declare function testSiteProblem(form: TestSiteForm): string | undefined;
 /** The link the fields build, or undefined while they are not valid. */
 export declare function buildTestSiteUrl(form: TestSiteForm): string | undefined;
+/** The wallet page meritPopup opens for these fields: the same protocol, host and port, at /popup.html, with no query. Undefined while the fields are not valid. */
+export declare function popupWalletUrl(form: TestSiteForm): string | undefined;
 /**
  * What the opener has learned about how a window.open width maps to screen pixels: P = scale x (requested + offset).
  * Chrome shows a window of `requested` units with a viewport of requested + 17 units (the scrollbar), and a unit is `scale` screen pixels (the display scaling, e.g. 2.8). Both are an estimate until a window has landed; then `scale` is measured from where it landed.
@@ -49,27 +58,3 @@ export declare function calibrationFromMessage(data: unknown): WindowCalibration
 export declare function testSiteWindowFeatures(form: TestSiteForm, screenAvailHeight: number, pixelRatio?: number, calibration?: WindowCalibration): string;
 /** The link to open: the fields' link plus rq (the width asked of window.open) and oid (this window's number in the popup log), so the window can report where it landed. */
 export declare function testSiteOpenUrl(form: TestSiteForm, requested?: number, oid?: string): string | undefined;
-/** One window the Test Sites form opened: what was asked for, and (when the window reported back) what it did. */
-export interface PopupLogEntry {
-    oid: string;
-    openedAt: string;
-    url: string;
-    /** screen pixels typed in the form */
-    target: number;
-    /** the width asked of window.open */
-    requested: number;
-    ratio: number;
-    features: string;
-    calibrated: boolean;
-    frames?: string[];
-}
-export declare const POPUP_LOG_MAX = 30;
-/** The window's own timeline, from the message it sent (merit-popup-log), or undefined. */
-export declare function popupLogFromMessage(data: unknown): {
-    oid: string;
-    frames: string[];
-} | undefined;
-/** The log with a window's timeline added to its entry (by oid). */
-export declare function mergePopupFrames(log: PopupLogEntry[], oid: string, frames: string[]): PopupLogEntry[];
-/** The log as plain text, newest last: what each window was asked for, then what it did. */
-export declare function formatPopupLog(log: PopupLogEntry[]): string;

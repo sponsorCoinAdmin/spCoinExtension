@@ -23,6 +23,8 @@ import {
   WrongPasswordError,
   createWallet,
   createRecoveryCode,
+  createLocalVaultParts,
+  migrateLegacyRecovery,
   type RecoveryMethodInput,
   type EncryptedVault,
   type VaultSessionStore,
@@ -68,6 +70,7 @@ type VaultRequest =
   | { type: 'merit/vault/recoveryStatus' }
   | { type: 'merit/vault/prepareRecovery'; password: string }
   | { type: 'merit/vault/enableRecovery'; password: string; recoveryCode: string }
+  | { type: 'merit/vault/call'; method: string; args: unknown[] }
   | { type: 'merit/vault/unlock'; password: string }
   | { type: 'merit/vault/lock' }
   | { type: 'merit/vault/changePassword'; oldPassword: string; newPassword: string }
@@ -139,6 +142,10 @@ const savedAutoLock: Promise<void> = chrome.storage.local.get(AUTO_LOCK_KEY).the
 const ready: Promise<boolean> = savedAutoLock.then(() => session.restore()).catch(() => false);
 
 const accounts = new WalletAccounts(session);
+// 2026-12-04 (docs/design/vaultRecoveryDesign.txt R9): the recovery, contact and server-share calls run on the shared vault capability over THIS session and accounts, so the extension has the same calls as the web wallet
+const vaultParts = createLocalVaultParts({ storage: chromeVaultStorage, existing: { session, accounts } });
+const CAPABILITY_CALLS = new Set(['revealRecoveryCode', 'updateRecoveryCode', 'listRecoveryMethods', 'addRecoveryMethod', 'removeRecoveryMethod', 'checkRecoveryMethod']);
+const credentialArgs = (args: unknown[]): unknown[] => args.map((a, i) => (i === 0 && typeof a === 'string' ? { kind: 'password', value: a } : a));
 const approvals = new ApprovalController();
 const signer = new LocalSigner({
   session,
@@ -180,6 +187,14 @@ async function handle(request: VaultRequest): Promise<VaultResponse> {
         if (typeof request.newPassword !== 'string' || request.newPassword.length < MIN_PASSWORD_LENGTH || !Array.isArray(request.methods) || request.methods.length !== 2) return { ok: false, error: 'invalid-request', message: 'Enter two recovery methods and a new password of at least 8 characters.' };
         await session.recoverWithMethods(request.methods, request.newPassword);
         return snapshot();
+      case 'merit/vault/call': {
+        if (typeof request.method !== 'string' || !CAPABILITY_CALLS.has(request.method) || !Array.isArray(request.args)) return { ok: false, error: 'invalid-request' };
+        const fn = (vaultParts.vault as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[request.method];
+        // the methods that take a credential get the password as their first argument; the others take their arguments as they are
+        const takesCredential = !['listRecoveryMethods'].includes(request.method);
+        const result = await fn(...(takesCredential ? credentialArgs(request.args) : request.args));
+        return snapshot({ result });
+      }
       case 'merit/vault/recoveryMethods':
         return snapshot({ recoveryMethods: await session.recoveryMethods() });
       case 'merit/vault/recoveryStatus':
@@ -192,15 +207,15 @@ async function handle(request: VaultRequest): Promise<VaultResponse> {
       case 'merit/vault/enableRecovery': {
         if (typeof request.password !== 'string' || !request.password || typeof request.recoveryCode !== 'string') return { ok: false, error: 'invalid-request' };
         const recoveryPhrase = await accounts.revealMnemonic(request.password);
-        await session.enrollRecovery(request.password, [
-          { id: 'phrase', type: 'phrase', secret: recoveryPhrase },
-          { id: 'recovery-code', type: 'recovery-code', secret: request.recoveryCode },
-        ]);
+        await session.setRecoveryMethod(request.password, { id: 'phrase', type: 'phrase', secret: recoveryPhrase }, { id: 'recovery-code', type: 'recovery-code', secret: request.recoveryCode }, { dropLegacy: true });
+        await accounts.setRecoveryCode(request.recoveryCode);
         return snapshot();
       }
       case 'merit/vault/unlock':
         if (typeof request.password !== 'string' || !request.password) return { ok: false, error: 'invalid-request' };
         await session.unlock(request.password);
+        // 2026-12-04 (design section 5): a wallet on the older recovery that kept its code moves to the version 3 record now
+        await migrateLegacyRecovery(session, accounts, request.password);
         return snapshot();
       case 'merit/vault/lock':
         session.lock();

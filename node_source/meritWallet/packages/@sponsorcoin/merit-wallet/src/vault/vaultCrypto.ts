@@ -24,6 +24,8 @@ export interface EncryptedVault {
   keyIv?: string;
   /** v2: two-of-many recovery shares; factors themselves are never stored here. */
   recovery?: RecoveryEnvelope[];
+  /** 2026-12-04: the version 3 recovery record (the seed phrase is always required, plus any ONE extra method). When present it replaces `recovery`. */
+  recoveryV3?: RecoveryRecordV3;
   /**
    * 2026-12-03 (owner): false from the moment first-run setup creates the vault until the person presses Continue on the phrase page; then true.
    * Plain text on purpose: it must be readable before any unlock. Absent (every wallet made before this field) means created, so an old wallet is never discarded.
@@ -32,7 +34,11 @@ export interface EncryptedVault {
   walletCreated?: boolean;
 }
 
-export type RecoveryMethodType = 'phrase' | 'recovery-code';
+/**
+ * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery method types. 'phrase' is the required half (S1); every other type is a way to open the second half (S2). 'recovery-code' is typed by the person (stretched with
+ * PBKDF2); the rest give back a random 256-bit value and use HKDF.
+ */
+export type RecoveryMethodType = 'phrase' | 'recovery-code' | 'recovery-file' | 'passkey-prf';
 export interface RecoveryMethodInput { id: string; type: RecoveryMethodType; secret: string }
 export interface RecoveryEnvelope {
   id: string;
@@ -248,12 +254,15 @@ export async function createEncryptedVault(
   ));
   const workingKey = await subtle().importKey('raw', rawDataKey as BufferSource, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
   const vault = await encryptWithKey(data, workingKey, salt, iterations);
-  const recovery = recoveryMethods ? await wrapRecoveryShares(rawDataKey, recoveryMethods) : undefined;
+  // 2026-12-04: new vaults get the version 3 record (the phrase plus the other methods); `recovery` is only written by older builds
+  const recoveryPhrase = recoveryMethods?.find((m) => m.type === 'phrase');
+  const recoveryV3 = recoveryMethods && recoveryPhrase ? await createRecoveryRecord(rawDataKey, recoveryPhrase, recoveryMethods.filter((m) => m !== recoveryPhrase)) : undefined;
+  if (recoveryMethods && !recoveryPhrase) throw new Error('The Secret Recovery Phrase must be one of the recovery methods.');
   const key = extractableKey
     ? workingKey
     : await subtle().importKey('raw', rawDataKey as BufferSource, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
   rawDataKey.fill(0);
-  return { vault: { ...vault, wrappedKey: toBase64(wrappedKey), keyIv: toBase64(wrappingIv), ...(recovery ? { recovery } : {}) }, key, salt };
+  return { vault: { ...vault, wrappedKey: toBase64(wrappedKey), keyIv: toBase64(wrappingIv), ...(recoveryV3 ? { recoveryV3 } : {}) }, key, salt };
 }
 
 /** Unlock: derive the key from the password and the vault's own salt, decrypt. Returns the data and the key. */
@@ -298,3 +307,146 @@ export async function rewrapVaultKey(vault: EncryptedVault, key: CryptoKey, newP
     salt,
   };
 }
+
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+// 2026-12-04 (docs/design/vaultRecoveryDesign.txt sections 4 and 5, tasks R1 to R3): THE VERSION 3 RECOVERY RECORD.
+//   K = the vault's data key. S1 = random 32 bytes; S2 = K xor S1. The Secret Recovery Phrase locks S1 (exactly one envelope, always required). Each extra method locks S2 separately; any ONE of them opens it. K = S1 xor S2.
+//   Adding, replacing or removing an extra method needs only K and the phrase: S1 is opened with the phrase, S2 = K xor S1, and only that method's envelope changes.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
+export interface HalfEnvelope {
+  id: string;
+  type: RecoveryMethodType;
+  salt: string;
+  iv: string;
+  /** AES-GCM of a 32-byte half under the method's wrapping key. */
+  wrapped: string;
+}
+export interface RecoveryRecordV3 {
+  version: 3;
+  phrase: HalfEnvelope;
+  second: HalfEnvelope[];
+}
+
+export const PHRASE_METHOD_ID = 'phrase';
+const HIGH_ENTROPY_TYPES: ReadonlySet<RecoveryMethodType> = new Set<RecoveryMethodType>(['recovery-file', 'passkey-prf']);
+const SECOND_TYPES: ReadonlySet<RecoveryMethodType> = new Set<RecoveryMethodType>(['recovery-code', ...HIGH_ENTROPY_TYPES]);
+
+export const isHighEntropyRecoveryType = (type: RecoveryMethodType): boolean => HIGH_ENTROPY_TYPES.has(type);
+
+/** The rule a secret must meet for its type, or '' when it does. A short code is allowed (the owner's choice) because the phrase is always required as well. */
+export function recoverySecretProblem(method: RecoveryMethodInput): string {
+  const text = recoverySecretText(method);
+  if (method.type === 'phrase') return text ? '' : 'The recovery phrase is empty.';
+  if (method.type === 'recovery-code') return recoveryCodeProblem(method.secret);
+  return text.length >= 32 ? '' : 'A recovery key must be at least 128 bits (32 hexadecimal characters).';
+}
+
+/** A fresh random 256-bit secret as 64 hexadecimal characters, for the high-entropy types (a recovery file, a passkey secret, ...). */
+export function createRecoveryKeyText(): string {
+  return Array.from(randomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function deriveHalfKey(method: RecoveryMethodInput, salt: Uint8Array): Promise<CryptoKey> {
+  if (!HIGH_ENTROPY_TYPES.has(method.type)) return deriveRecoveryWrappingKey(method, salt);
+  const material = await subtle().importKey('raw', enc.encode(recoverySecretText(method)), 'HKDF', false, ['deriveKey']);
+  return subtle().deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: salt as BufferSource, info: enc.encode(`merit-wallet-recovery-v3\0${method.type}`) }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function wrapHalf(method: RecoveryMethodInput, half: Uint8Array): Promise<HalfEnvelope> {
+  const salt = randomBytes(16);
+  const iv = randomBytes(12);
+  const key = await deriveHalfKey(method, salt);
+  const wrapped = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, half as BufferSource));
+  return { id: method.id, type: method.type, salt: toBase64(salt), iv: toBase64(iv), wrapped: toBase64(wrapped) };
+}
+
+async function unwrapHalf(envelope: HalfEnvelope, method: RecoveryMethodInput): Promise<Uint8Array> {
+  if (envelope.id !== method.id || envelope.type !== method.type) throw new Error('That recovery method is not enrolled for this wallet.');
+  try {
+    const key = await deriveHalfKey(method, fromBase64(envelope.salt));
+    const value = new Uint8Array(await subtle().decrypt({ name: 'AES-GCM', iv: fromBase64(envelope.iv) as BufferSource }, key, fromBase64(envelope.wrapped) as BufferSource));
+    if (value.length !== 32) throw new Error('Invalid recovery half.');
+    return value;
+  } catch {
+    throw new WrongPasswordError();
+  }
+}
+
+const xor32 = (a: Uint8Array, b: Uint8Array): Uint8Array => a.map((byte, i) => byte ^ b[i]);
+
+function assertSecondMethod(method: RecoveryMethodInput): void {
+  if (!method.id || method.id === PHRASE_METHOD_ID) throw new Error('A recovery method needs its own id.');
+  if (!SECOND_TYPES.has(method.type)) throw new Error('That recovery method type cannot be the second part of recovery.');
+  const problem = recoverySecretProblem(method);
+  if (problem) throw new Error(problem);
+}
+
+/** Structural check of a stored record (a restored backup is checked with this before anything is derived). Returns what is wrong, or '' when it is sound. */
+export function recoveryRecordProblem(record: unknown): string {
+  const r = record as Partial<RecoveryRecordV3> | null | undefined;
+  if (!r || typeof r !== 'object' || r.version !== 3) return 'The recovery record is not version 3.';
+  const text = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
+  const sound = (e: unknown): e is HalfEnvelope => !!e && typeof e === 'object' && text((e as HalfEnvelope).id) && text((e as HalfEnvelope).type) && text((e as HalfEnvelope).salt) && text((e as HalfEnvelope).iv) && text((e as HalfEnvelope).wrapped);
+  if (!sound(r.phrase) || r.phrase.id !== PHRASE_METHOD_ID || r.phrase.type !== 'phrase') return 'The recovery record has no seed phrase envelope.';
+  if (!Array.isArray(r.second) || r.second.length < 1 || !r.second.every(sound)) return 'The recovery record needs at least one extra method.';
+  if (r.second.some((e) => !SECOND_TYPES.has(e.type) || e.id === PHRASE_METHOD_ID)) return 'The recovery record has an extra method of an unknown type.';
+  if (new Set(r.second.map((e) => e.id)).size !== r.second.length) return 'The recovery record has two methods with the same id.';
+  return '';
+}
+
+/** Build a record for K: the phrase half and one envelope per extra method. At least one extra method is required. */
+export async function createRecoveryRecord(dataKey: Uint8Array, phrase: RecoveryMethodInput, second: RecoveryMethodInput[]): Promise<RecoveryRecordV3> {
+  if (phrase.type !== 'phrase' || phrase.id !== PHRASE_METHOD_ID) throw new Error('The first recovery method must be the Secret Recovery Phrase.');
+  if (recoverySecretProblem(phrase)) throw new Error(recoverySecretProblem(phrase));
+  if (second.length < 1) throw new Error('Enroll at least one extra recovery method besides the Secret Recovery Phrase.');
+  if (new Set(second.map((m) => m.id)).size !== second.length) throw new Error('Recovery methods must have unique ids.');
+  second.forEach(assertSecondMethod);
+  const s1 = randomBytes(32);
+  const s2 = xor32(dataKey, s1);
+  try {
+    return { version: 3, phrase: await wrapHalf(phrase, s1), second: await Promise.all(second.map((m) => wrapHalf(m, s2))) };
+  } finally {
+    s1.fill(0);
+    s2.fill(0);
+  }
+}
+
+/** Recover K from the phrase and ANY ONE extra method. Throws WrongPasswordError for a wrong secret. */
+export async function recoverKeyFromRecord(record: RecoveryRecordV3, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<Uint8Array> {
+  const bad = recoveryRecordProblem(record);
+  if (bad) throw new Error(bad);
+  const envelope = record.second.find((e) => e.id === method.id);
+  if (!envelope) throw new Error('That recovery method is not enrolled for this wallet.');
+  const s1 = await unwrapHalf(record.phrase, phrase);
+  const s2 = await unwrapHalf(envelope, method);
+  const key = xor32(s1, s2);
+  s1.fill(0);
+  s2.fill(0);
+  return key;
+}
+
+/** Add an extra method, or replace the one with the same id, knowing only K and the phrase. No other envelope changes. */
+export async function setSecondMethod(record: RecoveryRecordV3, dataKey: Uint8Array, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<RecoveryRecordV3> {
+  assertSecondMethod(method);
+  const s1 = await unwrapHalf(record.phrase, phrase);
+  const s2 = xor32(dataKey, s1);
+  s1.fill(0);
+  try {
+    const envelope = await wrapHalf(method, s2);
+    const exists = record.second.some((e) => e.id === method.id);
+    return { ...record, second: exists ? record.second.map((e) => (e.id === method.id ? envelope : e)) : [...record.second, envelope] };
+  } finally {
+    s2.fill(0);
+  }
+}
+
+/** Remove an extra method. The last one cannot be removed: the wallet always keeps at least one. */
+export function removeSecondMethod(record: RecoveryRecordV3, id: string): RecoveryRecordV3 {
+  if (!record.second.some((e) => e.id === id)) throw new Error('That recovery method is not enrolled for this wallet.');
+  if (record.second.length < 2) throw new Error('A wallet needs at least one extra recovery method besides the Secret Recovery Phrase. Add another first.');
+  return { ...record, second: record.second.filter((e) => e.id !== id) };
+}
+
+/** The ids and types a record holds (never the envelopes' contents). The phrase is listed first. */
+export const recordMethods = (record: RecoveryRecordV3): Array<{ id: string; type: RecoveryMethodType }> => [{ id: record.phrase.id, type: record.phrase.type }, ...record.second.map(({ id, type }) => ({ id, type }))];

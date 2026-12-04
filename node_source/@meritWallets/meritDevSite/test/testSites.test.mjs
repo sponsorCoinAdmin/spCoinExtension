@@ -14,7 +14,7 @@ const source = fs.readFileSync(path.join(here, '..', 'src', 'testSites.ts'), 'ut
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const mod = { exports: {} };
 new Function('module', 'exports', js)(mod, mod.exports);
-const { DEFAULT_TEST_SITE, TEST_SITE_PROTOCOLS, TEST_SITE_TYPES, digitsOnly, testSiteProblem, buildTestSiteUrl, testSiteWindowFeatures } = mod.exports;
+const { DEFAULT_TEST_SITE, TEST_SITE_PROTOCOLS, TEST_SITE_TYPES, TEST_SITE_VIAS, DEV_CLIENT_ID, popupWalletUrl, digitsOnly, testSiteProblem, buildTestSiteUrl, testSiteWindowFeatures } = mod.exports;
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('PASS', name); };
@@ -27,6 +27,16 @@ test('the defaults: http (the local servers are plain http), localhost, port 310
   assert.equal(DEFAULT_TEST_SITE.height, 'max');
   assert.deepEqual([...TEST_SITE_PROTOCOLS], ['http', 'https']);
   assert.deepEqual([...TEST_SITE_TYPES], ['WEB', 'WEB_APP', 'EXT', 'ANDROID', 'IPHONE']);
+});
+
+test('2026-11-29 bridge: opens through meritPopup by default, as the dev client; the page is /popup.html on the same host and port', () => {
+  assert.equal(DEFAULT_TEST_SITE.via, 'popup');
+  assert.equal(DEFAULT_TEST_SITE.clientId, DEV_CLIENT_ID);
+  assert.deepEqual([...TEST_SITE_VIAS], ['popup', 'window']);
+  assert.equal(popupWalletUrl(form()), 'http://localhost:3101/popup.html');
+  assert.equal(popupWalletUrl(form({ protocol: 'https', host: ' wallet.example ', port: '' })), 'https://wallet.example/popup.html');
+  assert.equal(popupWalletUrl(form({ type: 'EXT', compare: true, log: true })), 'http://localhost:3101/popup.html', 'no query: the wallet type and the harness flags belong to the old path');
+  assert.equal(popupWalletUrl(form({ host: '' })), undefined, 'invalid fields give no link');
 });
 
 test('the default fields build a link', () => {

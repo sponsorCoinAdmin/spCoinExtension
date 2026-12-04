@@ -21,7 +21,7 @@ export { VAULT_VERSION, VAULT_ALGORITHM, DEFAULT_PBKDF2_ITERATIONS, WrongPasswor
 export { VaultSession, VaultLockedError } from './vault/vaultSession';
 export { useWalletConfigPanelProps, splitPersistedTimeout, joinPersistedTimeout, HOUR_OPTIONS, MINUTE_OPTIONS } from './walletConfigPanelProps';
 export { createLocalVaultParts } from './vault/vaultCapability';
-export { createIndexedDbVaultStorage, createWebSessionStore } from './vault/browserStorage';
+export { createIndexedDbVaultStorage, createWebAttemptsStore, createWebSessionStore } from './vault/browserStorage';
 export { createVaultAuthenticator } from './vault/vaultAuthenticator';
 // 2026-10-11 (section 15.7, item W1c): the vault capability over a message transport (the extension's background worker, later a phone's native key manager).
 export { createWorkerVault, workerError } from './vault/workerVault';

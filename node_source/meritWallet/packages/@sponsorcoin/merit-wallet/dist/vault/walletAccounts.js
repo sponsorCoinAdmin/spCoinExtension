@@ -87,7 +87,7 @@ export async function createWallet(session, password, options = {}) {
     else {
         mnemonic = generateMnemonic(english);
     }
-    const contents = await walletContentsFromMnemonic(mnemonic);
+    const contents = { ...(await walletContentsFromMnemonic(mnemonic)), ...(options.recoveryCode ? { recoveryCode: options.recoveryCode } : {}) };
     const address = deriveAddress(mnemonic, 0);
     const recoveryMethods = options.recoveryCode
         ? [
@@ -252,6 +252,28 @@ export class WalletAccounts {
         if (!ring)
             throw new WalletAccountError('This wallet has no Secret Recovery Phrase.');
         return ring.hd.mnemonic;
+    }
+    /** The one-time recovery code the wallet kept (without a password check: for re-locking a recovery record while the vault is unlocked), or undefined when it never kept one. */
+    recoveryCodeKept() {
+        return this.contents().recoveryCode;
+    }
+    async clearRecoveryCode() {
+        await this.session.update((cur) => {
+            const { recoveryCode: _code, ...rest } = cur;
+            return rest;
+        });
+    }
+    /** Keep the one-time recovery code in the vault (recovery set up for an older wallet). */
+    async setRecoveryCode(code) {
+        await this.session.update((cur) => ({ ...cur, recoveryCode: code }));
+    }
+    /** The one-time recovery code, only after the password is checked again. A wallet made before the code was kept in the vault has none to show. */
+    async revealRecoveryCode(password) {
+        await this.session.verifyPassword(password);
+        const code = this.contents().recoveryCode;
+        if (!code)
+            throw new WalletAccountError('This wallet did not keep its one-time recovery code: it was shown only once when the wallet was made.');
+        return code;
     }
     // ---- Test accounts (Config tab: Load / Unload) --------------------------------------------------------------------------------------
     /** How many of Hardhat's standard test accounts are in this wallet, however they got here. */

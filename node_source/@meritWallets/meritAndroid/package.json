@@ -1,0 +1,33 @@
+{
+  "name": "@meritWallets/meritAndroid",
+  "version": "0.0.1",
+  "description": "The Android app's package: it holds the Android app's injectables (copy, open an address and close, done through the app's native `MeritAndroid` bridge) and mounts the wallet (meritWeb) straight into the page its web view loads as the ANDROID type. It does not use the MeritWallet component.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "test": "node test/injectables.test.mjs"
+  },
+  "dependencies": {
+    "@meritWallets/meritWeb": "file:../meritWeb"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  },
+  "license": "ISC"
+}

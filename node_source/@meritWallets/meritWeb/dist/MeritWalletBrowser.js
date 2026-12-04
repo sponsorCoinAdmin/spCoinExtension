@@ -272,19 +272,6 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
                 setSetupOpen(true);
                 return core.onboarding.createWallet(password, recoveryCode);
             },
-            saveRecoveryEmail: async (email) => {
-                try {
-                    if (email)
-                        localStorage.setItem('merit.wallet.recoveryEmail.v1', email);
-                    else
-                        localStorage.removeItem('merit.wallet.recoveryEmail.v1');
-                }
-                catch {
-                    if (!email)
-                        return;
-                    throw new Error('This browser could not save the recovery email locally. Clear the email field or enable local browser storage and try again.');
-                }
-            },
             discardWallet: async (password) => core.onboarding.discardWallet(password),
             completeSetup: async () => core.onboarding.completeSetup(),
             importWallet: async (phrase, password) => {

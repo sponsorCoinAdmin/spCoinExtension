@@ -1,0 +1,399 @@
+// File: src/securitySetupParts.tsx
+//
+// 2026-12-04 (owner): the pieces of the sign-in options that the passkey and the authenticator app each own: the option's title row, the setup bodies, and SecuritySetupPage, the page the Config rows open (a panel pushed on the display stack:
+// SECURITY_PASSKEY_PANEL / SECURITY_AUTHENTICATOR_PANEL, so Back returns to Wallet Security). First-run setup (no panels) shows the same bodies inline under their rows. State lives in the body, so closing the page drops the new key.
+'use client';
+
+import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { usePlatform } from './platform/platform';
+import { passkeysSupported, registerPasskey } from './security/passkey';
+import { onSecuritySectionOpened, securityResumeActive } from './security/securityGate';
+import { generateTotpSecret, otpauthUri, verifyTotp } from './security/totp';
+import { qrModules, qrSvg } from './security/qr';
+import type { SecuritySetupHost } from './SecuritySetupScreen';
+
+export const TOTP_INFO =
+  'An authenticator app keeps a secret key and turns it into a 6 digit code that changes every 30 seconds. When a second step is asked for, you type the current code. Someone who knows your password still cannot approve without your phone. If you lose the phone, set it up again.';
+export const PASSKEY_INFO =
+  'A passkey is a private key held by this device, your phone or a security key, and unlocked with your fingerprint, face or screen lock. It never leaves the device and cannot be phished. Approving means unlocking the device instead of typing a code. If you lose the device, set it up again.';
+
+export const PASSWORD_INFO = 'The password unlocks this wallet on this device and protects its keys, so it is always on and cannot be switched off.';
+
+export const muted = formKitStyle.muted;
+export const box = formKitStyle.box('12px');
+const passwordCard = formKitStyle.box('12px 0 12px 12px');
+
+/**
+ * An option's header line: its name (press it to open or close the option), a check box that only says whether the method is ACTIVE, and the info icon at the end of the line (the same icon the lists use);
+ * pressing the icon shows what the option is for. An option with no `expanded` (coming soon) has a plain name.
+ */
+export function OptionTitle({ id, title, info, details, expanded, onToggle, onOpen, active, collapse }: { id: string; title: string; info: string; /** 2026-12-04 (owner): the name opens the option's own page (a pushed panel) instead of expanding it here. */ onOpen?(): void; /** 2026-12-04 (owner): more text (the setup steps) that the info icon shows and hides along with `info`. */ details?: ReactNode; expanded?: boolean; onToggle?(): void; /** 2026-12-03 (owner): a down / up chevron after the info icon; `open` is whether the rows it controls are shown. */ collapse?: { open: boolean; onToggle(): void }; active: { checked: boolean; disabled?: boolean; onChange(next: boolean): void } }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <div style={recoveryPhraseStyle.titleRow}>
+        <div style={recoveryPhraseStyle.saveLabel}>
+          {expanded === undefined && !onOpen ? (
+            <span style={formKitStyle.heading}>{title}</span>
+          ) : (
+            <button type="button" id={`${id}_HEADER`} aria-expanded={onOpen ? undefined : expanded} onClick={onOpen ?? onToggle} style={recoveryPhraseStyle.iconButton('inherit')}>
+              <span style={formKitStyle.heading}>{onOpen ? `${title} ›` : `${expanded ? '▾' : '▸'} ${title}`}</span>
+            </button>
+          )}
+          <button type="button" id={id} aria-label={`About ${title}`} title={info} onClick={() => setShown((open) => !open)} style={recoveryPhraseStyle.optionInfo}>
+            <img src={STATIC_INFO_ICON_URL} alt="Info" style={recoveryPhraseStyle.optionInfoImage} />
+          </button>
+          {collapse ? (
+            <button type="button" id={`${id}_COLLAPSE`} aria-label={collapse.open ? 'Hide the options above' : 'Show the options above'} aria-expanded={collapse.open} onClick={collapse.onToggle} style={recoveryPhraseStyle.chevronButton}>
+              {collapse.open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+          ) : null}
+        </div>
+        <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} onChange={(e) => active.onChange(e.target.checked)} />
+      </div>
+      {shown && <p id={`${id}_TEXT`} style={muted}>{info}</p>}
+      {shown && details}
+    </>
+  );
+}
+
+
+/** 2026-12-04 (owner): the setup link as a QR code an authenticator app scans (it carries the name "Merit Wallet" too). */
+function TotpQr({ text }: { text: string }) {
+  const modules = useMemo(() => qrModules(text), [text]);
+  const quiet = 4;
+  const total = modules.length + quiet * 2;
+  let path = '';
+  modules.forEach((row, y) => row.forEach((dark, x) => { if (dark) path += `M${x + quiet} ${y + quiet}h1v1h-1z`; }));
+  return (
+    <svg id="WALLET_SECURITY_TOTP_QR" role="img" aria-label="QR code for your authenticator app" viewBox={`0 0 ${total} ${total}`} shapeRendering="crispEdges" style={configSectionStyle.qrImage}>
+      <path d={path} fill={configSectionStyle.qrInk} />
+    </svg>
+  );
+}
+
+
+/** The steps behind the authenticator's info icon. */
+export const totpSteps = (
+  <>
+    <p style={muted}>A free app on your phone (Google Authenticator, Microsoft Authenticator, 1Password or Authy) that shows a new 6 digit code every 30 seconds.</p>
+    <p style={muted}>1. Open your authenticator app and choose "Add account" then "Enter a setup key", or scan the QR code.</p>
+    <p style={muted}>2. Name the entry "Merit Wallet" and type or copy the key into it.</p>
+  </>
+);
+
+export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret = generateTotpSecret }: { host: SecuritySetupHost; /** the authenticator was verified and kept */ onEnrolled?(): void; /** Cancel on a setup that was never finished: leave. Omitted: a new key is made and the body stays. */ onClose?(): void; makeSecret?: () => string }) {
+  const { enrollTotp, accountLabel = 'Merit Wallet', signIn } = host;
+  const platform = usePlatform();
+  const [, setTick] = useState(0);
+  const [done, setDone] = useState(false);
+  const enrolled = signIn ? signIn.enrolled().totp : done;
+  // "Set up again" starts a new key even though the authenticator is already set up
+  const [again, setAgain] = useState(false);
+  const [secret, setSecret] = useState(() => (enrolled ? '' : makeSecret()));
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [qrCopied, setQrCopied] = useState(false);
+  const [openTried, setOpenTried] = useState(false);
+  // 2026-12-04: the backup codes, shown once when they are made
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [codesCopied, setCodesCopied] = useState(false);
+  const settingUp = !!secret && (!enrolled || again);
+  const link = otpauthUri(secret, accountLabel);
+
+  // Copy QR Code puts the picture on the clipboard; a device that cannot gets the setup link as text instead
+  const copyQr = async () => {
+    try {
+      if (platform.copyImage) await platform.copyImage(qrSvg(link));
+      else await platform.copyText(link);
+    } catch {
+      try { await platform.copyText(link); } catch { return; }
+    }
+    setQrCopied(true);
+    setTimeout(() => setQrCopied(false), 1500);
+  };
+  // leaving the setup drops the new key: an authenticator that is already set up stays; one that was never set up leaves
+  const cancel = () => {
+    setError('');
+    setCode('');
+    setAgain(false);
+    if (enrolled) setSecret('');
+    else if (onClose) onClose();
+    else setSecret(makeSecret());
+  };
+  const startAgain = () => {
+    setError('');
+    setAgain(true);
+    setSecret(makeSecret());
+    setCode('');
+  };
+  const confirm = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      if (!(await verifyTotp(secret, code))) throw new Error('That code did not match. Check the code in your app and try again.');
+      await enrollTotp?.(secret);
+      const made = await signIn?.createBackupCodes?.();
+      if (made) setCodes(made);
+      setDone(true);
+      setSecret('');
+      setCode('');
+      setAgain(false);
+      onEnrolled?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The authenticator app could not be added.');
+    } finally {
+      setBusy(false);
+      setTick((n) => n + 1);
+    }
+  };
+  const makeCodes = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const made = await signIn?.createBackupCodes?.();
+      if (made) setCodes(made);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The backup codes could not be made.');
+    } finally {
+      setBusy(false);
+      setTick((n) => n + 1);
+    }
+  };
+  const copyCodes = async () => {
+    try {
+      await platform.copyText((codes ?? []).join('\n'));
+      setCodesCopied(true);
+      setTimeout(() => setCodesCopied(false), 1500);
+    } catch {
+      /* the codes are on the screen to copy by hand */
+    }
+  };
+  const codeReady = code.replace(/\s/g, '').length === 6;
+  return (
+    <div id="WALLET_SECURITY_TOTP_CARD" style={box}>
+      {codes ? (
+        <div id="WALLET_SECURITY_BACKUP_CODES" style={box}>
+          <p style={formKitStyle.heading}>Backup codes</p>
+          <p style={muted}>If you lose your phone, each of these codes works once in place of the authenticator's 6 digit code. They are shown only now: save them somewhere safe, away from this device.</p>
+          <div style={configSectionStyle.backupCodeGrid}>{codes.map((c) => <p key={c} style={configSectionStyle.backupCode}>{c}</p>)}</div>
+          <div style={configSectionStyle.totpActionRow}>
+            <div style={configSectionStyle.totpActionCell}><button type="button" id="WALLET_SECURITY_BACKUP_COPY" style={formKitStyle.primaryDim(false)} onClick={() => void copyCodes()}>{codesCopied ? 'Copied' : 'Copy codes'}</button></div>
+            <div style={configSectionStyle.totpActionCell}><button type="button" id="WALLET_SECURITY_BACKUP_SAVED" style={formKitStyle.primaryDim(false)} onClick={() => setCodes(null)}>I saved them</button></div>
+          </div>
+        </div>
+      ) : settingUp ? (
+        <div id="WALLET_SECURITY_TOTP" style={box}>
+          <p style={formKitStyle.heading}>Set up Authentication</p>
+          <div style={configSectionStyle.qrBox}>
+            <p style={muted}>Scan with Your Authenticator</p>
+            <TotpQr text={link} />
+            <p id="WALLET_SECURITY_TOTP_SECRET" style={configSectionStyle.totpKeyText}>{secret}</p>
+          </div>
+          <a href={link} id="WALLET_SECURITY_TOTP_OPEN" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); platform.openUrl(link, { sameTab: true }); setOpenTried(true); }}>Open in an authenticator app on this device</a>
+          {openTried && <p style={muted}>If nothing opened, this device has no authenticator app that takes the link. Scan the QR code or type the key from another device.</p>}
+          <p style={muted}>Type the 6 digit code the app now shows:</p>
+          <input id="WALLET_SECURITY_TOTP_CODE" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="6 digit code" value={code} onChange={(e) => setCode(e.target.value)} style={formKitStyle.input} />
+          <div style={configSectionStyle.totpActionRow}>
+            <div style={configSectionStyle.totpActionCell}>
+              <button type="button" disabled={busy || !codeReady} style={formKitStyle.primaryDim(busy || !codeReady)} onClick={() => void confirm()}>{busy ? 'Checking…' : 'Verify and add'}</button>
+            </div>
+            <div style={configSectionStyle.totpActionCell}>
+              <button type="button" id="WALLET_SECURITY_TOTP_COPY_QR" style={formKitStyle.primaryDim(false)} onClick={() => void copyQr()}>{qrCopied ? 'Copied' : 'Copy QR Code'}</button>
+            </div>
+            <div style={configSectionStyle.totpActionCell}>
+              <button type="button" id="WALLET_SECURITY_TOTP_CANCEL" style={formKitStyle.primaryDim(false)} onClick={cancel}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p id="WALLET_SECURITY_TOTP_DONE" style={muted}>Authenticator app is set up. The wallet asks for its code when you unlock.</p>
+          {signIn?.createBackupCodes && <p id="WALLET_SECURITY_BACKUP_LEFT" style={muted}>{signIn.backupCodesLeft?.() ?? 0} backup codes left.</p>}
+          {signIn?.createBackupCodes && <a href="#" id="WALLET_SECURITY_BACKUP_MAKE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) void makeCodes(); }}>Make new backup codes</a>}
+          {signIn?.removeTotp && <a href="#" id="WALLET_SECURITY_TOTP_REMOVE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (platform.confirm?.('Remove the authenticator app and its backup codes? The wallet will stop asking for its code when you unlock.') ?? true) { signIn.removeTotp?.(); setDone(false); setSecret(''); setTick((n) => n + 1); onEnrolled?.(); } }}>Remove authenticator app</a>}
+          <a href="#" id="WALLET_SECURITY_TOTP_ADD" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) startAgain(); }}>Set up again</a>
+        </>
+      )}
+      {error && <p style={formKitStyle.error}>{error}</p>}
+    </div>
+  );
+}
+
+export function PasskeySetupBody({ host, onEnrolled }: { host: SecuritySetupHost; onEnrolled?(): void }) {
+  const { enrollPasskey, credentials, accountLabel = 'Merit Wallet', signIn } = host;
+  const platform = usePlatform();
+  // 2026-12-04: the registered passkeys, each renamable and removable
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const listed = signIn?.passkeys?.() ?? [];
+  const [, setTick] = useState(0);
+  const [done, setDone] = useState(false);
+  const enrolled = signIn ? signIn.enrolled().passkey : done;
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await enrollPasskey?.(await registerPasskey({ id: accountLabel, name: accountLabel }, credentials!));
+      setDone(true);
+      onEnrolled?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The passkey could not be added.');
+    } finally {
+      setBusy(false);
+      setTick((n) => n + 1);
+    }
+  };
+  return (
+    <div id="WALLET_SECURITY_PASSKEY_CARD" style={box}>
+      {enrolled ? (
+        <>
+          <p id="WALLET_SECURITY_PASSKEY_DONE" style={muted}>Passkey is set up. The wallet asks for it when you unlock.</p>
+          {listed.map((p) => (
+            <div key={p.credentialId} id="WALLET_SECURITY_PASSKEY_ROW" style={configSectionStyle.passkeyRow}>
+              {renaming?.id === p.credentialId ? (
+                <>
+                  <input id="WALLET_SECURITY_PASSKEY_NAME" maxLength={40} value={renaming.name} onChange={(e) => setRenaming({ id: p.credentialId, name: e.target.value })} style={formKitStyle.input} />
+                  <a href="#" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); signIn?.renamePasskey?.(p.credentialId, renaming.name); setRenaming(null); setTick((n) => n + 1); }}>Save</a>
+                  <a href="#" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); setRenaming(null); }}>Cancel</a>
+                </>
+              ) : (
+                <>
+                  <span style={configSectionStyle.passkeyName}>{p.name}{p.addedAt ? ` (added ${new Date(p.addedAt).toLocaleDateString()})` : ''}</span>
+                  {signIn?.renamePasskey && <a href="#" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); setRenaming({ id: p.credentialId, name: p.name }); }}>Rename</a>}
+                  {signIn?.removePasskey && <a href="#" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (platform.confirm?.(`Remove "${p.name}"? It will no longer be accepted when you unlock.`) ?? true) { signIn.removePasskey?.(p.credentialId); setDone(false); setTick((n) => n + 1); onEnrolled?.(); } }}>Remove</a>}
+                </>
+              )}
+            </div>
+          ))}
+          <button type="button" id="WALLET_SECURITY_PASSKEY_ADD" disabled={busy} style={formKitStyle.ghost} onClick={() => void add()}>{busy ? 'Waiting for your device…' : 'Set up another passkey'}</button>
+        </>
+      ) : (
+        <>
+          <p style={muted}>Use your fingerprint, face or screen lock, or a security key, instead of typing a code. Nothing to type or remember.</p>
+          <button type="button" id="WALLET_SECURITY_PASSKEY_ADD" disabled={busy} style={formKitStyle.ghost} onClick={() => void add()}>{busy ? 'Waiting for your device…' : 'Set up passkey'}</button>
+        </>
+      )}
+      {error && <p style={formKitStyle.error}>{error}</p>}
+    </div>
+  );
+}
+
+/** The page a Config row opens: the option's title row (its info icon and an "active" check box that works once it is set up) over its setup body. */
+export function SecuritySetupPage(props: Parameters<typeof SecuritySetupPageBody>[0]) {
+  // 2026-12-04 (owner): an X in the top right corner of every security page closes it, the same as the back arrow
+  return (
+    <div style={configSectionStyle.securityPageFrame}>
+      <button type="button" id="WALLET_SECURITY_PAGE_CLOSE" aria-label="Close" title="Close" onClick={props.onClose} style={configSectionStyle.securityPageClose}><X size={16} /></button>
+      <SecuritySetupPageBody {...props} />
+    </div>
+  );
+}
+
+function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordContent, recoveryContent, codeContent, methodsContent }: { kind: SecuritySetupKind; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string; /** the Password Protection settings (kind 'password') */ passwordContent?: ReactNode; /** the reveal and update rows (kind 'recovery') */ recoveryContent?: ReactNode; /** the One-Time Recovery Code page: set it up or replace it (kind 'code') */ codeContent?: ReactNode; /** the Recovery Methods page (kind 'methods') */ methodsContent?: ReactNode }) {
+  if (kind === 'methods') {
+    return (
+      <div id="RECOVERY_METHODS" data-panel="RECOVERY_METHODS" style={box}>
+        {methodsContent}
+      </div>
+    );
+  }
+  if (kind === 'code') {
+    return (
+      <div id="RECOVERY_CODE_SETTINGS" data-panel="RECOVERY_CODE_SETTINGS" style={box}>
+        {codeContent}
+      </div>
+    );
+  }
+  if (kind === 'recovery') {
+    return (
+      <div id="RECOVERY_SETTINGS" data-panel="RECOVERY_SETTINGS" style={box}>
+        {recoveryContent}
+      </div>
+    );
+  }
+  if (kind === 'password') {
+    return (
+      <div id="PASSWORD_SETTINGS" data-panel="PASSWORD_SETTINGS" style={box}>
+        <OptionTitle id="WALLET_SIGN_IN_PASSWORD" title="Use password" info={PASSWORD_INFO} active={{ checked: true, disabled: true, onChange: () => undefined }} />
+        <div id="WALLET_SIGN_IN_PASSWORD_CARD" style={passwordCard}>{passwordContent}</div>
+      </div>
+    );
+  }
+  return <SecurityOptionPage kind={kind} host={host} onClose={onClose} makeSecret={makeSecret} />;
+}
+
+function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passkey' | 'totp'; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string }) {
+  const [, setTick] = useState(0);
+  const [localOn, setLocalOn] = useState(false);
+  const { signIn } = host;
+  const totp = kind === 'totp';
+  const enrolled = signIn ? signIn.enrolled()[kind] : localOn;
+  const active = signIn ? signIn.options()[kind] : localOn;
+  const supported = totp || (!!host.credentials && passkeysSupported(host.credentials));
+  const refresh = () => setTick((n) => n + 1);
+  return (
+    <div id={totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL'} data-panel={totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL'} style={box}>
+      <OptionTitle
+        id={totp ? 'WALLET_SIGN_IN_TOTP' : 'WALLET_SIGN_IN_PASSKEY'}
+        title={totp ? 'Use authenticator app' : supported ? 'Use passkey (fingerprint or face unlock)' : 'Use passkey (not available in this browser)'}
+        info={totp ? TOTP_INFO : PASSKEY_INFO}
+        details={totp ? totpSteps : undefined}
+        active={{ checked: active, disabled: !enrolled, onChange: (on) => { signIn?.setOption(kind, on); refresh(); } }}
+      />
+      {totp ? <AuthenticatorSetupBody host={host} makeSecret={makeSecret} onEnrolled={() => { setLocalOn(true); refresh(); }} onClose={onClose} /> : <PasskeySetupBody host={host} onEnrolled={() => { setLocalOn(true); refresh(); }} />}
+    </div>
+  );
+}
+
+/**
+ * 2026-12-04 (owner): the LAST entry of Wallet Security: Manage Security Options, a heading with a chevron over Password Settings, Passkey Settings and Authenticator Settings, each opening its own page (a pushed panel). Collapsed on every open of Wallet Security;
+ * coming back from one of the pages leaves it open.
+ */
+export type SecuritySetupKind = 'passkey' | 'totp' | 'password' | 'recovery' | 'code' | 'methods';
+
+export function ManageSecurityOptions({ host, onOpenSetup, showPassword = true, showRecovery = false, showRecoveryCode = false, showMethods = false }: { host: SecuritySetupHost; onOpenSetup(which: SecuritySetupKind): void; /** the host has Password Protection settings to show */ showPassword?: boolean; /** the wallet can reveal its seed phrase and update its recovery code */ showRecovery?: boolean; /** the wallet can set up or replace its one-time recovery code */ showRecoveryCode?: boolean; /** the wallet has the Recovery Methods page */ showMethods?: boolean }) {
+  const [shown, setShown] = useState(() => securityResumeActive());
+  useEffect(() => onSecuritySectionOpened(() => setShown(false)), []);
+  const canPasskey = !!host.enrollPasskey && !!host.credentials && passkeysSupported(host.credentials);
+  if (!host.enrollPasskey && !host.enrollTotp && !showPassword && !showRecovery && !showRecoveryCode && !showMethods) return null;
+  return (
+    <div style={configSectionStyle.securityColumn}>
+      <div style={configSectionStyle.revealGroupTitleRow}>
+        <p style={formKitStyle.heading}>Manage Security Options</p>
+        <button type="button" id="WALLET_MANAGE_SECURITY_COLLAPSE" aria-label={shown ? 'Hide Manage Security Options' : 'Show Manage Security Options'} aria-expanded={shown} onClick={() => setShown((v) => !v)} style={recoveryPhraseStyle.chevronButton}>
+          {shown ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </button>
+      </div>
+      {shown && (
+        <div style={configSectionStyle.manageGroup}>
+          {showPassword && (
+            <button type="button" id="WALLET_MANAGE_PASSWORD" onClick={() => onOpenSetup('password')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Password Settings ›</span></button>
+          )}
+          {showRecovery && (
+            <button type="button" id="WALLET_MANAGE_RECOVERY" onClick={() => onOpenSetup('recovery')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Seed Phrase Recovery Settings ›</span></button>
+          )}
+          {showMethods && (
+            <button type="button" id="WALLET_MANAGE_METHODS" onClick={() => onOpenSetup('methods')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Recovery Methods ›</span></button>
+          )}
+          {showRecoveryCode && (
+            <button type="button" id="WALLET_MANAGE_RECOVERY_CODE" onClick={() => onOpenSetup('code')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>One-Time Recovery Code ›</span></button>
+          )}
+          {host.enrollPasskey && (canPasskey ? (
+            <button type="button" id="WALLET_MANAGE_PASSKEY" onClick={() => onOpenSetup('passkey')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Passkey Settings ›</span></button>
+          ) : (
+            <span id="WALLET_MANAGE_PASSKEY" style={formKitStyle.heading}>Passkey Settings (not available in this browser)</span>
+          ))}
+          {host.enrollTotp && (
+            <button type="button" id="WALLET_MANAGE_TOTP" onClick={() => onOpenSetup('totp')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Authenticator Settings ›</span></button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

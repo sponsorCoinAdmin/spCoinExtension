@@ -3,64 +3,48 @@
 // 2026-11-13 (owner request: "put all the options on this page with a checkbox in front of each; unchecked: do not expand it; checked: open it; this is also the screen the Config option check opens to set up"):
 // the ONE sign-in options screen. First-run setup shows it as the third page (password -> Secret Recovery Phrase -> this -> warning, with Skip / Continue), and Config -> Security shows the same screen (no Skip button).
 // Every option is a check box row: unticked it is just its title; ticked it opens. Ticking one that is not set up opens its setup; ticking one that is set up switches it on; unticking switches it off (the setup is kept).
-// The password is always on. Passcode and a phone or email code are listed as coming soon. The host supplies what is kept and checked (enrollTotp / enrollPasskey / signIn); an option the host does not supply is not offered.
+// The password is always on. The host supplies what is kept and checked (enrollTotp / enrollPasskey / signIn); an option the host does not supply is not offered.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
-import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
-import { useState } from 'react';
-import { useCopyFeedback } from './platform/useCopyFeedback';
-import { passkeysSupported, registerPasskey } from './security/passkey';
-import { generateTotpSecret, otpauthUri, verifyTotp } from './security/totp';
-export const TOTP_INFO = 'An authenticator app keeps a secret key and turns it into a 6 digit code that changes every 30 seconds. When a second step is asked for, you type the current code. Someone who knows your password still cannot approve without your phone. If you lose the phone, set it up again.';
-export const PASSKEY_INFO = 'A passkey is a private key held by this device, your phone or a security key, and unlocked with your fingerprint, face or screen lock. It never leaves the device and cannot be phished. Approving means unlocking the device instead of typing a code. If you lose the device, set it up again.';
-const PASSWORD_INFO = 'The password unlocks this wallet on this device and protects its keys, so it is always on and cannot be switched off. Press its name to show or hide its settings.';
-const PASSCODE_INFO = 'A short number you type to unlock the wallet. Coming soon.';
-const MFA_INFO = 'A code sent to your phone or email as a further step. It needs the Merit server to send the message. Coming soon.';
-const muted = formKitStyle.muted;
-const box = formKitStyle.box('12px');
-// 2026-12-03 (owner): the password settings card has no padding on the right, so its check boxes end at the same edge as the other options' check boxes.
-const passwordCard = formKitStyle.box('12px 0 12px 12px');
-/**
- * An option's header line: its name (press it to open or close the option), a check box that only says whether the method is ACTIVE, and the info icon at the end of the line (the same icon the lists use);
- * pressing the icon shows what the option is for. An option with no `expanded` (coming soon) has a plain name.
- */
-export function OptionTitle({ id, title, info, expanded, onToggle, active }) {
-    const [shown, setShown] = useState(false);
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: recoveryPhraseStyle.titleRow, children: [_jsxs("div", { style: recoveryPhraseStyle.saveLabel, children: [expanded === undefined ? (_jsx("span", { style: formKitStyle.heading, children: title })) : (_jsx("button", { type: "button", id: `${id}_HEADER`, "aria-expanded": expanded, onClick: onToggle, style: recoveryPhraseStyle.iconButton('inherit'), children: _jsxs("span", { style: formKitStyle.heading, children: [expanded ? '▾' : '▸', " ", title] }) })), _jsx("button", { type: "button", id: id, "aria-label": `About ${title}`, title: info, onClick: () => setShown((open) => !open), style: recoveryPhraseStyle.optionInfo, children: _jsx("img", { src: STATIC_INFO_ICON_URL, alt: "Info", style: recoveryPhraseStyle.optionInfoImage }) })] }), _jsx("input", { type: "checkbox", id: `${id}_CHECK`, "aria-label": `${title}: active`, title: active.checked ? 'Active' : 'Not active', checked: active.checked, disabled: active.disabled, onChange: (e) => active.onChange(e.target.checked) })] }), shown && _jsx("p", { id: `${id}_TEXT`, style: muted, children: info })] }));
-}
-export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credentials, accountLabel = 'Merit Wallet', signIn, onDone, makeSecret = generateTotpSecret, passwordContent, accountButtons }) {
+import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { isAccessRequired, onSecuritySectionOpened, setAccessRequired } from './security/securityGate';
+import { usePlatform } from './platform/platform';
+import { passkeysSupported } from './security/passkey';
+import { generateTotpSecret } from './security/totp';
+import { AuthenticatorSetupBody, muted, OptionTitle, PASSKEY_INFO, PASSWORD_INFO, PasskeySetupBody, TOTP_INFO, totpSteps } from './securitySetupParts';
+export { OptionTitle, PASSKEY_INFO, TOTP_INFO } from './securitySetupParts';
+export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credentials, accountLabel = 'Merit Wallet', signIn, onDone, makeSecret = generateTotpSecret, onOpenSetup }) {
+    const host = { enrollTotp, enrollPasskey, credentials, accountLabel, signIn };
     const [, setTick] = useState(0);
     const refresh = () => setTick((n) => n + 1);
-    // which rows are open: pressing a name opens or closes it (the password's settings start open; the check boxes only say whether a method is active)
-    const [open, setOpen] = useState({ password: true, passkey: false, totp: false });
+    // which rows are open (first-run setup: pressing a name opens its setup under it; the password's settings start open; the check boxes only say whether a method is active)
+    const [open, setOpen] = useState({ passkey: false, totp: false });
     const [localDone, setLocalDone] = useState({ passkey: false, totp: false });
-    const [secret, setSecret] = useState('');
-    const [code, setCode] = useState('');
-    const [error, setError] = useState('');
-    const [busy, setBusy] = useState(false);
-    const { copied, copy } = useCopyFeedback();
+    // 2026-12-03 (owner): the chevron on the last option hides everything above it and the account buttons below it (Config only). Coming back from a setup page leaves it open (2026-12-04).
+    const [listShown, setListShown] = useState(false);
+    const listHidden = !onDone && !listShown;
+    useEffect(() => onSecuritySectionOpened(() => { setListShown(false); }), []);
+    // 2026-12-04 (owner): "Access Security Required" -- kept on this device; checked asks for the password before Wallet Security opens
+    const platform = usePlatform();
+    const [accessRequired, setAccessRequiredState] = useState(isAccessRequired());
+    useEffect(() => {
+        const next = platform.storage.get('meritWallet.accessSecurityRequired') !== 'false';
+        setAccessRequired(next);
+        setAccessRequiredState(next);
+    }, [platform]);
     const canPasskey = !!enrollPasskey && !!credentials && passkeysSupported(credentials);
     const enrolled = (key) => (signIn ? signIn.enrolled()[key] : localDone[key]);
-    const anyEnrolled = enrolled('passkey') || enrolled('totp');
     const active = (key) => (signIn ? signIn.options()[key] : localDone[key]);
-    // pressing a name: open or close the option; opening the authenticator when it is not set up starts its setup
+    // pressing a name: Config opens the option's own page; first-run setup opens or closes its setup under the row
     const toggleOpen = (key) => {
-        setError('');
-        const next = !open[key];
-        setOpen((previous) => ({ ...previous, [key]: next }));
-        if (key === 'totp') {
-            if (next && !enrolled('totp') && !secret)
-                setSecret(makeSecret());
-            if (!next && !enrolled('totp')) {
-                setSecret('');
-                setCode('');
-            }
-        }
+        if (onOpenSetup)
+            return onOpenSetup(key);
+        setOpen((previous) => ({ ...previous, [key]: !previous[key] }));
     };
     // the check box: switch a method on or off. A method that is not set up cannot be on, so ticking it opens its setup (it turns on when the setup finishes).
     const setActive = (key, on) => {
-        setError('');
         if (!on) {
             signIn?.setOption(key, false);
             if (!signIn)
@@ -69,52 +53,20 @@ export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credent
         else if (enrolled(key)) {
             signIn?.setOption(key, true);
         }
+        else if (onOpenSetup) {
+            onOpenSetup(key);
+        }
         else {
             setOpen((previous) => ({ ...previous, [key]: true }));
-            if (key === 'totp' && !secret)
-                setSecret(makeSecret());
         }
         refresh();
     };
-    const startTotpAgain = () => {
-        setError('');
-        setSecret(makeSecret());
-        setCode('');
-    };
-    const confirmTotp = async () => {
-        setBusy(true);
-        setError('');
-        try {
-            if (!(await verifyTotp(secret, code)))
-                throw new Error('That code did not match. Check the code in your app and try again.');
-            await enrollTotp?.(secret);
-            setLocalDone((previous) => ({ ...previous, totp: true }));
-            setSecret('');
-            setCode('');
-        }
-        catch (e) {
-            setError(e instanceof Error ? e.message : 'The authenticator app could not be added.');
-        }
-        finally {
-            setBusy(false);
-            refresh();
-        }
-    };
-    const addPasskey = async () => {
-        setBusy(true);
-        setError('');
-        try {
-            await enrollPasskey?.(await registerPasskey({ id: accountLabel, name: accountLabel }, credentials));
-            setLocalDone((previous) => ({ ...previous, passkey: true }));
-        }
-        catch (e) {
-            setError(e instanceof Error ? e.message : 'The passkey could not be added.');
-        }
-        finally {
-            setBusy(false);
-            refresh();
-        }
-    };
-    const totpSettingUp = open.totp && !!secret && !enrolled('totp');
-    return (_jsxs("div", { id: "WALLET_ONBOARDING_SECURITY", style: onDone ? formKitStyle.scrollBox(12) : box, children: [_jsx("p", { style: formKitStyle.heading, children: onDone ? 'Protect your wallet (optional)' : 'Sign-in options' }), _jsxs("p", { style: muted, children: ["Choose what the wallet asks for when you unlock it. A second step proves it is really you, so a password alone is not enough. Press an option's name to open it and set it up; its box says whether it is active.", onDone ? ' You can change these later in Config, Security.' : ''] }), _jsx(OptionTitle, { id: "WALLET_SIGN_IN_PASSWORD", title: "Use password", info: PASSWORD_INFO, expanded: passwordContent ? open.password : undefined, onToggle: () => toggleOpen('password'), active: { checked: true, disabled: true, onChange: () => undefined } }), passwordContent && open.password && _jsx("div", { id: "WALLET_SIGN_IN_PASSWORD_CARD", style: passwordCard, children: passwordContent }), enrollPasskey && (_jsxs(_Fragment, { children: [_jsx(OptionTitle, { id: "WALLET_SIGN_IN_PASSKEY", title: canPasskey ? 'Use passkey' : 'Use passkey (not available in this browser)', info: PASSKEY_INFO, expanded: open.passkey, onToggle: () => toggleOpen('passkey'), active: { checked: active('passkey'), disabled: !canPasskey, onChange: (on) => setActive('passkey', on) } }), open.passkey && (_jsx("div", { id: "WALLET_SECURITY_PASSKEY_CARD", style: box, children: enrolled('passkey') ? (_jsxs(_Fragment, { children: [_jsx("p", { id: "WALLET_SECURITY_PASSKEY_DONE", style: muted, children: "Passkey is set up. The wallet asks for it when you unlock." }), _jsx("button", { type: "button", id: "WALLET_SECURITY_PASSKEY_ADD", disabled: busy, style: formKitStyle.ghost, onClick: () => void addPasskey(), children: busy ? 'Waiting for your device…' : 'Set up another passkey' })] })) : (_jsxs(_Fragment, { children: [_jsx("p", { style: muted, children: "Use your fingerprint, face or screen lock, or a security key, instead of typing a code. Nothing to type or remember." }), _jsx("button", { type: "button", id: "WALLET_SECURITY_PASSKEY_ADD", disabled: busy, style: formKitStyle.ghost, onClick: () => void addPasskey(), children: busy ? 'Waiting for your device…' : 'Set up passkey' })] })) }))] })), enrollTotp && (_jsxs(_Fragment, { children: [_jsx(OptionTitle, { id: "WALLET_SIGN_IN_TOTP", title: "Use authenticator app", info: TOTP_INFO, expanded: open.totp, onToggle: () => toggleOpen('totp'), active: { checked: active('totp'), onChange: (on) => setActive('totp', on) } }), open.totp && (_jsx("div", { id: "WALLET_SECURITY_TOTP_CARD", style: box, children: totpSettingUp ? (_jsxs("div", { id: "WALLET_SECURITY_TOTP", style: box, children: [_jsx("p", { style: muted, children: "A free app on your phone (Google Authenticator, Microsoft Authenticator, 1Password or Authy) that shows a new 6 digit code every 30 seconds." }), _jsx("p", { style: muted, children: "1. Open your authenticator app and choose \"Add account\" then \"Enter a setup key\"." }), _jsx("p", { style: muted, children: "2. Type or copy this key into it:" }), _jsx("input", { id: "WALLET_SECURITY_TOTP_SECRET", readOnly: true, value: secret, style: formKitStyle.input, onFocus: (e) => e.currentTarget.select() }), _jsx("button", { type: "button", style: formKitStyle.ghost, onClick: () => copy(secret), children: copied ? 'Copied' : 'Copy key' }), _jsx("a", { href: otpauthUri(secret, accountLabel), style: muted, children: "Open in an authenticator app on this device" }), _jsx("p", { style: muted, children: "3. Type the 6 digit code the app now shows:" }), _jsx("input", { id: "WALLET_SECURITY_TOTP_CODE", inputMode: "numeric", autoComplete: "one-time-code", maxLength: 7, placeholder: "6 digit code", value: code, onChange: (e) => setCode(e.target.value), style: formKitStyle.input }), _jsx("button", { type: "button", disabled: busy || code.replace(/\s/g, '').length !== 6, style: formKitStyle.primaryDim(busy || code.replace(/\s/g, '').length !== 6), onClick: () => void confirmTotp(), children: busy ? 'Checking…' : 'Verify and add' })] })) : (_jsxs(_Fragment, { children: [_jsx("p", { id: "WALLET_SECURITY_TOTP_DONE", style: muted, children: "Authenticator app is set up. The wallet asks for its code when you unlock." }), _jsx("button", { type: "button", id: "WALLET_SECURITY_TOTP_ADD", disabled: busy, style: formKitStyle.ghost, onClick: startTotpAgain, children: "Set up again" })] })) }))] })), _jsx(OptionTitle, { id: "WALLET_SIGN_IN_PASSCODE", title: "Use passcode (coming soon)", info: PASSCODE_INFO, active: { checked: false, disabled: true, onChange: () => undefined } }), _jsx(OptionTitle, { id: "WALLET_SIGN_IN_MFA", title: "Use phone or email code (coming soon)", info: MFA_INFO, active: { checked: false, disabled: true, onChange: () => undefined } }), accountButtons, error && _jsx("p", { style: formKitStyle.error, children: error }), onDone && _jsx("button", { type: "button", id: "WALLET_SECURITY_DONE", disabled: totpSettingUp, style: formKitStyle.primaryDim(totpSettingUp), onClick: onDone, children: anyEnrolled ? 'Continue' : 'Skip for now' })] }));
+    const markEnrolled = (key) => { setLocalDone((previous) => ({ ...previous, [key]: true })); refresh(); };
+    const anyEnrolled = enrolled('passkey') || enrolled('totp');
+    const inlineSetup = !onOpenSetup;
+    return (_jsxs("div", { id: "WALLET_ONBOARDING_SECURITY", style: onDone ? formKitStyle.scrollBox(12) : configSectionStyle.signInBox(listHidden), children: [!onDone && (_jsxs("label", { id: "WALLET_ACCESS_SECURITY_REQUIRED", style: configSectionStyle.accessRequiredRow, children: [_jsx("input", { type: "checkbox", checked: accessRequired, style: configSectionStyle.accessRequiredBox, onChange: (event) => {
+                            setAccessRequired(event.target.checked);
+                            setAccessRequiredState(event.target.checked);
+                            platform.storage.set('meritWallet.accessSecurityRequired', String(event.target.checked));
+                        } }), "Access Security Required"] })), _jsxs("div", { style: configSectionStyle.revealGroupTitleRow, children: [_jsx("p", { style: formKitStyle.heading, children: onDone ? 'Protect your wallet (optional)' : 'Sign In Security' }), onDone ? null : (_jsx("button", { type: "button", id: "WALLET_SIGN_IN_COLLAPSE", "aria-label": listShown ? 'Hide Sign In Security' : 'Show Sign In Security', "aria-expanded": listShown, onClick: () => setListShown((v) => !v), style: recoveryPhraseStyle.chevronButton, children: listShown ? _jsx(ChevronUp, { size: 18 }) : _jsx(ChevronDown, { size: 18 }) }))] }), !listHidden && (_jsxs("div", { id: "WALLET_SIGN_IN_OPTIONS", style: configSectionStyle.signInBody(!onDone), children: [_jsxs("p", { style: muted, children: ["Choose what the wallet asks for when you unlock it. A second step proves it is really you, so a password alone is not enough. Press an option's name to open it and set it up; its box says whether it is active.", onDone ? ' You can change these later in Config, Security.' : ''] }), _jsx(OptionTitle, { id: "WALLET_SIGN_IN_PASSWORD", title: "Use password", info: PASSWORD_INFO, active: { checked: true, disabled: true, onChange: () => undefined } }), enrollPasskey && (_jsxs(_Fragment, { children: [_jsx(OptionTitle, { id: "WALLET_SIGN_IN_PASSKEY", title: canPasskey ? 'Use passkey (fingerprint or face unlock)' : 'Use passkey (not available in this browser)', info: PASSKEY_INFO, expanded: inlineSetup ? open.passkey : undefined, onToggle: () => toggleOpen('passkey'), active: { checked: active('passkey'), disabled: !canPasskey, onChange: (on) => setActive('passkey', on) } }), inlineSetup && open.passkey && _jsx(PasskeySetupBody, { host: host, onEnrolled: () => markEnrolled('passkey') })] })), enrollTotp && (_jsxs(_Fragment, { children: [_jsx(OptionTitle, { id: "WALLET_SIGN_IN_TOTP", title: "Use authenticator app", info: TOTP_INFO, details: totpSteps, expanded: inlineSetup ? open.totp : undefined, onToggle: () => toggleOpen('totp'), active: { checked: active('totp'), onChange: (on) => setActive('totp', on) } }), inlineSetup && open.totp && _jsx(AuthenticatorSetupBody, { host: host, makeSecret: makeSecret, onEnrolled: () => markEnrolled('totp'), onClose: () => setOpen((previous) => ({ ...previous, totp: false })) })] }))] })), onDone && _jsx("button", { type: "button", id: "WALLET_SECURITY_DONE", style: formKitStyle.primaryDim(false), onClick: onDone, children: anyEnrolled ? 'Continue' : 'Skip for now' })] }));
 }

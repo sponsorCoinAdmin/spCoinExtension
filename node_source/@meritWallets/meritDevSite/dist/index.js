@@ -5,5 +5,7 @@
 export { default as TestAccountsSection } from './TestAccountsSection';
 export { createBrowserTestAccounts } from './createBrowserTestAccounts';
 export { default as TestSitesSection } from './TestSitesSection';
+export { default as DisplayWebConfigSection } from './DisplayWebConfigSection';
 export * from './testSites';
-export { openSavedTestSiteWindow, openTestSiteWindow, installTestSiteListener, readSavedTestSiteForm } from './testSiteWindows';
+export { installTestSiteListener, readSavedTestSiteForm } from './testSiteWindows';
+export { openSavedTestSiteWindow, openTestSiteWindow } from './testSiteOpen';

@@ -27,7 +27,7 @@ export { VAULT_VERSION, VAULT_ALGORITHM, DEFAULT_PBKDF2_ITERATIONS, WrongPasswor
 export { VaultSession, VaultLockedError, type VaultStorage, type VaultSessionOptions, type VaultSessionStore, type PersistedVaultSession } from './vault/vaultSession';
 export { useWalletConfigPanelProps, splitPersistedTimeout, joinPersistedTimeout, HOUR_OPTIONS, MINUTE_OPTIONS, type WalletConfigEngine } from './walletConfigPanelProps';
 export { createLocalVaultParts, type LocalVaultParts } from './vault/vaultCapability';
-export { createIndexedDbVaultStorage, createWebSessionStore, type IndexedDbVaultStorageOptions } from './vault/browserStorage';
+export { createIndexedDbVaultStorage, createWebAttemptsStore, createWebSessionStore, type IndexedDbVaultStorageOptions } from './vault/browserStorage';
 export { createVaultAuthenticator, type VaultAuthenticatorOptions } from './vault/vaultAuthenticator';
 export { createWorkerVault, workerError, type WorkerVault, type WorkerVaultTransport, type WorkerReply } from './vault/workerVault';
 export { createPhoneVault, createPhoneAuthenticator, PhoneAuthError, type PhoneKeyManager, type PhoneAccount, type PhoneAuthErrorCode, type PhoneAuthenticatorOptions } from './vault/phoneVault';

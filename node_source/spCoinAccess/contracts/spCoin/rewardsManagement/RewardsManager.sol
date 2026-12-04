@@ -300,6 +300,39 @@ contract RewardsManager is StakingManager{
         return (lastRecipientUpdateTimeStamp, recipientRewards);
     }
 
+    // 2026-11-14 (owner: the Claim list claims for ONE row): the sponsor claim above settles every recipient, rate and agent of the account. These three settle just one level of it, through block.timestamp, and return the SPONSOR's
+    // share. Settling a bucket pays every party it touches (sponsor, recipient and agent shares are all deposited inside the settle), exactly as the whole-account claim does. Each bucket keeps its own settled-through clock, so settling
+    // one never double-pays or skips another, and the account-level last-update time is left alone (only the whole-account claim sets it).
+    //   - ForRecipient:      every rate bucket (and its agents) of one recipient of the sponsor.
+    //   - ForRecipientRate:  one rate bucket of one recipient (and the agents under it).
+    //   - ForAgent:          one agent inside one rate bucket (all of that agent's rates there).
+    function claimOnChainSponsorRewardsForRecipient( address _sponsorKey, address _recipientKey )
+    external returns ( uint256 sponsorRewards ) {
+        RecipientStruct storage recipientRecord = accountMap[_sponsorKey].recipientMap[_recipientKey];
+        if (!recipientRecord.inserted) revert SpCoinError(RECIPIENT_NOT_FOUND);
+        (sponsorRewards, , ) = updateRecipientRateListRewards(_sponsorKey, recipientRecord, block.timestamp);
+    }
+
+    function claimOnChainSponsorRewardsForRecipientRate( address _sponsorKey, address _recipientKey, uint256 _recipientRateKey )
+    external returns ( uint256 sponsorRewards ) {
+        RecipientStruct storage recipientRecord = accountMap[_sponsorKey].recipientMap[_recipientKey];
+        if (!recipientRecord.inserted) revert SpCoinError(RECIPIENT_NOT_FOUND);
+        RecipientRateStruct storage recipientTransaction = recipientRecord.recipientRateMap[_recipientRateKey];
+        if (!recipientTransaction.inserted) revert SpCoinError(RECIP_RATE_NOT_FOUND);
+        (sponsorRewards, , ) = _settleRecipientRateBucket(_sponsorKey, _recipientKey, _recipientRateKey, recipientTransaction, block.timestamp);
+    }
+
+    function claimOnChainSponsorRewardsForAgent( address _sponsorKey, address _recipientKey, uint256 _recipientRateKey, address _agentKey )
+    external returns ( uint256 sponsorRewards ) {
+        RecipientStruct storage recipientRecord = accountMap[_sponsorKey].recipientMap[_recipientKey];
+        if (!recipientRecord.inserted) revert SpCoinError(RECIPIENT_NOT_FOUND);
+        RecipientRateStruct storage recipientTransaction = recipientRecord.recipientRateMap[_recipientRateKey];
+        if (!recipientTransaction.inserted) revert SpCoinError(RECIP_RATE_NOT_FOUND);
+        AgentStruct storage agentRecord = recipientTransaction.agentMap[_agentKey];
+        if (!agentRecord.inserted) revert SpCoinError(AGENT_NOT_FOUND);
+        (sponsorRewards, , ) = updateAgentRewards(_sponsorKey, agentRecord, _recipientKey, _recipientRateKey, block.timestamp);
+    }
+
 
 
 /** To Update a Sponsors Account we must complete the following:
@@ -438,24 +471,38 @@ contract RewardsManager is StakingManager{
             uint256 recipientRate = recipientRateList[idx];
             RecipientRateStruct storage recipientTransaction = recipientRateMap[recipientRate];
             if (!recipientTransaction.inserted) continue;
-            // console.log("SOL=>7.2 updateRecipientRateListRewards:recipientRecord.recipientKey = ", recipientRecord.recipientKey);
-            (uint256 s1, uint256 r1) = updateRecipientRateRewards(
-                recipientTransaction,
-                _sponsorKey,
-                recipientRecord.recipientKey,
-                _transactionTimeStamp
-            );
-            (uint256 s2, uint256 r2, uint256 a2) = updateAgentListRewards(
-                _sponsorKey,
-                recipientTransaction,
-                recipientRecord.recipientKey,
-                recipientRate,
-                _transactionTimeStamp
-            );
-            sponsorReward += s1 + s2;
-            recipientReward += r1 + r2;
-            agentReward += a2;
+            (uint256 s, uint256 r, uint256 a) = _settleRecipientRateBucket(_sponsorKey, recipientRecord.recipientKey, recipientRate, recipientTransaction, _transactionTimeStamp);
+            sponsorReward += s;
+            recipientReward += r;
+            agentReward += a;
         }
+    }
+
+    // One recipient-rate bucket: its own stake, then every agent under it (the body of the loop above, so a single bucket can be settled on its own).
+    function _settleRecipientRateBucket(
+        address _sponsorKey,
+        address _recipientKey,
+        uint256 _recipientRate,
+        RecipientRateStruct storage recipientTransaction,
+        uint256 _transactionTimeStamp
+    )
+    internal returns ( uint256 sponsorReward, uint256 recipientReward, uint256 agentReward ) {
+        (uint256 s1, uint256 r1) = updateRecipientRateRewards(
+            recipientTransaction,
+            _sponsorKey,
+            _recipientKey,
+            _transactionTimeStamp
+        );
+        (uint256 s2, uint256 r2, uint256 a2) = updateAgentListRewards(
+            _sponsorKey,
+            recipientTransaction,
+            _recipientKey,
+            _recipientRate,
+            _transactionTimeStamp
+        );
+        sponsorReward = s1 + s2;
+        recipientReward = r1 + r2;
+        agentReward = a2;
     }
 
 

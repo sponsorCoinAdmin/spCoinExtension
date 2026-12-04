@@ -1,4 +1,4 @@
-import { type EncryptedVault, type RecoveryMethodInput } from './vaultCrypto';
+import { type EncryptedVault, type RecoveryMethodInput, type RecoveryMethodType } from './vaultCrypto';
 import type { WalletPlatform } from '../auth/authenticator';
 import { VaultSession, type VaultSessionOptions } from './vaultSession';
 import { WalletAccounts, type WalletVaultContents } from './walletAccounts';
@@ -104,6 +104,30 @@ export interface VaultCapability {
     removeAccount?(credential: VaultCredential, address: string): Promise<void>;
     revealPrivateKey(credential: VaultCredential, address: string): Promise<string>;
     revealRecoveryPhrase(credential: VaultCredential): Promise<string>;
+    /** 2026-12-03 (owner): the one-time recovery code, shown again after the password is asked (kept inside the encrypted vault). Omitted by a vault that does not keep them (then the Config page hides those rows). */
+    revealRecoveryCode?(credential: VaultCredential): Promise<string>;
+    /** 2026-12-03 (owner: Update Recovery Code / Email): after the password is checked, replace the one-time recovery code (the old one stops working) or the recovery email. */
+    updateRecoveryCode?(credential: VaultCredential, newCode: string): Promise<void>;
+    /**
+     * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery methods as the vault holds them. The Secret Recovery Phrase is always required plus any ONE of the extra methods; adding, replacing or removing an extra method needs only the password.
+     * `secret` is the method's secret (a typed code, or the 64-hex key of a recovery file or passkey). Omitted by a vault that keeps no such record.
+     */
+    listRecoveryMethods?(): Promise<Array<{
+        id: string;
+        type: RecoveryMethodType;
+    }>>;
+    addRecoveryMethod?(credential: VaultCredential, method: {
+        id: string;
+        type: RecoveryMethodType;
+        secret: string;
+    }): Promise<void>;
+    removeRecoveryMethod?(credential: VaultCredential, id: string): Promise<void>;
+    /** Check that a recovery method's secret still opens its envelope (a "test it" button): the password is asked, nothing changes. */
+    checkRecoveryMethod?(credential: VaultCredential, method: {
+        id: string;
+        type: RecoveryMethodType;
+        secret: string;
+    }): Promise<boolean>;
     /** Lock / unlock announcements; returns the unsubscribe function. */
     onChange(listener: () => void): () => void;
 }
@@ -118,6 +142,11 @@ export declare const MAX_BACKUP_ITERATIONS = 5000000;
 /** Read a backup file and check its shape BEFORE any key is derived. Throws invalid_backup (not a backup, damaged, or from a newer version). Nothing here decrypts: a wrong password and a tampered ciphertext both fail later as wrong_credential. */
 export declare function parseBackupFile(file: string): EncryptedVault;
 export interface LocalVaultOptions extends VaultSessionOptions {
+    /** 2026-12-04: an existing session and accounts to build the capability over (the storage options are then not used). */
+    existing?: {
+        session: VaultSession<WalletVaultContents>;
+        accounts: WalletAccounts;
+    };
     label?: string;
     /** Where this wallet runs ('web' for the browser vault); decides the bracket of its name. */
     platform?: WalletPlatform;
@@ -132,3 +161,8 @@ export interface LocalVaultParts {
 export declare function createLocalVault(options: LocalVaultOptions): VaultCapability;
 /** Like createLocalVault, but also returns the session and the accounts (for createVaultAuthenticator). */
 export declare function createLocalVaultParts(options: LocalVaultOptions): LocalVaultParts;
+/**
+ * 2026-12-04 (docs/design/vaultRecoveryDesign.txt section 5): move a wallet on the older any-two recovery that kept its one-time code to the version 3 record, at a password unlock. The dry-run inside setRecoveryMethod proves the new record recovers K before it is
+ * written; any failure leaves the older record exactly as it was. Exported so a host that unlocks the session itself (the extension's background worker) can run it too.
+ */
+export declare function migrateLegacyRecovery(session: VaultSession<WalletVaultContents>, wallet: WalletAccounts, password: string): Promise<void>;

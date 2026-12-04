@@ -1,0 +1,14 @@
+@import "tailwindcss";
+/* the wallet's own classes live in the linked libraries' dist */
+@source "../../..";
+
+/* 2026-11-28: auto, not 100%: iOS Safari ignores the zoom for text under 100% (Tailwind's base styles set 100%; this comes after it) */
+html { -webkit-text-size-adjust: auto; text-size-adjust: auto; }
+html, body, #root { margin: 0; height: 100%; background: #0b0e19; color: #fff; font-family: system-ui, sans-serif; }
+
+/* 2026-11-29 (embedded mode): in a frame that sizes itself to the wallet, the page shrink-wraps (no 100% heights) and the wallet's own bottom limit (the frame's viewport less 48px) is replaced by the maximum the embedding page allows, so the frame height does not limit the content that sets the frame height */
+html.merit-fit, html.merit-fit body, html.merit-fit #root { height: auto; }
+/* no scrollbar of the frame's own: the wallet scrolls its lists inside itself, and the frame is sized to the wallet (a pixel of border or rounding must not add a bar beside it) */
+html.merit-fit, html.merit-fit body { overflow: hidden; scrollbar-width: none; }
+html.merit-fit::-webkit-scrollbar, html.merit-fit body::-webkit-scrollbar { display: none; }
+html.merit-fit #root > div > div { max-height: var(--merit-fit-max, 1000px) !important; }

@@ -1,0 +1,30 @@
+{
+  "name": "@meritWallets/meritIFrame",
+  "version": "0.0.1",
+  "description": "The Merit Wallet iframe container: frames a wallet page (meritWeb) in a standard frame, injects the wallet type and host behavior over a checked message protocol, and gives the wallet page its side of that protocol. Kept for reference; no other package uses it.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node test/protocol.test.mjs && node test/walletUrl.test.mjs && node test/injectables.test.mjs",
+    "clean": "rm -rf dist"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

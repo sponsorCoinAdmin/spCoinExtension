@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merit Wallet (demo popup page)</title>
+  <style>
+    :root { --merit-accent: #555; --merit-background: #fff; --merit-text: #111; }
+    body { margin: 0; font: 15px system-ui, sans-serif; background: var(--merit-background); color: var(--merit-text); }
+    header { background: var(--merit-accent); color: #fff; padding: 14px; font-weight: 600; }
+    main { padding: 14px; }
+    #address { font: 13px monospace; background: #ffe9a8; color: #111; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <header>Merit Wallet (mock: the real page mounts meritWeb here)</header>
+  <main>
+    <div id="address"></div>
+    <p id="status">Checking the client record...</p>
+    <p id="who"></p>
+    <pre id="config"></pre>
+  </main>
+  <script type="module">
+    import { loadClientRecord, awaitOpenerInit, applyTheme } from '/dist/page/index.js';
+    const set = (id, text) => { document.getElementById(id).textContent = text; };
+    set('address', 'Check the address bar: ' + location.origin);
+    const publicKey = await (await fetch('/publicKey.json')).json();
+    const { record, error } = await loadClientRecord({ recordUrl: '/client.json', signatureUrl: '/client.json.sig', publicKey });
+    if (!record) { set('status', 'Not a valid client: ' + error); }
+    else {
+      const handlers = { eth_chainId: () => '0x1', eth_accounts: () => [] };
+      const result = await awaitOpenerInit({ record, handlers, env: {
+        opener: window.opener,
+        addEventListener: (t, l) => window.addEventListener(t, l),
+        removeEventListener: (t, l) => window.removeEventListener(t, l),
+        setInterval: (h, ms) => window.setInterval(h, ms), clearInterval: (h) => window.clearInterval(h),
+        setTimeout: (h, ms) => window.setTimeout(h, ms), clearTimeout: (h) => window.clearTimeout(h),
+      }, onConfig: (config) => { applyTheme(document.documentElement, config.theme); set('config', JSON.stringify(config, null, 2)); if (config.siteName) set('who', 'Requested by: ' + config.siteName); } });
+      if (result.mode === 'embedded') { set('status', 'Connected to ' + result.session.origin); window.session = result.session; }
+      else set('status', 'Stand-alone: ' + result.reason);
+    }
+    window.__ready = true;
+  </script>
+</body>
+</html>

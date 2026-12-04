@@ -57,6 +57,20 @@ await test('five wrong passwords in a row block further tries (even the right pa
   advance(30_000); await s.unlock('right-password'); assert.equal(s.isUnlocked(), true);
 });
 
+await test('with an attempts store the count survives a restart: a new session over the same storage is still blocked, and a correct password clears it', async () => {
+  let saved; const attemptsStore = { get: async () => saved, set: async (x) => { saved = { ...x }; }, clear: async () => { saved = undefined; } };
+  const { s, st, advance } = await made({ attemptsStore });
+  for (let i = 0; i < 5; i++) assert.equal(await wrong(s), 'wrong');
+  assert.ok(saved && saved.failed === 5 && saved.blockedUntil > 0);
+  // the wallet is closed and reopened: a fresh session, nothing in memory
+  const reopened = new VaultSession({ storage: st, iterations: 1000, now: () => 1_000_000 + 1000, attemptsStore });
+  await assert.rejects(reopened.unlock('right-password'), TooManyAttemptsError);
+  const later = new VaultSession({ storage: st, iterations: 1000, now: () => 1_000_000 + 400_000, attemptsStore });
+  await later.unlock('right-password');
+  assert.equal(later.isUnlocked(), true);
+  assert.equal(saved, undefined);
+});
+
 await test('a correct password resets the count; verifyPassword and changePassword are limited the same way', async () => {
   const { s } = await made();
   for (let i = 0; i < 4; i++) assert.equal(await wrong(s), 'wrong');

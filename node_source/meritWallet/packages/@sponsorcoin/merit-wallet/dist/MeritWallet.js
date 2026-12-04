@@ -33,9 +33,10 @@
 // Whether/when to render this component at all stays the host's call.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { armSecurityResume, registerMethodsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
 import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
-import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle } from '@sponsorcoin/spcoin-common/styles';
+import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configTitle } from './walletType';
 import { PlatformCopyProvider, AccountRoleSourceContext } from '@sponsorcoin/spcoin-panels';
@@ -54,7 +55,7 @@ import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforceRadioPanelGroups, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useActiveListPanelParams, useUniBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS, } from '@sponsorcoin/spcoin-exchange-engine';
-import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar } from '@sponsorcoin/spcoin-panels';
+import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
 import { MeritPlatformContext, usePlatform } from './platform/platform';
@@ -93,6 +94,8 @@ import WalletDetailScreen from './account/WalletDetailScreen';
 import { resolveAccountSource } from './account/accountSource';
 import RecoveryPhraseScreen from './RecoveryPhraseScreen';
 import SecuritySetupScreen from './SecuritySetupScreen';
+import { ManageSecurityOptions, SecuritySetupPage } from './securitySetupParts';
+import { derivePrfSecret } from './security/passkey';
 import SecurityWarningScreen from './SecurityWarningScreen';
 import UnlockSecondStep from './UnlockSecondStep';
 import { setStakingListMode, useStakingListMode } from './sponsor/stakingListMode';
@@ -274,7 +277,7 @@ const READ_ONLY_ACCOUNT_DETAIL_HOST = {
 // the header account list now renders AccountListCard directly, which takes
 // AccountListEntry as-is. AccountListRewardsPanel remains exported by the
 // package for hosts that want the reward-aware list.
-function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClose, titleBadgeSrc, onRefresh, onNavigationChange, seedTabOnStack, refreshing, appType, wwwIconSrc, closeIconSrc, infoIconSrc, initialActiveTab, onActiveTabChange, initialMenuOpen, onMenuOpenChange, initialOpenTarget, onOpenTargetChange, networkRows, accountGroups, accountListNotice, activeWalletName, activeWalletId, nativeWalletId, walletConnection, onDisconnectWallet, walletAssetBaseUrl, accountServiceUrl, wallet, tokenRows, rewardsHost, rewardsExtras, stakingHost, accountDetailHost, addAccountHost, remoteSelection, approvalPage, activeAccountAddress, activeAccountName, activeAccountSymbol, activeAccountLogoURL, chainId, baseUrl, storage, refreshToken, onAccountRowSelect, onNetworkRowSelect, onAccountIconClick, onAddAccount, accountDetail, onNetworkIconClick, sendAmount, onSendAmountChange, sendBusy, onSendSubmit, tradeHost, manageRadioPanels = true, fetchBalance, passwordMode = 'unlock', passwordIconSrc, approvalHost, walletLocked, onRecoverWallet, recoveryMethods, onLegacyRecoverWallet, passwordErrorText, passwordNoticeText, onPasswordSubmit, passwordSubmitting, recoveryPhrase, onRecoveryPhraseSaved, securitySetup, sellBalanceText, buyBalanceText, configPasswordMode, onConfigPasswordModeChange, configPersistedTimeoutHours, onConfigPersistedTimeoutHoursChange, configPasswordDescription, configMandatorySecurity, onConfigMandatorySecurityChange, configMandatoryApproval, onConfigMandatoryApprovalChange, configPasswordResetPanelContent, configHostSectionsContent, configSecurityPanelContent, configBackupPanelContent, configTestAccountsContent, configTestSitesContent, configDisplaySizeContent, onConfigUniswapEngineChange, onConfig0xEngineChange, configResetPanelsContent, configExtensionChannel, onConfigExtensionChannelChange, configExtensionDownloadPath, onConfigLogoff, onConfigResetPassword, onConfigDeleteAccount, onConfigDeleteWallet, walletSession, }) {
+function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClose, titleBadgeSrc, onRefresh, onNavigationChange, seedTabOnStack, refreshing, appType, wwwIconSrc, closeIconSrc, infoIconSrc, initialActiveTab, onActiveTabChange, initialMenuOpen, onMenuOpenChange, initialOpenTarget, onOpenTargetChange, networkRows, accountGroups, accountListNotice, activeWalletName, activeWalletId, nativeWalletId, walletConnection, onDisconnectWallet, walletAssetBaseUrl, accountServiceUrl, wallet, tokenRows, rewardsHost, rewardsExtras, stakingHost, accountDetailHost, addAccountHost, remoteSelection, approvalPage, activeAccountAddress, activeAccountName, activeAccountSymbol, activeAccountLogoURL, chainId, baseUrl, storage, refreshToken, onAccountRowSelect, onNetworkRowSelect, onAccountIconClick, onAddAccount, accountDetail, onNetworkIconClick, sendAmount, onSendAmountChange, sendBusy, onSendSubmit, tradeHost, manageRadioPanels = true, fetchBalance, passwordMode = 'unlock', passwordIconSrc, approvalHost, walletLocked, onRecoverWallet, recoveryMethods, onLegacyRecoverWallet, passwordErrorText, passwordNoticeText, onPasswordSubmit, passwordSubmitting, recoveryPhrase, onRecoveryPhraseSaved, securitySetup, sellBalanceText, buyBalanceText, configPasswordMode, onConfigPasswordModeChange, configPersistedTimeoutHours, onConfigPersistedTimeoutHoursChange, configPasswordDescription, configMandatorySecurity, onConfigMandatorySecurityChange, configMandatoryApproval, onConfigMandatoryApprovalChange, configPasswordResetPanelContent, configHostSectionsContent, configSecurityPanelContent, configRecoverySettingsContent, configRecoveryCodeContent, configRecoveryMethodsContent, configBackupPanelContent, configTestAccountsContent, configTestSitesContent, configDisplaySizeContent, onConfigUniswapEngineChange, onConfig0xEngineChange, configResetPanelsContent, configExtensionChannel, onConfigExtensionChannelChange, configExtensionDownloadPath, onConfigLogoff, onConfigResetPassword, onConfigDeleteAccount, onConfigDeleteWallet, walletSession, }) {
     // 2026-11-14: the ladybug's hotkey, saved switch and error capture (debug/DebugBug.tsx)
     useDebugRuntime();
     // 2026-11-28 (owner): fills the active list panel's lists in the background while the app is idle (spcoin-exchange-engine feeds/feedPrefetch.ts)
@@ -942,6 +945,22 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const importWalletPanelLeafVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_WALLET);
     // 2026-11-20 (owner request): the Import Network page, a leaf of NETWORK_LIST opened by the Import Network button under the network list
     const importNetworkVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_NETWORK);
+    // 2026-12-04 (owner): the passkey and authenticator setup pages, pushed on the display stack from Wallet Security's sign-in options
+    const securityPasskeyVisible = usePanelVisible(SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL);
+    const securityAuthenticatorVisible = usePanelVisible(SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL);
+    const passwordSettingsVisible = usePanelVisible(SP_COIN_DISPLAY.PASSWORD_SETTINGS);
+    const recoverySettingsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_SETTINGS);
+    const recoveryCodeVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS);
+    const recoveryMethodsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_METHODS);
+    const securitySetupVisible = securityPasskeyVisible || securityAuthenticatorVisible || passwordSettingsVisible || recoverySettingsVisible || recoveryCodeVisible || recoveryMethodsVisible;
+    const openSecuritySetup = (which) => openPanel(which === 'totp' ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : which === 'password' ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : which === 'recovery' ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : which === 'code' ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : which === 'methods' ? SP_COIN_DISPLAY.RECOVERY_METHODS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, 'MeritWallet:securitySetup:open');
+    useEffect(() => registerMethodsOpener(() => openSecuritySetup('methods')), 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+    // the recovery check boxes in Wallet Security open the Recovery Settings page
+    useEffect(() => registerRecoveryOpener(() => openSecuritySetup('code')), 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
     // the chain id being edited from a row's menu (Edit); null: the page adds a new network
     const [editingChainId, setEditingChainId] = useState(null);
     const importAccountLeafVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_AN_ACCOUNT);
@@ -1749,7 +1768,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                             passwordResetPanelContent: configPasswordResetPanelContent,
                             hostSectionsContent: configHostSectionsContent,
                             // 2026-11-13 (owner): the second-step rows (authenticator app / passkey) sit under the wallet's own security rows, from the host's securitySetup
-                            securityPanelContent: securitySetup ? (parts) => React.createElement(React.Fragment, null, React.createElement(SecuritySetupScreen, { ...securitySetup, passwordContent: parts.passwordSettings, accountButtons: parts.accountButtons }), configSecurityPanelContent) : configSecurityPanelContent,
+                            securityPanelContent: securitySetup ? (parts) => React.createElement(React.Fragment, null, React.createElement(SecuritySetupScreen, { ...securitySetup, onOpenSetup: openSecuritySetup }), configSecurityPanelContent, React.createElement(ManageSecurityOptions, { host: securitySetup, onOpenSetup: openSecuritySetup, showRecovery: !!configRecoverySettingsContent, showRecoveryCode: !!configRecoveryCodeContent, showMethods: !!configRecoveryMethodsContent }), React.createElement('div', { id: 'WALLET_ACCOUNT_BUTTONS', style: configSectionStyle.securityColumn }, parts.accountButtons)) : configSecurityPanelContent,
+                            onBeforeSecurityOpen: requestSecurityOpen,
+                            securityStartsOpen: securityResumeActive,
                             backupPanelContent: configBackupPanelContent,
                             testAccountsContent: configTestAccountsContent,
                             testSitesContent: configTestSitesContent,
@@ -2220,6 +2241,47 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             onCancel: () => { setEditingChainId(null); closePanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'NAV_POP:MeritWallet:importNetworkCancel'); },
         })
         : null;
+    // Back, and the setup's own Cancel, arm Config's resume first so Wallet Security is open again when Config is rebuilt
+    const closeSecuritySetup = (reason) => {
+        armSecurityResume();
+        closePanel(securityAuthenticatorVisible ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : passwordSettingsVisible ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : recoverySettingsVisible ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : recoveryCodeVisible ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : recoveryMethodsVisible ? SP_COIN_DISPLAY.RECOVERY_METHODS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, reason);
+    };
+    const securitySetupOverlay = securitySetupVisible && securitySetup
+        ? React.createElement(SecuritySetupPage, {
+            kind: securityAuthenticatorVisible ? 'totp' : passwordSettingsVisible ? 'password' : recoverySettingsVisible ? 'recovery' : recoveryCodeVisible ? 'code' : recoveryMethodsVisible ? 'methods' : 'passkey',
+            codeContent: configRecoveryCodeContent,
+            methodsContent: React.isValidElement(configRecoveryMethodsContent) ? React.cloneElement(configRecoveryMethodsContent, { host: securitySetup }) : configRecoveryMethodsContent,
+            recoveryContent: configRecoverySettingsContent,
+            host: securitySetup,
+            onClose: () => closeSecuritySetup('NAV_POP:MeritWallet:securitySetupCancel'),
+            passwordContent: React.createElement(WalletPasswordSettings, {
+                passwordMode: configPasswordMode,
+                onPasswordModeChange: onConfigPasswordModeChange,
+                persistedTimeoutContent: configPersistedTimeoutHours !== undefined && onConfigPersistedTimeoutHoursChange ? React.createElement(PersistedTimeoutPicker, { hours: configPersistedTimeoutHours, onChange: onConfigPersistedTimeoutHoursChange }) : undefined,
+                passwordDescription: configPasswordDescription,
+                mandatorySecurity: configMandatorySecurity,
+                onMandatorySecurityChange: onConfigMandatorySecurityChange,
+                mandatoryApproval: configMandatoryApproval,
+                onMandatoryApprovalChange: onConfigMandatoryApprovalChange,
+            }),
+        })
+        : null;
+    // a reload never lands on a setup page: whatever the saved stack says, both start closed (they sit past the Wallet Security password)
+    useEffect(() => {
+        if (securityPasskeyVisible)
+            closePanel(SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, 'MeritWallet:securitySetup:bootClose');
+        if (securityAuthenticatorVisible)
+            closePanel(SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL, 'MeritWallet:securitySetup:bootClose');
+        if (passwordSettingsVisible)
+            closePanel(SP_COIN_DISPLAY.PASSWORD_SETTINGS, 'MeritWallet:securitySetup:bootClose');
+        if (recoverySettingsVisible)
+            closePanel(SP_COIN_DISPLAY.RECOVERY_SETTINGS, 'MeritWallet:securitySetup:bootClose');
+        if (recoveryCodeVisible)
+            closePanel(SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS, 'MeritWallet:securitySetup:bootClose');
+        if (recoveryMethodsVisible)
+            closePanel(SP_COIN_DISPLAY.RECOVERY_METHODS, 'MeritWallet:securitySetup:bootClose');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const addAccountOverlay = addFlowTop != null && addAccountHost
         ? React.createElement(AddAccountFlow, { host: addAccountHost, wallet, activeAddress: activeAccountAddress, nativeWalletId, walletConnection, onDisconnectWallet, onDone: () => closePanel(addFlowTop, 'MeritWallet:addAccountFlow:done') })
         : null;
@@ -2401,6 +2463,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             recover: onRecoverWallet,
             availableMethods: recoveryMethods,
             recoverLegacy: onLegacyRecoverWallet,
+            // 2026-12-04: the methods that need a device action or the recovery service
+            secretProviders: securitySetup?.credentials ? { 'passkey-prf': () => derivePrfSecret(securitySetup.credentials) } : undefined,
             onCancel: () => setPasswordRecoveryOpen(false),
             onRecovered: () => setPasswordRecoveryOpen(false),
         })
@@ -2479,7 +2543,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [approvalPending]);
     const approvalOverlay = approvalPage && validateRemoteVisible && !passwordOverlay ? approvalPage.element : null;
-    const body = messageOverlay ?? passwordOverlayWithReset ?? approvalOverlay ?? remoteOverlay ?? panelTreeOverlay ?? meritInfoOverlay ?? importNetworkOverlay ?? addAccountOverlay ?? accountDetailOverlay ?? tokenDetailOverlay ?? networkDetailOverlay ?? walletPanelOverlay ?? (activeChild != null ? sharedListHost : null) ?? listOverlay ?? null;
+    const body = messageOverlay ?? passwordOverlayWithReset ?? approvalOverlay ?? remoteOverlay ?? panelTreeOverlay ?? meritInfoOverlay ?? importNetworkOverlay ?? securitySetupOverlay ?? addAccountOverlay ?? accountDetailOverlay ?? tokenDetailOverlay ?? networkDetailOverlay ?? walletPanelOverlay ?? (activeChild != null ? sharedListHost : null) ?? listOverlay ?? null;
     // The tab body always sits in the SAME slot of one Fragment ([overlay, tab body]): while a step popup is drawn in MESSAGE_PANEL it stays there (hidden) beside
     // the panel, so the popup's owner (the Sponsor trade button's confirm flow) is not unmounted by the panel opening. Switching between a bare element and a
     // Fragment instead would remount the whole tab.
@@ -2531,61 +2595,63 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                         : remoteSelection
                             // 2026-11-07 (owner): "Add Merit <app> Account(s)", the app whose accounts the person is choosing from (this one: the extension's vault, or the web app)
                             ? `Add Merit ${nativeWalletId === 'localVault' ? 'Extension' : 'Web App'} Account(s)`
-                            : importNetworkVisible
-                                ? (editingChainId != null ? 'Edit Network' : 'Add Custom Network')
-                                : importWalletPanelLeafVisible
-                                    ? 'Import Wallet'
-                                    : walletListLeafVisible
-                                        ? walletListScreenTitle
-                                        : createAccountLeafVisible && addMenuVisible && panelTreeListOpen
-                                            // 2026-11-07 (owner): Create a Merit Account is the Account Details screen in add mode
-                                            ? 'Add New Account'
-                                            : addMenuVisible && panelTreeListOpen
-                                                ? `${pillWalletId ? walletName(pillWalletId) : 'Merit Wallet'} Manager`
-                                                : panelTreeVisible
-                                                    ? 'Exchange Context'
-                                                    : meritInfoVisible
-                                                        ? 'About Merit Wallet'
-                                                        : accountDetailVisible
-                                                            ? accountDetailTitle ?? 'Account Details'
-                                                            : tokenDetailVisible
-                                                                ? 'Token Details'
-                                                                : networkDetailVisible
-                                                                    ? 'Network Details'
-                                                                    : engineTokenTitle
-                                                                        ? engineTokenTitle
-                                                                        : (activeListMode && DEFAULTS_LIST_TITLES[activeListMode])
-                                                                            ? DEFAULTS_LIST_TITLES[activeListMode]
-                                                                            : activeListMode === 'sellToken' ||
-                                                                                activeListMode === 'buyToken' ||
-                                                                                activeListMode === 'sendToken'
-                                                                                // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
-                                                                                ? (activeListMode === 'sellToken' ? 'Select Token to Sell' : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
-                                                                                : activeListMode === 'rewardsAccount'
-                                                                                    ? (activeListParams?.title ?? 'Select Rewards Account')
-                                                                                    : activeListMode === 'sendRecipient'
-                                                                                        ? 'Select Recipient to Receive Token'
-                                                                                        : activeListMode === 'account'
-                                                                                            // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
-                                                                                            ? 'Select Active Sponsor Account'
-                                                                                            : activeListMode === 'network'
-                                                                                                ? 'Select Network'
-                                                                                                : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST
-                                                                                                    // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
-                                                                                                    ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
-                                                                                                    : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST
-                                                                                                        ? 'Select Active Agent Account'
-                                                                                                        : activeTab === 'SWAP'
-                                                                                                            ? 'Trading Station'
-                                                                                                            : activeTab === 'SEND'
-                                                                                                                ? 'Send Token'
-                                                                                                                : activeTab === 'SPONSOR'
-                                                                                                                    ? 'Add Sponsorship'
-                                                                                                                    : activeTab === 'REWARDS'
-                                                                                                                        ? stakingListVisible
-                                                                                                                            ? stakingListMode.kind === 'claim' ? `Claim ${stakingListMode.role} Rewards` : 'Unstake Sponsor Rewards'
-                                                                                                                            : 'Rewards Management'
-                                                                                                                        : configTitle(walletType);
+                            : securitySetupVisible
+                                ? (securityAuthenticatorVisible ? 'Authenticator App' : passwordSettingsVisible ? 'Password Settings' : recoverySettingsVisible ? 'Seed Phrase Recovery Settings' : recoveryCodeVisible ? 'One-Time Recovery Code' : recoveryMethodsVisible ? 'Recovery Methods' : 'Passkey')
+                                : importNetworkVisible
+                                    ? (editingChainId != null ? 'Edit Network' : 'Add Custom Network')
+                                    : importWalletPanelLeafVisible
+                                        ? 'Import Wallet'
+                                        : walletListLeafVisible
+                                            ? walletListScreenTitle
+                                            : createAccountLeafVisible && addMenuVisible && panelTreeListOpen
+                                                // 2026-11-07 (owner): Create a Merit Account is the Account Details screen in add mode
+                                                ? 'Add New Account'
+                                                : addMenuVisible && panelTreeListOpen
+                                                    ? `${pillWalletId ? walletName(pillWalletId) : 'Merit Wallet'} Manager`
+                                                    : panelTreeVisible
+                                                        ? 'Exchange Context'
+                                                        : meritInfoVisible
+                                                            ? 'About Merit Wallet'
+                                                            : accountDetailVisible
+                                                                ? accountDetailTitle ?? 'Account Details'
+                                                                : tokenDetailVisible
+                                                                    ? 'Token Details'
+                                                                    : networkDetailVisible
+                                                                        ? 'Network Details'
+                                                                        : engineTokenTitle
+                                                                            ? engineTokenTitle
+                                                                            : (activeListMode && DEFAULTS_LIST_TITLES[activeListMode])
+                                                                                ? DEFAULTS_LIST_TITLES[activeListMode]
+                                                                                : activeListMode === 'sellToken' ||
+                                                                                    activeListMode === 'buyToken' ||
+                                                                                    activeListMode === 'sendToken'
+                                                                                    // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
+                                                                                    ? (activeListMode === 'sellToken' ? 'Select Token to Sell' : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
+                                                                                    : activeListMode === 'rewardsAccount'
+                                                                                        ? (activeListParams?.title ?? 'Select Rewards Account')
+                                                                                        : activeListMode === 'sendRecipient'
+                                                                                            ? 'Select Recipient to Receive Token'
+                                                                                            : activeListMode === 'account'
+                                                                                                // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
+                                                                                                ? 'Select Active Sponsor Account'
+                                                                                                : activeListMode === 'network'
+                                                                                                    ? 'Select Network'
+                                                                                                    : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST
+                                                                                                        // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
+                                                                                                        ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
+                                                                                                        : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST
+                                                                                                            ? 'Select Active Agent Account'
+                                                                                                            : activeTab === 'SWAP'
+                                                                                                                ? 'Trading Station'
+                                                                                                                : activeTab === 'SEND'
+                                                                                                                    ? 'Send Token'
+                                                                                                                    : activeTab === 'SPONSOR'
+                                                                                                                        ? 'Add Sponsorship'
+                                                                                                                        : activeTab === 'REWARDS'
+                                                                                                                            ? stakingListVisible
+                                                                                                                                ? stakingListMode.kind === 'claim' ? `Claim ${stakingListMode.role} Rewards` : 'Unstake Sponsor Rewards'
+                                                                                                                                : 'Rewards Management'
+                                                                                                                            : configTitle(walletType);
     // 2026-11-09 (owner design): the refresh tree of this wallet (refresh/refreshTree.ts); every screen's loaded data is a node in it
     const refreshTreeRef = useRef(undefined);
     if (!refreshTreeRef.current)
@@ -2616,36 +2682,38 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                             setNetworkDetailId(null);
                             closePanel('NAV_POP:MeritWallet:networkDetailBack');
                         }
-                        : importNetworkVisible
-                            ? () => { setEditingChainId(null); closePanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'NAV_POP:MeritWallet:importNetworkBack'); }
-                            : addFlowTop != null
-                                ? () => closePanel(addFlowTop, 'NAV_POP:MeritWallet:addFlowBack')
-                                // 2026-10-28, real bug fix (live report, Test page:
-                                // "the down chevron points up" after Back from the
-                                // Sponsor tab's recipient list, and never reverts) —
-                                // activeListMode is null for a list opened directly
-                                // through openActiveListPanel rather than this
-                                // component's own setActiveList (RecipientSelectDropDown.tsx's
-                                // REMOTE_ACCOUNT_RECIPIENT_LIST among them — it only ever
-                                // recognizes its own 'account'/'network' fallback modes,
-                                // see this file's own activeListMode derivation comment),
-                                // so Back fell through to the generic stack-pop below,
-                                // which never calls closeActiveListPanel — the list's
-                                // flags stayed stuck true, and the chevron (which reads
-                                // REMOTE_ACCOUNT_RECIPIENT_LIST's own visibility) stayed
-                                // pointing up forever. activeChild (useActiveListPanelChild,
-                                // already this file's own single source of truth
-                                // elsewhere) covers all six ACTIVE_LIST_PANEL_MODES
-                                // members, not just two — same close action already
-                                // proven correct for account/network.
-                                : activeListMode || activeChild != null
-                                    ? () => setActiveList(null)
-                                    : () => closePanel('MeritWallet:back'));
+                        : securitySetupVisible
+                            ? () => closeSecuritySetup('NAV_POP:MeritWallet:securitySetupBack')
+                            : importNetworkVisible
+                                ? () => { setEditingChainId(null); closePanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'NAV_POP:MeritWallet:importNetworkBack'); }
+                                : addFlowTop != null
+                                    ? () => closePanel(addFlowTop, 'NAV_POP:MeritWallet:addFlowBack')
+                                    // 2026-10-28, real bug fix (live report, Test page:
+                                    // "the down chevron points up" after Back from the
+                                    // Sponsor tab's recipient list, and never reverts) —
+                                    // activeListMode is null for a list opened directly
+                                    // through openActiveListPanel rather than this
+                                    // component's own setActiveList (RecipientSelectDropDown.tsx's
+                                    // REMOTE_ACCOUNT_RECIPIENT_LIST among them — it only ever
+                                    // recognizes its own 'account'/'network' fallback modes,
+                                    // see this file's own activeListMode derivation comment),
+                                    // so Back fell through to the generic stack-pop below,
+                                    // which never calls closeActiveListPanel — the list's
+                                    // flags stayed stuck true, and the chevron (which reads
+                                    // REMOTE_ACCOUNT_RECIPIENT_LIST's own visibility) stayed
+                                    // pointing up forever. activeChild (useActiveListPanelChild,
+                                    // already this file's own single source of truth
+                                    // elsewhere) covers all six ACTIVE_LIST_PANEL_MODES
+                                    // members, not just two — same close action already
+                                    // proven correct for account/network.
+                                    : activeListMode || activeChild != null
+                                        ? () => setActiveList(null)
+                                        : () => closePanel('MeritWallet:back'));
     const handleBackRef = React.useRef(handleBack);
     handleBackRef.current = handleBack;
     // does Back have somewhere to go? (an overlay, a detail screen or an open list, or more than the one home tab on the screen stack; never on the password screen)
-    const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || addFlowTop != null || !!activeListMode || activeChild != null || displayStackIds.length > 1);
-    const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? ''].join('|');
+    const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || !!activeListMode || activeChild != null || displayStackIds.length > 1);
+    const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? ''].join('|');
     React.useEffect(() => {
         onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => handleBackRef.current() });
         // eslint-disable-next-line react-hooks/exhaustive-deps

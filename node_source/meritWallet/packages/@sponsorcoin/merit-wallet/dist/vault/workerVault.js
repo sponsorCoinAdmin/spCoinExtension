@@ -68,6 +68,8 @@ export function createWorkerVault(transport, options = {}) {
             notify();
         return reply;
     };
+    /** One generic call to a vault capability method that the background worker runs; `args` carry the password (never a credential object) and are rebuilt as credentials there. */
+    const remote = async (method, args) => (await call({ type: 'merit/vault/call', method, args })).result;
     const refresh = async () => {
         try {
             await call({ type: 'merit/vault/status' });
@@ -138,6 +140,13 @@ export function createWorkerVault(transport, options = {}) {
         async enableRecovery(credential, recoveryCode) {
             await call({ type: 'merit/vault/enableRecovery', password: password(credential), recoveryCode });
         },
+        // 2026-12-04: the rest of the recovery calls are one generic message: the background worker runs them on the same capability the web wallet uses
+        revealRecoveryCode: (credential) => remote('revealRecoveryCode', [password(credential)]),
+        updateRecoveryCode: (credential, code) => remote('updateRecoveryCode', [password(credential), code]),
+        listRecoveryMethods: () => remote('listRecoveryMethods', []),
+        addRecoveryMethod: (credential, method) => remote('addRecoveryMethod', [password(credential), method]),
+        removeRecoveryMethod: (credential, id) => remote('removeRecoveryMethod', [password(credential), id]),
+        checkRecoveryMethod: (credential, method) => remote('checkRecoveryMethod', [password(credential), method]),
         async importKey(privateKey, name) {
             const reply = await call({ type: 'merit/accounts/importPrivateKey', privateKey, name });
             await call({ type: 'merit/accounts/list' });

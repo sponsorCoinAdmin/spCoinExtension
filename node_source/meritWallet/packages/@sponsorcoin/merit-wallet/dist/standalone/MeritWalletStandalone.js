@@ -107,10 +107,6 @@ export default function MeritWalletStandalone({ chains, core: given, onClose, do
                 setSetupOpen(true);
                 return core.onboarding.createWallet(password, recoveryCode);
             },
-            saveRecoveryEmail: async (email) => {
-                // through the platform's own storage (an empty text means no email), not the device's localStorage
-                domPlatform.storage.set('merit.wallet.recoveryEmail.v1', email);
-            },
             discardWallet: async (password) => core.onboarding.discardWallet(password),
             completeSetup: async () => core.onboarding.completeSetup(),
             importWallet: async (phrase, password) => {

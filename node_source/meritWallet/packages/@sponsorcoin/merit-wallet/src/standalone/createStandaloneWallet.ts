@@ -8,7 +8,7 @@
 import { createAuthenticatorRegistry } from '../auth/resolve';
 import type { Authenticator } from '../auth/authenticator';
 import { ApprovalController } from '../vault/approvals';
-import { createIndexedDbVaultStorage, createWebSessionStore } from '../vault/browserStorage';
+import { createIndexedDbVaultStorage, createWebAttemptsStore, createWebSessionStore } from '../vault/browserStorage';
 import { createLocalVaultParts, type LocalVaultParts, type VaultCapability } from '../vault/vaultCapability';
 import { createRecoveryCode } from '../vault/vaultCrypto';
 import { createVaultAuthenticator } from '../vault/vaultAuthenticator';
@@ -65,6 +65,7 @@ export function createStandaloneWallet(options: StandaloneWalletOptions): Standa
   const parts = createLocalVaultParts({
     storage: options.storage ?? createIndexedDbVaultStorage(options.namespace ? { dbName: `${options.namespace}-vault` } : {}),
     sessionStore: options.sessionStore ?? createWebSessionStore(undefined, options.namespace ? `${options.namespace}-session` : undefined),
+    attemptsStore: createWebAttemptsStore(undefined, options.namespace ? `${options.namespace}-attempts` : undefined),
     label: 'this browser',
     platform: 'web',
     autoLockMs: options.autoLockMs ?? STANDALONE_AUTO_LOCK_MS,

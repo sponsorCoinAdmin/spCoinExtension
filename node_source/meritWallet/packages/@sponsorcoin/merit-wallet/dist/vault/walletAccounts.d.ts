@@ -24,6 +24,8 @@ export interface WalletVaultContents {
     active?: string;
     /** 2026-11-10 (docs/design/removeAccountPlan.txt P2): phrase-derived accounts the person deleted. They are only hidden (the Secret Recovery Phrase still derives them); they are not listed, shown, or signed with. */
     hidden?: string[];
+    /** 2026-12-03 (owner: Reveal Recovery Code / Email on the Config page): the one-time recovery code and the recovery email, kept inside the password-encrypted vault so they can be shown again after the password is asked. Absent in every vault made before. */
+    recoveryCode?: string;
 }
 export interface WalletAccountRecord {
     address: `0x${string}`;
@@ -91,6 +93,13 @@ export declare class WalletAccounts {
     rename(address: string, name: string): Promise<void>;
     /** The Secret Recovery Phrase, only after the password is checked again (MetaMask asks for it every time). */
     revealMnemonic(password: string, wallet?: number): Promise<string>;
+    /** The one-time recovery code the wallet kept (without a password check: for re-locking a recovery record while the vault is unlocked), or undefined when it never kept one. */
+    recoveryCodeKept(): string | undefined;
+    clearRecoveryCode(): Promise<void>;
+    /** Keep the one-time recovery code in the vault (recovery set up for an older wallet). */
+    setRecoveryCode(code: string): Promise<void>;
+    /** The one-time recovery code, only after the password is checked again. A wallet made before the code was kept in the vault has none to show. */
+    revealRecoveryCode(password: string): Promise<string>;
     /** How many of Hardhat's standard test accounts are in this wallet, however they got here. */
     hardhatTestAccountStatus(): {
         loaded: number;

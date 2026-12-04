@@ -5,8 +5,6 @@ export interface WalletOnboardingPanelProps {
         recoveryPhrase: string;
         recoveryCode?: string;
     }>;
-    /** Store an optional recovery email in this host's local storage. Omitted: the field is not offered. */
-    saveRecoveryEmail?(email: string): Promise<void>;
     /** 2026-12-03 (owner): called when the person presses Continue on the phrase page, before onDone: the host marks the wallet created (walletCreated). A wallet never marked is discarded at the next start. */
     completeSetup?(): Promise<void>;
     /** 2026-12-03 (owner: Back on the phrase page means creating the wallet again): remove the wallet that was just created, so the Create form can make it again. Omitted: the phrase page has no back arrow. */
@@ -20,4 +18,4 @@ export interface WalletOnboardingPanelProps {
     /** Setup is finished and the wallet is unlocked. */
     onDone(): void;
 }
-export default function WalletOnboardingPanel({ createWallet, saveRecoveryEmail, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps): import("react").JSX.Element;
+export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps): import("react").JSX.Element;

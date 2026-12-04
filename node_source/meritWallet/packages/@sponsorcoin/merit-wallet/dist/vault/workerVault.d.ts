@@ -14,6 +14,8 @@ export interface WorkerReply {
     }>;
     vaultVersion?: number | null;
     recoveryMethodTypes?: string[];
+    /** 2026-12-04: the answer of a generic merit/vault/call. */
+    result?: unknown;
     accounts?: {
         address: string;
         name?: string;

@@ -16,6 +16,13 @@ import {
   toBase64,
   rewrapVaultKey,
   wrapRecoveryShares,
+  createRecoveryRecord,
+  recoverKeyFromRecord,
+  recordMethods,
+  recoveryRecordProblem,
+  removeSecondMethod,
+  setSecondMethod,
+  type RecoveryRecordV3,
   VAULT_VERSION,
   type RecoveryMethodInput,
   unwrapRecoveryKey,
@@ -61,11 +68,25 @@ export interface VaultSessionOptions {
   maxAttempts?: number;
   /** First refusal period in ms; it doubles with each further wrong guess, up to 15 minutes (default 30,000). */
   lockoutMs?: number;
+  /** 2026-12-04 (owner: security additions): where the wrong-password count and the refusal period are kept, so closing and reopening the wallet does not give a fresh set of tries. Omitted: they live in memory only. */
+  attemptsStore?: AttemptsStore;
   /** Clock, injectable for tests. */
   now?: () => number;
   /** Timer functions, injectable for tests. */
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
+}
+
+/** The wrong-password count and the time until which tries are refused (an absolute time, so it survives a restart). */
+export interface AttemptsState {
+  failed: number;
+  blockedUntil: number;
+}
+
+export interface AttemptsStore {
+  get(): Promise<AttemptsState | undefined>;
+  set(state: AttemptsState): Promise<void>;
+  clear(): Promise<void>;
 }
 
 /** Too many wrong passwords in a row: no more tries until `retryAfterMs` has passed. */
@@ -83,6 +104,11 @@ export class VaultLockedError extends Error {
   }
 }
 
+/** JSON with the keys of every object sorted: two stored records compare by value, not by key order (the extension's chrome.storage may hand an object back with its keys in another order). */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))) : v));
+}
+
 export class VaultSession<T = unknown> {
   private readonly storage: VaultStorage;
   private readonly iterations: number;
@@ -95,6 +121,8 @@ export class VaultSession<T = unknown> {
   private readonly lockoutMs: number;
   private failedAttempts = 0;
   private blockedUntil = 0;
+  private readonly attemptsStore: AttemptsStore | undefined;
+  private attemptsLoaded = false;
 
   private data: T | undefined;
   private key: CryptoKey | undefined;
@@ -114,18 +142,28 @@ export class VaultSession<T = unknown> {
     this.now = options.now ?? (() => Date.now());
     this.maxAttempts = options.maxAttempts ?? 5;
     this.lockoutMs = options.lockoutMs ?? 30_000;
+    this.attemptsStore = options.attemptsStore;
   }
 
   /**
    * Run one password check under the guess limit. After `maxAttempts` wrong passwords in a row the next tries are refused (TooManyAttemptsError)
    * for a period that doubles with each further wrong guess; a correct password clears the count. The counter lives in memory, so it also
-   * restarts when the host restarts; it exists to slow down a script driving the wallet, not to replace a strong password.
+   * restarts with the host unless the host gives an attemptsStore (the browser wallet does, 2026-12-04); it exists to slow down a script driving the wallet, not to replace a strong password.
    */
   private async guarded<R>(check: () => Promise<R>): Promise<R> {
+    if (!this.attemptsLoaded) {
+      this.attemptsLoaded = true;
+      const saved = await this.attemptsStore?.get().catch(() => undefined);
+      if (saved) {
+        this.failedAttempts = Math.max(this.failedAttempts, saved.failed);
+        this.blockedUntil = Math.max(this.blockedUntil, saved.blockedUntil);
+      }
+    }
     const wait = this.blockedUntil - this.now();
     if (wait > 0) throw new TooManyAttemptsError(wait);
     try {
       const result = await check();
+      if (this.failedAttempts || this.blockedUntil) await this.attemptsStore?.clear().catch(() => undefined);
       this.failedAttempts = 0;
       this.blockedUntil = 0;
       return result;
@@ -135,6 +173,7 @@ export class VaultSession<T = unknown> {
         if (this.failedAttempts >= this.maxAttempts) {
           this.blockedUntil = this.now() + Math.min(this.lockoutMs * 2 ** (this.failedAttempts - this.maxAttempts), 15 * 60_000);
         }
+        await this.attemptsStore?.set({ failed: this.failedAttempts, blockedUntil: this.blockedUntil }).catch(() => undefined);
       }
       throw error;
     }
@@ -300,7 +339,20 @@ export class VaultSession<T = unknown> {
       const stored = await this.storage.read();
       if (!stored || stored.version !== VAULT_VERSION) throw new Error('This vault does not have whole-vault recovery configured.');
       if (!newPassword) throw new Error('A non-empty password is required.');
-      const rawKey = await unwrapRecoveryKey(stored, methods);
+      let rawKey: Uint8Array;
+      const phrase = methods.find((m) => m.type === 'phrase');
+      const extra = methods.filter((m) => m.type !== 'phrase');
+      if (stored.recoveryV3 && phrase && extra.length === 1 && methods.length === 2 && stored.recoveryV3.second.some((e) => e.id === extra[0].id)) {
+        // version 3: the seed phrase plus any ONE extra method
+        rawKey = await recoverKeyFromRecord(stored.recoveryV3, phrase, extra[0]);
+      } else if (stored.recovery?.length) {
+        // the older any-two record, still kept when the wallet could not reproduce a method of it (a code it never stored)
+        rawKey = await unwrapRecoveryKey(stored, methods);
+      } else if (stored.recoveryV3) {
+        throw new Error('Enter your Secret Recovery Phrase and one other recovery method enrolled for this wallet.');
+      } else {
+        rawKey = await unwrapRecoveryKey(stored, methods);
+      }
       try {
         const key = await crypto.subtle.importKey('raw', rawKey as BufferSource, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
         const data = await decryptWithKey<T>(stored, key);
@@ -323,11 +375,11 @@ export class VaultSession<T = unknown> {
   }
 
   /** Enroll recovery factors for an unlocked v2 vault without changing its payload. */
-  async enrollRecovery(password: string, methods: RecoveryMethodInput[]): Promise<void> {
+  async enrollRecovery(password: string, methods: RecoveryMethodInput[], options: { replace?: boolean } = {}): Promise<void> {
     return this.serialize(async () => {
       const stored = await this.storage.read();
       if (!stored || stored.version !== VAULT_VERSION) throw new Error('Unlock and migrate the wallet before setting up recovery.');
-      if (stored.recovery?.length) throw new Error('Recovery methods are already set up for this wallet.');
+      if (stored.recovery?.length && !options.replace) throw new Error('Recovery methods are already set up for this wallet.');
       if (!password) throw new Error('Enter the current wallet password.');
       const opened = await this.guarded(() => unlockEncryptedVault<T>(stored, password, true));
       const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', opened.key));
@@ -359,6 +411,95 @@ export class VaultSession<T = unknown> {
     });
   }
 
+  /**
+   * 2026-12-04 (docs/design/vaultRecoveryDesign.txt, tasks R1 to R4): open the unlocked vault's data key for one recovery change. The password is checked (under the guess limit), `change` builds the next stored vault from K, and the result is written only after a dry-run
+   * recovery from it reproduces K; the old vault is put back if the read-back fails. `change` returns the next stored vault and the secrets to dry-run with (the phrase and one extra method), or none for a removal (K and the data do not change).
+   */
+  private async changeRecovery(password: string, change: (stored: EncryptedVault, rawKey: Uint8Array) => Promise<{ next: EncryptedVault; check?: { phrase: RecoveryMethodInput; method: RecoveryMethodInput } }>): Promise<void> {
+    return this.serialize(async () => {
+      const stored = await this.storage.read();
+      if (!stored || stored.version !== VAULT_VERSION) throw new Error('Unlock and migrate the wallet before setting up recovery.');
+      if (!password) throw new Error('Enter the current wallet password.');
+      const opened = await this.guarded(() => unlockEncryptedVault<T>(stored, password, true));
+      const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', opened.key));
+      try {
+        const { next, check } = await change(stored, rawKey);
+        if (next.recoveryV3) {
+          const bad = recoveryRecordProblem(next.recoveryV3);
+          if (bad) throw new Error(bad);
+        }
+        if (check && next.recoveryV3) {
+          const again = await recoverKeyFromRecord(next.recoveryV3, check.phrase, check.method);
+          try {
+            if (again.length !== rawKey.length || again.some((b, i) => b !== rawKey[i])) throw new Error('Recovery setup could not be verified.');
+          } finally {
+            again.fill(0);
+          }
+        }
+        await this.storage.write(next);
+        const readBack = await this.storage.read();
+        if (!readBack || canonicalJson(readBack.recoveryV3 ?? null) !== canonicalJson(next.recoveryV3 ?? null)) {
+          await this.storage.write(stored);
+          throw new Error('Recovery setup could not be read back.');
+        }
+      } finally {
+        rawKey.fill(0);
+      }
+    });
+  }
+
+  /**
+   * Add an extra recovery method, or replace the one with the same id (for example a new one-time code). With no version 3 record yet, one is built from the phrase and `method` (and `alsoKeep`, the methods an older record held that the wallet can still
+   * reproduce). The older `recovery` list is dropped when `dropLegacy` is true (the wallet can reproduce everything it held, or the method being replaced is the one-time code), and kept otherwise so a code the wallet never stored still works.
+   */
+  async setRecoveryMethod(password: string, phrase: RecoveryMethodInput, method: RecoveryMethodInput, options: { alsoKeep?: RecoveryMethodInput[]; dropLegacy?: boolean } = {}): Promise<void> {
+    return this.changeRecovery(password, async (stored, rawKey) => {
+      let record: RecoveryRecordV3;
+      if (stored.recoveryV3) {
+        record = await setSecondMethod(stored.recoveryV3, rawKey, phrase, method);
+      } else {
+        const others = [...(options.alsoKeep ?? []).filter((m) => m.id !== method.id), method];
+        record = await createRecoveryRecord(rawKey, phrase, others);
+      }
+      const { recovery: legacy, ...rest } = stored;
+      const next: EncryptedVault = { ...rest, recoveryV3: record, ...(legacy && !options.dropLegacy ? { recovery: legacy } : {}) };
+      return { next, check: { phrase, method } };
+    });
+  }
+
+  /** Check that `method` really opens the second half (with the phrase) of the wallet's recovery record: the password is checked, nothing is changed. */
+  async verifyRecoveryMethod(password: string, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<boolean> {
+    return this.serialize(async () => {
+      const stored = await this.storage.read();
+      if (!stored?.recoveryV3) throw new Error('This wallet has no recovery record.');
+      const opened = await this.guarded(() => unlockEncryptedVault<T>(stored, password, true));
+      const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', opened.key));
+      try {
+        const again = await recoverKeyFromRecord(stored.recoveryV3, phrase, method).catch(() => undefined);
+        if (!again) return false;
+        const ok = again.length === rawKey.length && again.every((b, i) => b === rawKey[i]);
+        again.fill(0);
+        return ok;
+      } finally {
+        rawKey.fill(0);
+      }
+    });
+  }
+
+  /** True while recovery is still the older any-two list (`recovery`) with no version 3 record: the wallet can then migrate it at the next password unlock. */
+  async hasLegacyRecoveryOnly(): Promise<boolean> {
+    const stored = await this.storage.read();
+    return !!stored?.recovery?.length && !stored.recoveryV3;
+  }
+
+  /** Remove an extra recovery method. The wallet keeps at least one. K and the data do not change. */
+  async removeRecoveryMethod(password: string, id: string): Promise<void> {
+    return this.changeRecovery(password, async (stored) => {
+      if (!stored.recoveryV3) throw new Error('This wallet has no recovery record to remove a method from.');
+      return { next: { ...stored, recoveryV3: removeSecondMethod(stored.recoveryV3, id) } };
+    });
+  }
+
   /** The encrypted vault exactly as stored, for a backup file. It is ciphertext: useless without the password. */
   async exportBackup(): Promise<EncryptedVault> {
     const stored = await this.storage.read();
@@ -369,6 +510,7 @@ export class VaultSession<T = unknown> {
   /** The public IDs/types only; never returns recovery shares or secrets. */
   async recoveryMethods(): Promise<Array<{ id: string; type: string }>> {
     const stored = await this.storage.read();
+    if (stored?.recoveryV3) return recordMethods(stored.recoveryV3);
     return (stored?.recovery ?? []).map(({ id, type }) => ({ id, type }));
   }
 
@@ -377,7 +519,7 @@ export class VaultSession<T = unknown> {
     const stored = await this.storage.read();
     return {
       vaultVersion: stored?.version ?? null,
-      recoveryMethodTypes: (stored?.recovery ?? []).map(({ type }) => type),
+      recoveryMethodTypes: stored?.recoveryV3 ? recordMethods(stored.recoveryV3).map(({ type }) => type) : (stored?.recovery ?? []).map(({ type }) => type),
     };
   }
 

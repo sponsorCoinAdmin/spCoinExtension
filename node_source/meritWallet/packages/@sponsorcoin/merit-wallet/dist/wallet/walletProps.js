@@ -35,8 +35,15 @@ export function deriveWalletProps(input) {
         out.authenticationType = type;
     if (derives.has('security')) {
         const security = createWalletSecurityApi(wallet, activeAddress);
-        if (security)
+        if (security) {
             out.configSecurityPanelContent = React.createElement(WalletSecuritySection, { api: security });
+            // 2026-12-04 (owner): the reveal and update rows, as the Recovery Settings page under Manage Security Options
+            out.configRecoverySettingsContent = React.createElement(WalletSecuritySection, { api: security, view: 'settings' });
+            if (security.methods)
+                out.configRecoveryMethodsContent = React.createElement(WalletSecuritySection, { api: security, view: 'methods' });
+            if (security.updateRecoveryCode || security.recoverySetup)
+                out.configRecoveryCodeContent = React.createElement(WalletSecuritySection, { api: security, view: 'code' });
+        }
     }
     if (derives.has('backup'))
         out.configBackupPanelContent = React.createElement(WalletBackupSection, { wallet });

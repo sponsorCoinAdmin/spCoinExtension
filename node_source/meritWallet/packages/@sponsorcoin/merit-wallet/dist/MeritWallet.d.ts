@@ -267,6 +267,12 @@ export interface MeritWalletProps {
     /** 2026-11-28 (owner: Display Web is the web page's setting, not the wallet's): sections the HOST adds to the Config list (the web app's Display Web: where its page puts the wallet). A host with none passes nothing and the wallet shows none. */
     configHostSectionsContent?: React.ReactNode;
     configSecurityPanelContent?: React.ReactNode;
+    /** 2026-12-04 (owner): the Recovery Settings page's content (reveal the phrase), opened from Manage Security Options. */
+    configRecoverySettingsContent?: React.ReactNode;
+    /** 2026-12-04 (owner): the One-Time Recovery Code page's content (set it up, or replace it), opened from Manage Security Options. */
+    configRecoveryCodeContent?: React.ReactNode;
+    /** 2026-12-04: the Recovery Methods page's content (a recovery file, passkey), opened from Manage Security Options. */
+    configRecoveryMethodsContent?: React.ReactNode;
     /** The Config tab's "Backup file" section (derived from `wallet` when its key-keeping backend can make a backup file). */
     configBackupPanelContent?: React.ReactNode;
     /** The Config tab's Test Accounts section (loads Hardhat's standard accounts into the host's store); the component draws it. Omit to hide it. */

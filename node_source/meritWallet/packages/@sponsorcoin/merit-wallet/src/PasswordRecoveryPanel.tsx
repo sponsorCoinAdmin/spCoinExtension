@@ -10,10 +10,19 @@ import type { RecoveryMethodInput } from './vault/vaultCrypto';
 
 type Mode = 'whole-vault' | 'phrase-only';
 
-export default function PasswordRecoveryPanel({ recover, availableMethods = [], recoverLegacy, onCancel, onRecovered }: {
+/** What a recovery method asks the person for (2026-12-04, docs/design/vaultRecoveryDesign.txt): a typed secret, a key (pasted or from the recovery file), or a device action that returns the key. */
+const METHOD_LABELS: Record<string, { title: string; placeholder: string; key: boolean; device: boolean }> = {
+  'recovery-code': { title: 'One-time recovery code', placeholder: 'One-time recovery code', key: false, device: false },
+  'recovery-file': { title: 'Recovery file or paper key', placeholder: 'Recovery key (64 characters), or choose the file', key: true, device: false },
+  'passkey-prf': { title: 'Passkey', placeholder: 'Press Get key and confirm with your passkey', key: true, device: true },
+};
+
+export default function PasswordRecoveryPanel({ recover, availableMethods = [], recoverLegacy, secretProviders, onCancel, onRecovered }: {
   recover(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
   availableMethods?: Array<{ id: string; type: string }>;
   recoverLegacy?: (phrase: string, newPassword: string) => Promise<void>;
+  /** 2026-12-04: for a method that needs a device action (a passkey tap), what returns its key. */
+  secretProviders?: Partial<Record<string, (id: string) => Promise<string>>>;
   onCancel(): void;
   onRecovered(): void;
 }) {
@@ -25,8 +34,30 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<Mode>('whole-vault');
-  const wholeVaultAvailable = availableMethods.some((method) => method.id === 'phrase' && method.type === 'phrase')
-    && availableMethods.some((method) => method.id === 'recovery-code' && method.type === 'recovery-code');
+  // the seed phrase plus any ONE extra method the wallet holds
+  const secondOptions = availableMethods.filter((method) => method.id !== 'phrase' && method.type !== 'phrase');
+  const [secondId, setSecondId] = useState('');
+  const second = secondOptions.find((m) => m.id === secondId) ?? secondOptions.find((m) => m.type === 'recovery-code') ?? secondOptions[0];
+  const label = METHOD_LABELS[second?.type ?? ''] ?? { title: 'Recovery method', placeholder: 'Recovery secret', key: false, device: false };
+  const wholeVaultAvailable = availableMethods.some((method) => method.id === 'phrase' && method.type === 'phrase') && !!second;
+  const getKey = async () => {
+    setError('');
+    try {
+      const provider = secretProviders?.[second!.type];
+      if (!provider) throw new Error('This device cannot get that key.');
+      setRecoveryCode(await provider(second!.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The key could not be fetched.');
+    }
+  };
+  const readKeyFile = (file: File | undefined) => {
+    if (!file) return;
+    void file.text().then((text) => {
+      const found = /[0-9a-f]{64}/i.exec(text);
+      if (found) setRecoveryCode(found[0]);
+      else setError('That file does not hold a recovery key.');
+    });
+  };
   useEffect(() => {
     meritDebug.log('passwordRecovery', `form opened; wholeVaultAvailable=${wholeVaultAvailable}; methods=${availableMethods.map(({ type }) => type).join(',') || 'none'}`);
   }, [wholeVaultAvailable, availableMethods]);
@@ -60,11 +91,11 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
     }
     setBusy(true);
     setError('');
-    meritDebug.log('passwordRecovery', `submit started; mode=${mode}; methodTypes=${mode === 'whole-vault' ? 'phrase,recovery-code' : 'phrase'}`);
+    meritDebug.log('passwordRecovery', `submit started; mode=${mode}; methodTypes=${mode === 'whole-vault' ? `phrase,${second?.type ?? ''}` : 'phrase'}`);
     const operation = Promise.resolve().then(() => mode === 'whole-vault'
       ? recover([
           { id: 'phrase', type: 'phrase', secret: normalized },
-          { id: 'recovery-code', type: 'recovery-code', secret: recoveryCode },
+          { id: second!.id, type: second!.type as RecoveryMethodInput['type'], secret: recoveryCode },
         ], password)
       : recoverLegacy!(normalized, password));
     void operation.then(() => {
@@ -83,17 +114,13 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
     <p style={passwordRecoveryStyle.intro}>Choose the recovery path for this wallet.</p>
 
     {wholeVaultAvailable ? <button type="button" aria-pressed={mode === 'whole-vault'} onClick={() => { setMode('whole-vault'); setAcknowledged(false); }} style={passwordRecoveryStyle.wholeVaultChoice(mode === 'whole-vault')}>
-      <span style={passwordRecoveryStyle.labelRow}>Secret Recovery Phrase + recovery code <span style={passwordRecoveryStyle.tagGood}>Whole-vault recovery</span></span>
-      <span style={passwordRecoveryStyle.detailBlock}>Both methods are required. This changes the password while preserving the existing encrypted vault, including imported accounts and settings.</span>
+      <span style={passwordRecoveryStyle.labelRow}>Secret Recovery Phrase + {label.title.toLowerCase()} <span style={passwordRecoveryStyle.tagGood}>Whole-vault recovery</span></span>
+      <span style={passwordRecoveryStyle.detailBlock}>The phrase and one other method are required. This changes the password while preserving the existing encrypted vault, including imported accounts and settings.</span>
     </button> : <div style={passwordRecoveryStyle.card}>
       <span style={passwordRecoveryStyle.labelRow}>Whole-vault recovery <span style={passwordRecoveryStyle.tagWarn}>Not set up</span></span>
       <p style={passwordRecoveryStyle.detail}>This wallet has no enrolled recovery shares. Phrase-only recovery rebuilds the wallet and may omit imported accounts and settings.</p>
     </div>}
 
-    <div style={passwordRecoveryStyle.card}>
-      <span style={passwordRecoveryStyle.labelRow}>Email <span style={passwordRecoveryStyle.tagWarn}>Not available</span></span>
-      <p style={passwordRecoveryStyle.detail}>The optional email is stored locally. This app does not send recovery emails.</p>
-    </div>
     <div style={passwordRecoveryStyle.card}>
       <span style={passwordRecoveryStyle.labelRow}>Passkey or authenticator app <span style={passwordRecoveryStyle.tagWarn}>Sign-in check</span></span>
       <p style={passwordRecoveryStyle.detail}>These are not yet enrolled as vault-recovery methods.</p>
@@ -103,7 +130,10 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
       <p style={passwordRecoveryStyle.introTop}>Enter both methods saved during wallet setup. Check the derived address against one you recognize.</p>
       <textarea aria-label="Secret Recovery Phrase" autoComplete="off" placeholder="Secret Recovery Phrase" value={phrase} onChange={(event) => setPhrase(event.target.value)} rows={3} style={passwordRecoveryStyle.textarea} />
     </>
-    {mode === 'whole-vault' && wholeVaultAvailable ? <input aria-label="One-time recovery code" autoComplete="off" placeholder="One-time recovery code" value={recoveryCode} onChange={(event) => setRecoveryCode(event.target.value)} style={passwordRecoveryStyle.input} /> : null}
+    {mode === 'whole-vault' && wholeVaultAvailable && secondOptions.length > 1 ? <select aria-label="Second recovery method" value={second?.id ?? ''} onChange={(event) => { setSecondId(event.target.value); setRecoveryCode(''); }} style={passwordRecoveryStyle.input}>{secondOptions.map((m) => <option key={m.id} value={m.id}>{(METHOD_LABELS[m.type]?.title ?? m.type)}</option>)}</select> : null}
+    {mode === 'whole-vault' && wholeVaultAvailable ? <input aria-label={label.title} autoComplete="off" placeholder={label.placeholder} value={recoveryCode} onChange={(event) => setRecoveryCode(event.target.value)} style={passwordRecoveryStyle.input} /> : null}
+    {mode === 'whole-vault' && wholeVaultAvailable && label.device ? <button type="button" id="WALLET_RECOVERY_GET_KEY" onClick={() => void getKey()} style={passwordRecoveryStyle.link}>Get key</button> : null}
+    {mode === 'whole-vault' && wholeVaultAvailable && label.key && !label.device ? <input type="file" id="WALLET_RECOVERY_KEY_FILE" aria-label="Recovery key file" accept=".txt,.json,text/plain,application/json" onChange={(event) => readKeyFile(event.target.files?.[0])} style={passwordRecoveryStyle.input} /> : null}
     {recoverLegacy ? <button type="button" onClick={() => { setMode((current) => current === 'whole-vault' ? 'phrase-only' : 'whole-vault'); setAcknowledged(false); }} aria-pressed={mode === 'phrase-only'} style={passwordRecoveryStyle.phraseOnlyChoice(mode === 'phrase-only')}>
       <span style={passwordRecoveryStyle.labelRow}>Secret Recovery Phrase only <span style={passwordRecoveryStyle.tagWarn}>Legacy rebuild</span></span>
       <span style={passwordRecoveryStyle.detailBlock}>This replaces the vault and can lose imported accounts and wallet settings.</span>

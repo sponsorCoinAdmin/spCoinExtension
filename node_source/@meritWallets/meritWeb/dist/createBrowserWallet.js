@@ -5,7 +5,7 @@
 // Pure TypeScript: no React, no DOM at import time (the browser APIs are looked up when the vault is first used), so it is testable under node with small fakes.
 //
 // Signing goes through `approvals` (nothing signs until a screen approves; the approval page is useBrowserApproval.ts). The engine hooks, the data snapshot, send and swap are the other files of this package.
-import { createAuthenticatorRegistry, createIndexedDbVaultStorage, createLocalVaultParts, createVaultAuthenticator, createWallet, createRecoveryCode, createWebSessionStore } from '@sponsorcoin/merit-wallet';
+import { createAuthenticatorRegistry, createIndexedDbVaultStorage, createLocalVaultParts, createWebAttemptsStore, createVaultAuthenticator, createWallet, createRecoveryCode, createWebSessionStore } from '@sponsorcoin/merit-wallet';
 import { ApprovalController } from '@sponsorcoin/merit-wallet/vault';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 export const BROWSER_AUTO_LOCK_MS = 15 * 60000;
@@ -16,6 +16,8 @@ export function createBrowserWallet(options) {
     const parts = createLocalVaultParts({
         storage: options.storage ?? createIndexedDbVaultStorage(options.namespace ? { dbName: `${options.namespace}-vault` } : {}),
         sessionStore: options.sessionStore ?? createWebSessionStore(undefined, options.namespace ? `${options.namespace}-session` : undefined),
+        // 2026-12-04 (owner: security additions): the wrong-password count survives closing and reopening the wallet
+        attemptsStore: createWebAttemptsStore(undefined, options.namespace ? `${options.namespace}-attempts` : undefined),
         label: 'this browser',
         platform: 'web',
         autoLockMs: options.autoLockMs ?? BROWSER_AUTO_LOCK_MS,

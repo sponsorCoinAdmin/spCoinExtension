@@ -7,7 +7,7 @@
 // Layer 1 (this file): create / import / restore a wallet, unlock, lock, accounts. Signing goes through `approvals` (nothing signs until a screen approves); the approval screen, balances and sending come in the next layers.
 import { createAuthenticatorRegistry } from '../auth/resolve';
 import { ApprovalController } from '../vault/approvals';
-import { createIndexedDbVaultStorage, createWebSessionStore } from '../vault/browserStorage';
+import { createIndexedDbVaultStorage, createWebAttemptsStore, createWebSessionStore } from '../vault/browserStorage';
 import { createLocalVaultParts } from '../vault/vaultCapability';
 import { createRecoveryCode } from '../vault/vaultCrypto';
 import { createVaultAuthenticator } from '../vault/vaultAuthenticator';
@@ -20,6 +20,7 @@ export function createStandaloneWallet(options) {
     const parts = createLocalVaultParts({
         storage: options.storage ?? createIndexedDbVaultStorage(options.namespace ? { dbName: `${options.namespace}-vault` } : {}),
         sessionStore: options.sessionStore ?? createWebSessionStore(undefined, options.namespace ? `${options.namespace}-session` : undefined),
+        attemptsStore: createWebAttemptsStore(undefined, options.namespace ? `${options.namespace}-attempts` : undefined),
         label: 'this browser',
         platform: 'web',
         autoLockMs: options.autoLockMs ?? STANDALONE_AUTO_LOCK_MS,

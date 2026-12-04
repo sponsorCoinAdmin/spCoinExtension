@@ -7,7 +7,7 @@
 //
 // The credential is not assumed to be a password: { kind: 'password' | 'pin' | 'biometric', value }. A local vault opens with a password or a PIN (the value is the secret); 'biometric' is for a host that
 // supplies its own unlock (a phone) and is refused here with 'unsupported'.
-import { createRecoveryCode, recoveryCodeProblem, WrongPasswordError, type EncryptedVault, type RecoveryMethodInput } from './vaultCrypto';
+import { createRecoveryCode, recoveryCodeProblem, recoveryRecordProblem, WrongPasswordError, type EncryptedVault, type RecoveryMethodInput, type RecoveryMethodType } from './vaultCrypto';
 import type { WalletPlatform } from '../auth/authenticator';
 import { TooManyAttemptsError, VaultLockedError, VaultSession, type VaultSessionOptions } from './vaultSession';
 import { WalletAccountError, WalletAccounts, createWallet, walletContentsFromMnemonic, type WalletAccountRecord, type WalletVaultContents } from './walletAccounts';
@@ -116,6 +116,19 @@ export interface VaultCapability {
   removeAccount?(credential: VaultCredential, address: string): Promise<void>;
   revealPrivateKey(credential: VaultCredential, address: string): Promise<string>;
   revealRecoveryPhrase(credential: VaultCredential): Promise<string>;
+  /** 2026-12-03 (owner): the one-time recovery code, shown again after the password is asked (kept inside the encrypted vault). Omitted by a vault that does not keep them (then the Config page hides those rows). */
+  revealRecoveryCode?(credential: VaultCredential): Promise<string>;
+  /** 2026-12-03 (owner: Update Recovery Code / Email): after the password is checked, replace the one-time recovery code (the old one stops working) or the recovery email. */
+  updateRecoveryCode?(credential: VaultCredential, newCode: string): Promise<void>;
+  /**
+   * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery methods as the vault holds them. The Secret Recovery Phrase is always required plus any ONE of the extra methods; adding, replacing or removing an extra method needs only the password.
+   * `secret` is the method's secret (a typed code, or the 64-hex key of a recovery file or passkey). Omitted by a vault that keeps no such record.
+   */
+  listRecoveryMethods?(): Promise<Array<{ id: string; type: RecoveryMethodType }>>;
+  addRecoveryMethod?(credential: VaultCredential, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<void>;
+  removeRecoveryMethod?(credential: VaultCredential, id: string): Promise<void>;
+  /** Check that a recovery method's secret still opens its envelope (a "test it" button): the password is asked, nothing changes. */
+  checkRecoveryMethod?(credential: VaultCredential, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<boolean>;
   /** Lock / unlock announcements; returns the unsubscribe function. */
   onChange(listener: () => void): () => void;
 }
@@ -148,11 +161,15 @@ export function parseBackupFile(file: string): EncryptedVault {
   if (typeof v.version !== 'number' || typeof v.algorithm !== 'string') throw notBackup();
   if (typeof v.iterations !== 'number' || !Number.isInteger(v.iterations) || v.iterations < MIN_BACKUP_ITERATIONS || v.iterations > MAX_BACKUP_ITERATIONS) throw new VaultError('invalid_backup', 'That backup file is damaged.');
   if (!text(v.salt) || !text(v.iv) || !text(v.data)) throw new VaultError('invalid_backup', 'That backup file is damaged.');
+  // 2026-12-04: a version 3 recovery record in the file is checked for shape before anything is derived
+  if ((v as { recoveryV3?: unknown }).recoveryV3 !== undefined && recoveryRecordProblem((v as { recoveryV3?: unknown }).recoveryV3)) throw new VaultError('invalid_backup', 'That backup file is damaged.');
   return v as unknown as EncryptedVault;
 }
 
 
 export interface LocalVaultOptions extends VaultSessionOptions {
+  /** 2026-12-04: an existing session and accounts to build the capability over (the storage options are then not used). */
+  existing?: { session: VaultSession<WalletVaultContents>; accounts: WalletAccounts };
   label?: string;
   /** Where this wallet runs ('web' for the browser vault); decides the bracket of its name. */
   platform?: WalletPlatform;
@@ -202,8 +219,9 @@ export function createLocalVault(options: LocalVaultOptions): VaultCapability {
 
 /** Like createLocalVault, but also returns the session and the accounts (for createVaultAuthenticator). */
 export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultParts {
-  const session = new VaultSession<WalletVaultContents>(options);
-  const wallet = new WalletAccounts(session);
+  // 2026-12-04: a host that already holds the session and the accounts (the extension's background worker) passes them in, so this capability shares its unlock state
+  const session = options.existing?.session ?? new VaultSession<WalletVaultContents>(options);
+  const wallet = options.existing?.accounts ?? new WalletAccounts(session);
   const guard = async <R>(run: () => Promise<R>): Promise<R> => {
     try {
       return await run();
@@ -270,10 +288,26 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
     enableRecovery: (credential, recoveryCode) => guard(async () => {
       const secret = secretOf(credential, false);
       const recoveryPhrase = await wallet.revealMnemonic(secret);
-      await session.enrollRecovery(secret, [
-        { id: 'phrase', type: 'phrase', secret: recoveryPhrase },
-        { id: 'recovery-code', type: 'recovery-code', secret: recoveryCode },
-      ]);
+      await session.setRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: recoveryPhrase }, { id: 'recovery-code', type: 'recovery-code', secret: recoveryCode }, { dropLegacy: true });
+      await wallet.setRecoveryCode(recoveryCode);
+    }),
+    listRecoveryMethods: () => guard(async () => (await session.recoveryMethods()).map((m) => ({ id: m.id, type: m.type as RecoveryMethodType }))),
+    addRecoveryMethod: (credential, method) => guard(async () => {
+      const secret = secretOf(credential, false);
+      const phrase = await wallet.revealMnemonic(secret);
+      // the one-time code the wallet kept is carried over, so a new method never drops it; replacing the code itself revokes the old one
+      const kept = wallet.recoveryCodeKept();
+      const alsoKeep: RecoveryMethodInput[] = kept && method.id !== 'recovery-code' ? [{ id: 'recovery-code', type: 'recovery-code', secret: kept }] : [];
+      await session.setRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: phrase }, method, { alsoKeep, dropLegacy: method.id === 'recovery-code' || !!kept });
+      if (method.id === 'recovery-code') await wallet.setRecoveryCode(method.secret);
+    }),
+    checkRecoveryMethod: (credential, method) => guard(async () => {
+      const secret = secretOf(credential, false);
+      return session.verifyRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: await wallet.revealMnemonic(secret) }, method);
+    }),
+    removeRecoveryMethod: (credential, id) => guard(async () => {
+      await session.removeRecoveryMethod(secretOf(credential, false), id);
+      if (id === 'recovery-code') await wallet.clearRecoveryCode();
     }),
     importKey: (privateKey, name) => guard(async () => toAccount(await wallet.importPrivateKey(privateKey, name))),
     addAccount: (name) => guard(async () => toAccount(await wallet.addDerived(name))),
@@ -285,7 +319,12 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
         return undefined;
       }
     },
-    unlock: (credential) => guard(() => session.unlock(secretOf(credential, false))),
+    unlock: (credential) => guard(async () => {
+      const secret = secretOf(credential, false);
+      await session.unlock(secret);
+      // 2026-12-04 (docs/design/vaultRecoveryDesign.txt section 5): a wallet on the older any-two recovery that kept its one-time code is moved to the version 3 record now. The dry-run inside setRecoveryMethod proves the new record recovers K before it is written; any failure leaves the old record as it was.
+      await migrateLegacyRecovery(session, wallet, secret);
+    }),
     lock: () => session.lock(),
     accounts: () => {
       try {
@@ -324,7 +363,33 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
       }),
     revealPrivateKey: (credential, address) => guard(async () => wallet.revealPrivateKey(secretOf(credential, false), address)),
     revealRecoveryPhrase: (credential) => guard(async () => wallet.revealMnemonic(secretOf(credential, false))),
+    revealRecoveryCode: (credential) => guard(async () => wallet.revealRecoveryCode(secretOf(credential, false))),
+    updateRecoveryCode: (credential, newCode) => guard(async () => {
+      const code = String(newCode ?? '').trim();
+      const problem = recoveryCodeProblem(code);
+      if (problem) throw new Error(problem);
+      const secret = secretOf(credential, false);
+      const phrase = await wallet.revealMnemonic(secret);
+      // 2026-12-04: the code is one extra method of the version 3 record; changing it needs only the password (the phrase is in the vault) and touches no other method
+      await session.setRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: phrase }, { id: 'recovery-code', type: 'recovery-code', secret: code }, { dropLegacy: true });
+      await wallet.setRecoveryCode(code);
+    }),
     onChange: (listener) => session.onChange(listener),
   };
   return { vault, session, accounts: wallet };
+}
+
+/**
+ * 2026-12-04 (docs/design/vaultRecoveryDesign.txt section 5): move a wallet on the older any-two recovery that kept its one-time code to the version 3 record, at a password unlock. The dry-run inside setRecoveryMethod proves the new record recovers K before it is
+ * written; any failure leaves the older record exactly as it was. Exported so a host that unlocks the session itself (the extension's background worker) can run it too.
+ */
+export async function migrateLegacyRecovery(session: VaultSession<WalletVaultContents>, wallet: WalletAccounts, password: string): Promise<void> {
+  try {
+    const code = wallet.recoveryCodeKept();
+    if (code && (await session.hasLegacyRecoveryOnly())) {
+      await session.setRecoveryMethod(password, { id: 'phrase', type: 'phrase', secret: await wallet.revealMnemonic(password) }, { id: 'recovery-code', type: 'recovery-code', secret: code }, { dropLegacy: true });
+    }
+  } catch {
+    /* the older record keeps working */
+  }
 }

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import PasswordPromptDialog from './PasswordPromptDialog';
 import { usePlatform } from './platform/platform';
 import { createRecoveryKeyText } from './vault/vaultCrypto';
-import { groupRecoveryKey, parseRecoveryKey } from './security/recoveryFile';
+import { groupRecoveryKey, parseRecoveryKey, recoveryFileName, recoveryFileText } from './security/recoveryFile';
 import { passkeysSupported, registerPrfPasskey, derivePrfSecret } from './security/passkey';
 import { qrModules } from './security/qr';
 import { SECRET_SHOWN_MAX_MS, useSecretClearing } from './security/secretClearing';
@@ -37,6 +37,8 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
     const [ask, setAsk] = useState(null);
     const [shown, setShown] = useState(null);
     const [message, setMessage] = useState('');
+    // 2026-12-04 (owner: the passkey step should be our page, in the panel): pressing Passkey opens this step first; the browser's own confirmation only opens when Continue is pressed
+    const [passkeyStep, setPasskeyStep] = useState('closed');
     // no Done button: the key leaves the screen when the page is hidden or after a minute
     useSecretClearing(!!shown, () => setShown(null), SECRET_SHOWN_MAX_MS);
     const reload = () => { void api.list().then(setMethods).catch(() => undefined); };
@@ -45,7 +47,7 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
     const nextId = (prefix) => { let n = 1; while (methods.some((m) => m.id === `${prefix}-${n}`))
         n++; return `${prefix}-${n}`; };
     const prfOk = !!credentials && passkeysSupported(credentials);
-    const finish = (text) => { setMessage(text); setTestKey(''); setLabel(''); reload(); };
+    const finish = (text) => { setMessage(text); setTestKey(''); setLabel(''); setPasskeyStep('closed'); reload(); };
     const addKey = (type, name) => {
         const key = createRecoveryKeyText();
         setAsk({ title: 'Add recovery method', run: async (password) => {
@@ -56,8 +58,10 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
     };
     const addPasskey = async () => {
         setMessage('');
+        setPasskeyStep('waiting');
         try {
             const made = await registerPrfPasskey({ id: accountLabel, name: `${accountLabel} recovery` }, credentials);
+            setPasskeyStep('closed');
             setAsk({ title: 'Add passkey recovery', run: async (password) => {
                     await api.add(password, { id: 'passkey', type: 'passkey-prf', secret: made.secret });
                     finish('Passkey added as a recovery method.');
@@ -65,6 +69,7 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
         }
         catch (error) {
             setMessage(error instanceof Error ? error.message : 'The passkey could not be added.');
+            setPasskeyStep('closed');
         }
     };
     const test = (m) => {
@@ -103,5 +108,5 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
             } });
     };
     const button = (id, text, onClick, off = false) => _jsx("button", { type: "button", id: id, disabled: off, style: formKitStyle.primaryDim(off), onClick: onClick, children: text });
-    return (_jsxs("div", { id: "WALLET_RECOVERY_METHODS", style: configSectionStyle.securityColumn, children: [ask && _jsx(PasswordPromptDialog, { title: ask.title, message: "Enter your wallet password to continue.", confirmLabel: "Continue", onClose: () => setAsk(null), onConfirm: async (password) => { await ask.run(password); setAsk(null); } }), _jsx("p", { style: formKitStyle.heading, children: "Recovery Methods" }), _jsx("p", { style: formKitStyle.muted, children: "Your Secret Recovery Phrase is always needed to recover this wallet. Together with any ONE method below it recovers the wallet if you forget the password. Keep each method apart from the phrase." }), shown && (_jsxs("div", { id: "WALLET_RECOVERY_KEY_SHOWN", style: formKitStyle.box(0), children: [_jsx("p", { style: formKitStyle.heading, children: shown.label || TITLES[shown.kind] }), _jsx("p", { style: formKitStyle.muted, children: "Copy this key now. It is shown only once and cannot recover the wallet without your phrase." }), _jsxs("div", { style: configSectionStyle.qrBox, children: [_jsx(KeyQr, { text: shown.key }), _jsx("p", { id: "WALLET_RECOVERY_KEY_TEXT", style: configSectionStyle.totpKeyText, children: groupRecoveryKey(shown.key) })] }), _jsx("div", { style: configSectionStyle.totpActionRow, children: _jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_RECOVERY_KEY_COPY', 'Copy key', () => void platform.copyText(shown.key).catch(() => undefined)) }) })] })), _jsx("p", { style: formKitStyle.heading, children: "Your methods" }), extra.length === 0 && _jsx("p", { style: formKitStyle.muted, children: "None yet besides the phrase." }), extra.map((m) => (_jsxs("div", { id: `WALLET_RECOVERY_METHOD_${m.id}`, style: configSectionStyle.passkeyRow, children: [_jsx("span", { style: configSectionStyle.passkeyName, children: TITLES[m.type] ?? m.type }), _jsx("a", { href: "#", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); test(m); }, children: "Test" }), _jsx("a", { href: "#", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); remove(m); }, children: "Remove" })] }, m.id))), extra.length > 0 && _jsx("input", { id: "WALLET_RECOVERY_TEST_INPUT", autoComplete: "off", placeholder: "To test a key, paste it here", value: testKey, onChange: (e) => setTestKey(e.target.value), style: formKitStyle.input }), _jsx("p", { style: formKitStyle.heading, children: "Add a method" }), _jsxs("div", { style: configSectionStyle.manageGroup, children: [button('WALLET_ADD_FILE', 'Recovery file or paper key', () => addKey('recovery-file', 'Recovery file')), button('WALLET_ADD_PASSKEY', prfOk ? 'Passkey (fingerprint or face)' : 'Passkey (not available in this browser)', () => void addPasskey(), !prfOk)] }), message && _jsx("p", { id: "WALLET_RECOVERY_METHODS_MESSAGE", style: formKitStyle.muted, children: message })] }));
+    return (_jsxs("div", { id: "WALLET_RECOVERY_METHODS", style: configSectionStyle.securityColumn, children: [ask && _jsx(PasswordPromptDialog, { title: ask.title, message: "Enter your wallet password to continue.", confirmLabel: "Continue", onClose: () => setAsk(null), onConfirm: async (password) => { await ask.run(password); setAsk(null); } }), _jsx("p", { style: formKitStyle.heading, children: "Recovery Methods" }), _jsx("p", { style: formKitStyle.muted, children: "Your Secret Recovery Phrase is always needed to recover this wallet. Together with any ONE method below it recovers the wallet if you forget the password. Keep each method apart from the phrase." }), shown && (_jsxs("div", { id: "WALLET_RECOVERY_KEY_SHOWN", style: formKitStyle.box(0), children: [_jsx("p", { style: formKitStyle.heading, children: shown.label || TITLES[shown.kind] }), _jsx("p", { style: formKitStyle.muted, children: "Save this key now. It is shown only once and cannot recover the wallet without your phrase." }), _jsxs("div", { style: configSectionStyle.qrBox, children: [_jsx(KeyQr, { text: shown.key }), _jsx("p", { id: "WALLET_RECOVERY_KEY_TEXT", style: configSectionStyle.totpKeyText, children: groupRecoveryKey(shown.key) })] }), _jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_RECOVERY_KEY_DOWNLOAD', 'Download', () => platform.saveFile(recoveryFileName(shown.kind), recoveryFileText(shown.key, shown.kind, shown.label || TITLES[shown.kind]), 'application/json')) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_RECOVERY_KEY_COPY', 'Copy key', () => void platform.copyText(shown.key).catch(() => undefined)) })] })] })), _jsx("p", { style: formKitStyle.heading, children: "Your methods" }), extra.length === 0 && _jsx("p", { style: formKitStyle.muted, children: "None yet besides the phrase." }), extra.map((m) => (_jsxs("div", { id: `WALLET_RECOVERY_METHOD_${m.id}`, style: configSectionStyle.passkeyRow, children: [_jsx("span", { style: configSectionStyle.passkeyName, children: TITLES[m.type] ?? m.type }), _jsx("a", { href: "#", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); test(m); }, children: "Test" }), _jsx("a", { href: "#", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); remove(m); }, children: "Remove" })] }, m.id))), extra.length > 0 && _jsx("input", { id: "WALLET_RECOVERY_TEST_INPUT", autoComplete: "off", placeholder: "To test a key, paste it here", value: testKey, onChange: (e) => setTestKey(e.target.value), style: formKitStyle.input }), _jsx("p", { style: formKitStyle.heading, children: "Add a method" }), _jsxs("div", { style: configSectionStyle.manageGroup, children: [button('WALLET_ADD_FILE', 'Recovery file or paper key', () => addKey('recovery-file', 'Recovery file')), button('WALLET_ADD_PASSKEY', prfOk ? 'Passkey (fingerprint or face)' : 'Passkey (not available in this browser)', () => { setMessage(''); setPasskeyStep('ready'); }, !prfOk || passkeyStep !== 'closed')] }), passkeyStep !== 'closed' && (_jsxs("div", { id: "WALLET_PASSKEY_STEP", style: formKitStyle.box(0), children: [_jsx("p", { style: formKitStyle.heading, children: "Add a passkey" }), _jsx("p", { style: formKitStyle.muted, children: "Your device will ask you to confirm with your fingerprint, face or screen lock. The passkey is kept by your device or password manager, and it makes a recovery key that works together with your Secret Recovery Phrase. Your device may call this \"signing in\"; here it creates a recovery key." }), _jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_PASSKEY_CONTINUE', passkeyStep === 'waiting' ? 'Waiting for your device...' : 'Continue', () => void addPasskey(), passkeyStep === 'waiting') }), _jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_PASSKEY_CANCEL', 'Cancel', () => setPasskeyStep('closed')) })] })] })), message && _jsx("p", { id: "WALLET_RECOVERY_METHODS_MESSAGE", style: formKitStyle.muted, children: message })] }));
 }

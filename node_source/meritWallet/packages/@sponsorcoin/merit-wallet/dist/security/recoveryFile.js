@@ -4,5 +4,19 @@ export function parseRecoveryKey(text) {
     const found = KEY_PATTERN.exec(String(text ?? '').replace(/[\s-]/g, ''));
     return found ? found[0].toLowerCase() : undefined;
 }
+export function recoveryFileText(key, kind, label, now = new Date()) {
+    return JSON.stringify({
+        format: 'merit-recovery-key',
+        version: 1,
+        kind,
+        label,
+        createdAt: now.toISOString(),
+        key: key.toLowerCase(),
+        note: 'Keep this file apart from your Secret Recovery Phrase. It cannot recover the wallet by itself: recovery needs the phrase and this key.',
+    }, null, 2);
+}
+export function recoveryFileName(kind, now = new Date()) {
+    return `merit-wallet-${kind}-${now.toISOString().slice(0, 10)}.json`;
+}
 /** The key as groups of 8 for reading aloud or copying from paper. */
 export const groupRecoveryKey = (key) => key.toLowerCase().replace(/(.{8})(?=.)/g, '$1 ');

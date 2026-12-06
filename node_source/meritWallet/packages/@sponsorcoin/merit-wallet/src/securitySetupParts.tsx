@@ -391,11 +391,8 @@ function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordConten
 
 function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passkey' | 'totp'; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string }) {
   const [, setTick] = useState(0);
-  const [localOn, setLocalOn] = useState(false);
-  const { signIn } = host;
+  const [, setLocalOn] = useState(false);
   const totp = kind === 'totp';
-  const enrolled = signIn ? signIn.enrolled()[kind] : localOn;
-  const active = signIn ? signIn.options()[kind] : localOn;
   const supported = totp || (!!host.credentials && passkeysSupported(host.credentials));
   const refresh = () => setTick((n) => n + 1);
   return (

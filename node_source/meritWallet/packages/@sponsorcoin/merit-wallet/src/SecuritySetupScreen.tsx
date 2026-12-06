@@ -6,8 +6,7 @@
 // The password is always on. The host supplies what is kept and checked (enrollTotp / enrollPasskey / signIn); an option the host does not supply is not offered.
 'use client';
 
-import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { configSectionStyle, formKitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useState } from 'react';
 import { onSecuritySectionOpened, openWhenAllowed } from './security/securityGate';
 import { passkeysSupported, type PasskeyRegistration } from './security/passkey';

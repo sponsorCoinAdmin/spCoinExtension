@@ -235,11 +235,8 @@ function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordConten
 }
 function SecurityOptionPage({ kind, host, onClose, makeSecret }) {
     const [, setTick] = useState(0);
-    const [localOn, setLocalOn] = useState(false);
-    const { signIn } = host;
+    const [, setLocalOn] = useState(false);
     const totp = kind === 'totp';
-    const enrolled = signIn ? signIn.enrolled()[kind] : localOn;
-    const active = signIn ? signIn.options()[kind] : localOn;
     const supported = totp || (!!host.credentials && passkeysSupported(host.credentials));
     const refresh = () => setTick((n) => n + 1);
     return (_jsxs("div", { id: totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL', "data-panel": totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL', style: box, children: [_jsx(OptionTitle, { id: totp ? 'WALLET_SIGN_IN_TOTP' : 'WALLET_SIGN_IN_PASSKEY', title: totp ? 'Use authenticator app' : supported ? 'Use passkey (fingerprint or face unlock)' : 'Use passkey (not available in this browser)', info: totp ? TOTP_INFO : PASSKEY_INFO, details: totp ? totpSteps : undefined }), totp ? _jsx(AuthenticatorSetupBody, { host: host, makeSecret: makeSecret, onEnrolled: () => { setLocalOn(true); refresh(); }, onClose: onClose }) : _jsx(PasskeySetupBody, { host: host, onEnrolled: () => { setLocalOn(true); refresh(); } })] }));

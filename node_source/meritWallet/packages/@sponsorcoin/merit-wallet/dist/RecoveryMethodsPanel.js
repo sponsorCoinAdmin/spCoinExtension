@@ -20,8 +20,6 @@ const TITLES = {
 /** 2026-12-04 (owner: "do what is viable"): up to TWO recovery passkeys (for example a phone and a laptop), ids 'passkey' and 'passkey-2'. */
 const MAX_PASSKEYS = 2;
 const methodTitle = (m) => (m.type === 'passkey-prf' && m.id !== 'passkey' ? `Recovery passkey ${m.id.replace(/^passkey-?/, '') || '2'}` : TITLES[m.type] ?? m.type);
-const KEY_KINDS = ['recovery-file'];
-const isKeyKind = (type) => KEY_KINDS.includes(type);
 export function KeyQr({ text }) {
     const modules = qrModules(text);
     const quiet = 4;
@@ -37,7 +35,7 @@ export default function RecoveryMethodsPanel({ which, api, credentials, accountL
     const [testKey, setTestKey] = useState('');
     // 2026-12-04 (owner): a passing Test shows its line in throbbing green
     const [testResult, setTestResult] = useState('');
-    const [label, setLabel] = useState('');
+    const [, setLabel] = useState('');
     const [shown, setShown] = useState(null);
     const [message, setMessage] = useState('');
     // 2026-12-04 (owner: replace the browser's confirm box): making a new key when one exists first shows a yellow warning in the message spot, with Continue and Cancel

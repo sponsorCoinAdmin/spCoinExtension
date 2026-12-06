@@ -241,10 +241,10 @@ export function TokenSellSwapPanel() {
   );
 }
 
-/** Read from tradeData.sendTokenContract, the field the web app's useSendTokenContract reads. */
+/** Read from activeTokens.sendTokenContract, the field the web app's useSendTokenContract reads. */
 export function TokenSendPanel() {
   const { exchangeContext } = useExchangeContext();
-  const tokenContract = exchangeContext?.apiCoreSyncedMembers?.tradeData?.sendTokenContract;
+  const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.sendTokenContract;
   return (
     <TokenSlotDetailPanel
       panelEnum={SP_COIN_DISPLAY.TOKEN_SEND_PANEL}

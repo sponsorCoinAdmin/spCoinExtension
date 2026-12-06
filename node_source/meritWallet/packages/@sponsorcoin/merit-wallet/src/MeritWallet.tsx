@@ -73,6 +73,7 @@ import {
   useExchangeContext,
   useSellTokenContract,
   useBuyTokenContract,
+  useSendTokenContract,
   useActiveListPanelParams,
   useUniBuyTokenContract,
   useSlippage,
@@ -1056,6 +1057,8 @@ function MeritWalletInner({
   // own doc comment).
   const [sellTokenContract, setSellTokenContract] = useSellTokenContract();
   const [buyTokenContract, setBuyTokenContract] = useBuyTokenContract();
+  // 2026-12-06 (owner): the Send token is activeTokens.sendTokenContract in the exchange context, like the other tabs' tokens, not a pick kept only in this component
+  const [sendTokenContract, setSendTokenContract] = useSendTokenContract();
   // the wallet's Swap tab quotes through Uniswap, whose buy token is its own (the 0x buy token above is a different context): it is the sell picker's peer
   const [uniBuyTokenContract, setUniBuyTokenContract] = useUniBuyTokenContract();
   const activeListParams = useActiveListPanelParams();
@@ -1566,7 +1569,14 @@ function MeritWalletInner({
       decimals: 18,
     };
   }, [resolvedTokenRows, resolvedNetworkRows, nativeMeta]);
-  const sendTokenEntry: PickedEntry = selections.sendToken ?? nativeSendEntry;
+  const sendTokenEntry: PickedEntry = sendTokenContract
+    ? { symbol: sendTokenContract.symbol, name: sendTokenContract.name, address: sendTokenContract.address as string, iconSrc: sendTokenContract.logoURL, decimals: sendTokenContract.decimals }
+    : nativeSendEntry;
+  // until one is picked the Send token is the network's native token; it is stored, so the context shows it (a chain change clears it and this writes the new chain's)
+  useEffect(() => {
+    if (!sendTokenContract && nativeMeta) setSendTokenContract(nativeMeta as TokenContract);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendTokenContract, nativeMeta?.address, nativeMeta?.chainId]);
   // 2026-10-30, on request ("animate the Send tab like you animated the Swap tab with the step tab on") - with the Steps checkbox checked the
   // Send click opens the step popup (Confirm Send -> Send Complete, with the receipt behind a scroll) instead of sending at once. A plain
   // transfer has no approve stage. The popup's state lives in plainSendStepStore (reading the receipt opens MESSAGE_PANEL).
@@ -2217,16 +2227,10 @@ function MeritWalletInner({
             if (address) commitViaReceiver(mode === 'sellToken' ? 'sell' : 'buy|Zero X', (a) => (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(a as TokenContract))(asset);
             else (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(undefined);
           } else {
-            setSelections((prev) => ({
-              ...prev,
-              [mode]: {
-                symbol: token.symbol,
-                name: token.name,
-                address,
-                iconSrc: token.logoURL,
-                decimals: token.decimals,
-              },
-            }));
+            // the Send field's pick goes through the same receiver the engine's own Send pill uses, into activeTokens.sendTokenContract
+            engineTrace('activeList:slotCommit', { mode, address: String(address ?? '') });
+            if (address) commitViaReceiver('send', (a) => setSendTokenContract(a as TokenContract))(asset);
+            else setSendTokenContract(undefined);
           }
           closeListOverlay();
         },
@@ -3314,6 +3318,8 @@ function MeritWalletInner({
     if (!listPanelOpen || activeListMode || activeListParams?.feedType !== FEED_TYPE.REMOTE_TOKEN_LIST) return undefined;
     const m = /^(Uniswap|Zero X) (Buy|Sell) Token Select$/.exec(String(activeListParams?.title ?? ''));
     if (!m) return undefined;
+    // 2026-12-06 (owner): opened from the Sponsor tab, the sell list picks the token to sponsor with, so it is named for that, with no engine tag
+    if (activeTab === 'SPONSOR' && m[2] === 'Sell') return 'Select Token to Sponsor';
     return engineTitle(m[2] as 'Buy' | 'Sell', m[1] === 'Uniswap' ? 'Uniswap V3' : 'Zero X');
   })();
   const panelTitle = messageVisible && confirmTitle
@@ -3360,7 +3366,7 @@ function MeritWalletInner({
     activeListMode === 'buyToken' ||
     activeListMode === 'sendToken'
       // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
-      ? (activeListMode === 'sellToken' ? 'Select Token to Sell' : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
+      ? (activeListMode === 'sellToken' ? (activeTab === 'SPONSOR' ? 'Select Token to Sponsor' : 'Select Token to Sell') : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
       : activeListMode === 'rewardsAccount'
         ? (activeListParams?.title ?? 'Select Rewards Account')
       : activeListMode === 'sendRecipient'

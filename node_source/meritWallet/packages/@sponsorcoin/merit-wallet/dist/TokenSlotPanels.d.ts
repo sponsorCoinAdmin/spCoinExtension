@@ -15,5 +15,5 @@ export declare function TokenBuyPanel(): import("react").JSX.Element;
 export declare function TokenSellPanel(): import("react").JSX.Element;
 export declare function TokenBuySwapPanel(): import("react").JSX.Element;
 export declare function TokenSellSwapPanel(): import("react").JSX.Element;
-/** Read from tradeData.sendTokenContract, the field the web app's useSendTokenContract reads. */
+/** Read from activeTokens.sendTokenContract, the field the web app's useSendTokenContract reads. */
 export declare function TokenSendPanel(): import("react").JSX.Element;

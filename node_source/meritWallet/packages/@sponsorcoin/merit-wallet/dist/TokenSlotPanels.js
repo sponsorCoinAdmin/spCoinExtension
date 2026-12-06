@@ -106,9 +106,9 @@ export function TokenSellSwapPanel() {
     const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.swapSellTokenContract ?? exchangeContext?.apiCoreSyncedMembers?.tradeData?.sellTokenContract;
     return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_SELL_SWAP_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_SELL_SWAP_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_SELL_SWAP_LOGO, containerId: "TOKEN_SELL_SWAP_PANEL", tokenContract: tokenContract, emptyTitle: "No sell token selected." }));
 }
-/** Read from tradeData.sendTokenContract, the field the web app's useSendTokenContract reads. */
+/** Read from activeTokens.sendTokenContract, the field the web app's useSendTokenContract reads. */
 export function TokenSendPanel() {
     const { exchangeContext } = useExchangeContext();
-    const tokenContract = exchangeContext?.apiCoreSyncedMembers?.tradeData?.sendTokenContract;
+    const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.sendTokenContract;
     return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_SEND_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_SEND_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_SEND_LOGO, containerId: "TOKEN_SEND_PANEL", tokenContract: tokenContract, emptyTitle: "No send token selected." }));
 }

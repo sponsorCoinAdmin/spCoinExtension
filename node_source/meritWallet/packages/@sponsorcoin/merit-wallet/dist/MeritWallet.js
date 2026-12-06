@@ -54,7 +54,7 @@ import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
-import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforceRadioPanelGroups, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useActiveListPanelParams, useUniBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS, } from '@sponsorcoin/spcoin-exchange-engine';
+import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforceRadioPanelGroups, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useActiveListPanelParams, useUniBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS, } from '@sponsorcoin/spcoin-exchange-engine';
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
@@ -349,6 +349,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // own doc comment).
     const [sellTokenContract, setSellTokenContract] = useSellTokenContract();
     const [buyTokenContract, setBuyTokenContract] = useBuyTokenContract();
+    // 2026-12-06 (owner): the Send token is activeTokens.sendTokenContract in the exchange context, like the other tabs' tokens, not a pick kept only in this component
+    const [sendTokenContract, setSendTokenContract] = useSendTokenContract();
     // the wallet's Swap tab quotes through Uniswap, whose buy token is its own (the 0x buy token above is a different context): it is the sell picker's peer
     const [uniBuyTokenContract, setUniBuyTokenContract] = useUniBuyTokenContract();
     const activeListParams = useActiveListPanelParams();
@@ -845,7 +847,15 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             decimals: 18,
         };
     }, [resolvedTokenRows, resolvedNetworkRows, nativeMeta]);
-    const sendTokenEntry = selections.sendToken ?? nativeSendEntry;
+    const sendTokenEntry = sendTokenContract
+        ? { symbol: sendTokenContract.symbol, name: sendTokenContract.name, address: sendTokenContract.address, iconSrc: sendTokenContract.logoURL, decimals: sendTokenContract.decimals }
+        : nativeSendEntry;
+    // until one is picked the Send token is the network's native token; it is stored, so the context shows it (a chain change clears it and this writes the new chain's)
+    useEffect(() => {
+        if (!sendTokenContract && nativeMeta)
+            setSendTokenContract(nativeMeta);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sendTokenContract, nativeMeta?.address, nativeMeta?.chainId]);
     // 2026-10-30, on request ("animate the Send tab like you animated the Swap tab with the step tab on") - with the Steps checkbox checked the
     // Send click opens the step popup (Confirm Send -> Send Complete, with the receipt behind a scroll) instead of sending at once. A plain
     // transfer has no approve stage. The popup's state lives in plainSendStepStore (reading the receipt opens MESSAGE_PANEL).
@@ -1493,16 +1503,12 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                             (mode === 'sellToken' ? setSellTokenContract : setBuyTokenContract)(undefined);
                     }
                     else {
-                        setSelections((prev) => ({
-                            ...prev,
-                            [mode]: {
-                                symbol: token.symbol,
-                                name: token.name,
-                                address,
-                                iconSrc: token.logoURL,
-                                decimals: token.decimals,
-                            },
-                        }));
+                        // the Send field's pick goes through the same receiver the engine's own Send pill uses, into activeTokens.sendTokenContract
+                        engineTrace('activeList:slotCommit', { mode, address: String(address ?? '') });
+                        if (address)
+                            commitViaReceiver('send', (a) => setSendTokenContract(a))(asset);
+                        else
+                            setSendTokenContract(undefined);
                     }
                     closeListOverlay();
                 },
@@ -2603,6 +2609,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         const m = /^(Uniswap|Zero X) (Buy|Sell) Token Select$/.exec(String(activeListParams?.title ?? ''));
         if (!m)
             return undefined;
+        // 2026-12-06 (owner): opened from the Sponsor tab, the sell list picks the token to sponsor with, so it is named for that, with no engine tag
+        if (activeTab === 'SPONSOR' && m[2] === 'Sell')
+            return 'Select Token to Sponsor';
         return engineTitle(m[2], m[1] === 'Uniswap' ? 'Uniswap V3' : 'Zero X');
     })();
     const panelTitle = messageVisible && confirmTitle
@@ -2649,7 +2658,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                                     activeListMode === 'buyToken' ||
                                                                                     activeListMode === 'sendToken'
                                                                                     // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
-                                                                                    ? (activeListMode === 'sellToken' ? 'Select Token to Sell' : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
+                                                                                    ? (activeListMode === 'sellToken' ? (activeTab === 'SPONSOR' ? 'Select Token to Sponsor' : 'Select Token to Sell') : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
                                                                                     : activeListMode === 'rewardsAccount'
                                                                                         ? (activeListParams?.title ?? 'Select Rewards Account')
                                                                                         : activeListMode === 'sendRecipient'

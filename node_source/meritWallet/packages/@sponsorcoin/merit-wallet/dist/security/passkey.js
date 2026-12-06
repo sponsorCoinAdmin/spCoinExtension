@@ -12,23 +12,34 @@ export function toBase64Url(bytes) {
         text += String.fromCharCode(byte);
     return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+/**
+ * 2026-12-04 (owner: "I do not have a security key, and my iPhone has no passkey for this"): ask the browser for the passkey on THIS device (Windows Hello, the browser's own password manager, a fingerprint or face unlock) and leave the phone QR code and the security key out of its dialog.
+ * `hints` is a newer WebAuthn option (Chrome 128 and later; others ignore it), so it is added outside the typed options.
+ */
+const THIS_DEVICE_ONLY = { hints: ['client-device'] };
+const SECURITY_KEY_ONLY = { hints: ['security-key'] };
 export async function registerPasskey(user, credentials, // injected by the host (the device is only touched in the host adapter)
-random = (length) => crypto.getRandomValues(new Uint8Array(length))) {
+random = (length) => crypto.getRandomValues(new Uint8Array(length)), kind = 'device') {
+    // 2026-12-05 (owner): a security key is a roaming authenticator (USB / NFC), so it asks for "cross-platform" and a hint for security keys; the PIN is not required, because many keys have none (touching the key proves it is there)
+    const securityKey = kind === 'security-key';
     const created = (await credentials.create({
         publicKey: {
             challenge: random(32),
             rp: { name: 'Merit Wallet' },
             user: { id: new TextEncoder().encode(user.id), name: user.name, displayName: user.name },
             pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-            authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+            authenticatorSelection: securityKey
+                ? { authenticatorAttachment: 'cross-platform', residentKey: 'discouraged', userVerification: 'discouraged' }
+                : { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'preferred' },
             timeout: 60000,
+            ...(securityKey ? SECURITY_KEY_ONLY : THIS_DEVICE_ONLY),
         },
     }));
     if (!created)
         throw new Error('The passkey was not created.');
     const response = created.response;
     const key = typeof response.getPublicKey === 'function' ? response.getPublicKey() : null;
-    return { credentialId: toBase64Url(created.rawId), publicKey: key ? toBase64Url(key) : undefined };
+    return { credentialId: toBase64Url(created.rawId), publicKey: key ? toBase64Url(key) : undefined, ...(securityKey ? { kind: 'security-key' } : {}) };
 }
 export function fromBase64Url(text) {
     const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
@@ -40,7 +51,9 @@ export function fromBase64Url(text) {
  * This is a check on THIS device: it proves the person is present, it is not a server check (the signature is not verified against a server challenge).
  */
 export async function assertPasskey(credentialIds, credentials, // injected by the host (the device is only touched in the host adapter)
-random = (length) => crypto.getRandomValues(new Uint8Array(length))) {
+random = (length) => crypto.getRandomValues(new Uint8Array(length)), 
+/** 2026-12-05 (owner): a security key is among the registered credentials: the browser's dialog must then offer keys too (no "this device only" hint), and a key with no PIN cannot meet "required" verification, so it is only preferred. */
+allowSecurityKey = false) {
     if (credentialIds.length === 0)
         return false;
     try {
@@ -48,8 +61,9 @@ random = (length) => crypto.getRandomValues(new Uint8Array(length))) {
             publicKey: {
                 challenge: random(32),
                 allowCredentials: credentialIds.map((id) => ({ type: 'public-key', id: fromBase64Url(id) })),
-                userVerification: 'required',
+                userVerification: allowSecurityKey ? 'preferred' : 'required',
                 timeout: 60000,
+                ...(allowSecurityKey ? {} : THIS_DEVICE_ONLY),
             },
         });
         return !!got;
@@ -73,6 +87,7 @@ export async function derivePrfSecret(credentials, credentialId, random = (lengt
             ...(credentialId ? { allowCredentials: [{ type: 'public-key', id: fromBase64Url(credentialId) }] } : {}),
             userVerification: 'required',
             timeout: 60000,
+            ...THIS_DEVICE_ONLY,
             extensions: { prf: { eval: { first: PRF_SALT } } },
         },
     }));
@@ -89,8 +104,9 @@ export async function registerPrfPasskey(user, credentials, random = (length) =>
             rp: { name: 'Merit Wallet' },
             user: { id: new TextEncoder().encode(user.id), name: user.name, displayName: user.name },
             pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-            authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+            authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
             timeout: 60000,
+            ...THIS_DEVICE_ONLY,
             extensions: { prf: { eval: { first: PRF_SALT } } },
         },
     }));

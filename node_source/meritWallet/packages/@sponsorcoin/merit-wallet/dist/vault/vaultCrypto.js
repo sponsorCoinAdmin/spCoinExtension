@@ -249,7 +249,8 @@ export async function rewrapVaultKey(vault, key, newPassword) {
     };
 }
 export const PHRASE_METHOD_ID = 'phrase';
-const HIGH_ENTROPY_TYPES = new Set(['recovery-file', 'passkey-prf']);
+// 2026-12-05: 'personal-questions' hands the vault a random 256-bit key too (the answers only unlock that key, see security/personalQuestions.ts), so it is a high-entropy type
+const HIGH_ENTROPY_TYPES = new Set(['recovery-file', 'passkey-prf', 'personal-questions']);
 const SECOND_TYPES = new Set(['recovery-code', ...HIGH_ENTROPY_TYPES]);
 export const isHighEntropyRecoveryType = (type) => HIGH_ENTROPY_TYPES.has(type);
 /** The rule a secret must meet for its type, or '' when it does. A short code is allowed (the owner's choice) because the phrase is always required as well. */
@@ -317,6 +318,12 @@ export function recoveryRecordProblem(record) {
         return 'The recovery record has an extra method of an unknown type.';
     if (new Set(r.second.map((e) => e.id)).size !== r.second.length)
         return 'The recovery record has two methods with the same id.';
+    if (r.pair !== undefined) {
+        const p = r.pair;
+        const ids = Array.isArray(p.ids) ? p.ids : [];
+        if (ids.length !== 2 || ids[0] === ids[1] || !ids.every((id) => typeof id === 'string' && r.second.some((e) => e.id === id)) || !text(p.salt) || !text(p.iv) || !text(p.wrapped) || !Array.isArray(p.types) || p.types.length !== 2)
+            return 'The recovery without the seed phrase record is damaged.';
+    }
     return '';
 }
 /** Build a record for K: the phrase half and one envelope per extra method. At least one extra method is required. */
@@ -364,7 +371,9 @@ export async function setSecondMethod(record, dataKey, phrase, method) {
     try {
         const envelope = await wrapHalf(method, s2);
         const exists = record.second.some((e) => e.id === method.id);
-        return { ...record, second: exists ? record.second.map((e) => (e.id === method.id ? envelope : e)) : [...record.second, envelope] };
+        const next = { ...record, second: exists ? record.second.map((e) => (e.id === method.id ? envelope : e)) : [...record.second, envelope] };
+        // a replaced method has a new secret: recovery without the phrase that used it is no longer valid
+        return exists && record.pair?.ids.includes(method.id) ? disablePhraseFree(next) : next;
     }
     finally {
         s2.fill(0);
@@ -376,7 +385,76 @@ export function removeSecondMethod(record, id) {
         throw new Error('That recovery method is not enrolled for this wallet.');
     if (record.second.length < 2)
         throw new Error('A wallet needs at least one extra recovery method besides the Secret Recovery Phrase. Add another first.');
-    return { ...record, second: record.second.filter((e) => e.id !== id) };
+    const next = { ...record, second: record.second.filter((e) => e.id !== id) };
+    return record.pair?.ids.includes(id) ? disablePhraseFree(next) : next;
+}
+async function derivePairKey(a, b, salt) {
+    const [x, y] = [a, b].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
+    const material = await subtle().importKey('raw', enc.encode(`merit-wallet-recovery-pair-v1\0${x.type}\0${recoverySecretText(x)}\0${y.type}\0${recoverySecretText(y)}`), 'PBKDF2', false, ['deriveKey']);
+    return subtle().deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: DEFAULT_PBKDF2_ITERATIONS }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+/** The two methods recovery without the seed phrase needs, or undefined when it is off. */
+export const phraseFreePair = (record) => (record.pair ? [0, 1].map((i) => ({ id: record.pair.ids[i], type: record.pair.types[i] })) : undefined);
+/** Turn on recovery without the seed phrase: S1 is also locked under the two methods together. The phrase and both methods' secrets are checked first (a wrong one throws WrongPasswordError). */
+export async function enablePhraseFree(record, phrase, first, second) {
+    if (first.id === second.id)
+        throw new Error('Choose two different recovery methods.');
+    assertSecondMethod(first);
+    assertSecondMethod(second);
+    const envelopeA = record.second.find((e) => e.id === first.id);
+    const envelopeB = record.second.find((e) => e.id === second.id);
+    if (!envelopeA || !envelopeB)
+        throw new Error('Both methods must already be set up for this wallet.');
+    const s1 = await unwrapHalf(record.phrase, phrase);
+    const checkA = await unwrapHalf(envelopeA, first);
+    const checkB = await unwrapHalf(envelopeB, second);
+    checkA.fill(0);
+    checkB.fill(0);
+    try {
+        const [x, y] = [first, second].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
+        const salt = randomBytes(16);
+        const iv = randomBytes(12);
+        const key = await derivePairKey(first, second, salt);
+        const wrapped = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv }, key, s1));
+        return { ...record, pair: { ids: [x.id, y.id], types: [x.type, y.type], salt: toBase64(salt), iv: toBase64(iv), wrapped: toBase64(wrapped) } };
+    }
+    finally {
+        s1.fill(0);
+    }
+}
+/** Turn recovery without the seed phrase off. */
+export function disablePhraseFree(record) {
+    const { pair: _pair, ...rest } = record;
+    return rest;
+}
+/** Recover K from the TWO chosen methods, with no phrase. Throws WrongPasswordError for a wrong secret. */
+export async function recoverKeyWithoutPhrase(record, first, second) {
+    const bad = recoveryRecordProblem(record);
+    if (bad)
+        throw new Error(bad);
+    const pair = record.pair;
+    if (!pair)
+        throw new Error('Recovery without the seed phrase is not turned on for this wallet.');
+    if (first.id === second.id || ![first.id, second.id].every((id) => pair.ids.includes(id)))
+        throw new Error('Enter the two recovery methods you chose for recovery without the seed phrase.');
+    let s1;
+    try {
+        const key = await derivePairKey(first, second, fromBase64(pair.salt));
+        s1 = new Uint8Array(await subtle().decrypt({ name: 'AES-GCM', iv: fromBase64(pair.iv) }, key, fromBase64(pair.wrapped)));
+        if (s1.length !== 32)
+            throw new Error('Invalid recovery half.');
+    }
+    catch {
+        throw new WrongPasswordError();
+    }
+    const envelope = record.second.find((e) => e.id === first.id);
+    if (!envelope)
+        throw new Error('That recovery method is not enrolled for this wallet.');
+    const s2 = await unwrapHalf(envelope, first);
+    const key = xor32(s1, s2);
+    s1.fill(0);
+    s2.fill(0);
+    return key;
 }
 /** The ids and types a record holds (never the envelopes' contents). The phrase is listed first. */
 export const recordMethods = (record) => [{ id: record.phrase.id, type: record.phrase.type }, ...record.second.map(({ id, type }) => ({ id, type }))];

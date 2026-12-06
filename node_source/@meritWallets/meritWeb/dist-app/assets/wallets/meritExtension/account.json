@@ -1,0 +1,7 @@
+{
+  "name": "Merit (Ext)",
+  "type": "software",
+  "website": "https://www.merit.me",
+  "description": "The Merit browser extension holds accounts and approves requests in its own window.",
+  "icon": "wallet.png"
+}

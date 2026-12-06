@@ -72,6 +72,7 @@ type VaultRequest =
   | { type: 'merit/vault/enableRecovery'; password: string; recoveryCode: string }
   | { type: 'merit/vault/call'; method: string; args: unknown[] }
   | { type: 'merit/vault/unlock'; password: string }
+  | { type: 'merit/vault/verifyPassword'; password: string }
   | { type: 'merit/vault/lock' }
   | { type: 'merit/vault/changePassword'; oldPassword: string; newPassword: string }
   | { type: 'merit/vault/setAutoLock'; minutes: number }
@@ -144,7 +145,7 @@ const ready: Promise<boolean> = savedAutoLock.then(() => session.restore()).catc
 const accounts = new WalletAccounts(session);
 // 2026-12-04 (docs/design/vaultRecoveryDesign.txt R9): the recovery, contact and server-share calls run on the shared vault capability over THIS session and accounts, so the extension has the same calls as the web wallet
 const vaultParts = createLocalVaultParts({ storage: chromeVaultStorage, existing: { session, accounts } });
-const CAPABILITY_CALLS = new Set(['revealRecoveryCode', 'updateRecoveryCode', 'listRecoveryMethods', 'addRecoveryMethod', 'removeRecoveryMethod', 'checkRecoveryMethod']);
+const CAPABILITY_CALLS = new Set(['revealRecoveryCode', 'updateRecoveryCode', 'listRecoveryMethods', 'addRecoveryMethod', 'removeRecoveryMethod', 'checkRecoveryMethod', 'phraseFreeRecoveryMethods', 'recoverWithoutPhrase', 'enablePhraseFreeRecovery', 'disablePhraseFreeRecovery']);
 const credentialArgs = (args: unknown[]): unknown[] => args.map((a, i) => (i === 0 && typeof a === 'string' ? { kind: 'password', value: a } : a));
 const approvals = new ApprovalController();
 const signer = new LocalSigner({
@@ -191,7 +192,7 @@ async function handle(request: VaultRequest): Promise<VaultResponse> {
         if (typeof request.method !== 'string' || !CAPABILITY_CALLS.has(request.method) || !Array.isArray(request.args)) return { ok: false, error: 'invalid-request' };
         const fn = (vaultParts.vault as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[request.method];
         // the methods that take a credential get the password as their first argument; the others take their arguments as they are
-        const takesCredential = !['listRecoveryMethods'].includes(request.method);
+        const takesCredential = !['listRecoveryMethods', 'phraseFreeRecoveryMethods', 'recoverWithoutPhrase'].includes(request.method);
         const result = await fn(...(takesCredential ? credentialArgs(request.args) : request.args));
         return snapshot({ result });
       }
@@ -211,6 +212,11 @@ async function handle(request: VaultRequest): Promise<VaultResponse> {
         await accounts.setRecoveryCode(request.recoveryCode);
         return snapshot();
       }
+      case 'merit/vault/verifyPassword':
+        // 2026-12-05 (owner): the unlock screen checks the password before it asks any passkey / authenticator step; nothing is unlocked
+        if (typeof request.password !== 'string' || !request.password) return { ok: false, error: 'invalid-request' };
+        await session.verifyPassword(request.password);
+        return snapshot();
       case 'merit/vault/unlock':
         if (typeof request.password !== 'string' || !request.password) return { ok: false, error: 'invalid-request' };
         await session.unlock(request.password);

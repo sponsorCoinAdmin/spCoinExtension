@@ -74,6 +74,8 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     // undefined while the first read is in flight: the screen stays blank so a wallet that exists never flashes the setup page.
     const [hasWallet, setHasWallet] = useState(undefined);
     const [recoveryMethods, setRecoveryMethods] = useState([]);
+    // 2026-12-04 (owner): the two methods that recover the wallet with no seed phrase, when the wallet turned that on
+    const [phraseFreeMethods, setPhraseFreeMethods] = useState([]);
     const [recoveryStatus, setRecoveryStatus] = useState({ vaultVersion: null, recoveryMethodTypes: [] });
     // Setup stays up through the recovery-phrase step even though the vault already exists by then.
     const [setupOpen, setSetupOpen] = useState(false);
@@ -82,6 +84,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     const refresh = useCallback(async () => {
         setHasWallet(await core.vault.hasWallet().catch(() => false));
         setRecoveryMethods(await core.vault.recoveryMethods().catch(() => []));
+        setPhraseFreeMethods((await core.vault.phraseFreeRecoveryMethods?.().catch(() => [])) ?? []);
         setRecoveryStatus(await core.vault.recoveryStatus().catch(() => ({ vaultVersion: null, recoveryMethodTypes: [] })));
         try {
             setAddress(core.vault.isUnlocked() ? core.vault.activeAddress() ?? core.vault.accounts()[0]?.address : undefined);
@@ -322,6 +325,9 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
                     await refresh();
                 },
                 recoveryMethods,
+                phraseFreeRecovery: phraseFreeMethods.length === 2 && core.vault.recoverWithoutPhrase
+                    ? { methods: phraseFreeMethods, recover: async (methods, newPassword) => { await core.vault.recoverWithoutPhrase(methods, newPassword); await refresh(); } }
+                    : undefined,
                 onLegacyRecoverWallet: async (phrase, newPassword) => {
                     await core.vault.recoverFromPhrase(phrase, { kind: 'password', value: newPassword });
                     await refresh();

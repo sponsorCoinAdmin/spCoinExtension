@@ -4,7 +4,8 @@
 // The file holds NO phrase: on its own it recovers nothing (the Secret Recovery Phrase is always required as well).
 export type RecoveryKeyKind = 'recovery-file';
 
-const KEY_PATTERN = /[0-9a-f]{64}/i;
+// 2026-12-04 (owner: a key with extra characters on the end passed the Test): the 64 hex characters must stand alone, not be the start (or end) of a longer run of hex digits. A recovery file still works: its key sits between quotes.
+const KEY_PATTERN = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/i;
 
 /** The 64 hex characters in `text` (a pasted key, or the contents of a recovery file), or undefined. */
 export function parseRecoveryKey(text: string): string | undefined {

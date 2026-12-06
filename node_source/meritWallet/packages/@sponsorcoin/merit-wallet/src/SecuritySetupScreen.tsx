@@ -9,12 +9,11 @@
 import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { isAccessRequired, onSecuritySectionOpened, setAccessRequired } from './security/securityGate';
-import { usePlatform } from './platform/platform';
+import { onSecuritySectionOpened, openWhenAllowed } from './security/securityGate';
 import { passkeysSupported, type PasskeyRegistration } from './security/passkey';
 import type { SignInHost, SignInOptions } from './security/signInOptions';
 import { generateTotpSecret } from './security/totp';
-import { AuthenticatorSetupBody, muted, OptionTitle, PASSKEY_INFO, PASSWORD_INFO, PasskeySetupBody, TOTP_INFO, totpSteps } from './securitySetupParts';
+import { AccessRequiredCheckbox, AuthenticatorSetupBody, HeadingWithInfo, SIGN_IN_SECURITY_INFO, muted, OptionTitle, PASSKEY_INFO, PASSWORD_INFO, PasskeySetupBody, TOTP_INFO, totpSteps } from './securitySetupParts';
 
 export { OptionTitle, PASSKEY_INFO, TOTP_INFO } from './securitySetupParts';
 
@@ -56,14 +55,6 @@ export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credent
   const [listShown, setListShown] = useState(false);
   const listHidden = !onDone && !listShown;
   useEffect(() => onSecuritySectionOpened(() => { setListShown(false); }), []);
-  // 2026-12-04 (owner): "Access Security Required" -- kept on this device; checked asks for the password before Wallet Security opens
-  const platform = usePlatform();
-  const [accessRequired, setAccessRequiredState] = useState(isAccessRequired());
-  useEffect(() => {
-    const next = platform.storage.get('meritWallet.accessSecurityRequired') !== 'false';
-    setAccessRequired(next);
-    setAccessRequiredState(next);
-  }, [platform]);
   const canPasskey = !!enrollPasskey && !!credentials && passkeysSupported(credentials);
 
   const enrolled = (key: Key) => (signIn ? signIn.enrolled()[key] : localDone[key]);
@@ -94,31 +85,14 @@ export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credent
   const inlineSetup = !onOpenSetup;
   return (
     <div id="WALLET_ONBOARDING_SECURITY" style={onDone ? formKitStyle.scrollBox(12) : configSectionStyle.signInBox(listHidden)}>
-      {!onDone && (
-        <label id="WALLET_ACCESS_SECURITY_REQUIRED" style={configSectionStyle.accessRequiredRow}>
-          <input
-            type="checkbox"
-            checked={accessRequired}
-            style={configSectionStyle.accessRequiredBox}
-            onChange={(event) => {
-              setAccessRequired(event.target.checked);
-              setAccessRequiredState(event.target.checked);
-              platform.storage.set('meritWallet.accessSecurityRequired', String(event.target.checked));
-            }}
-          />
-          Access Security Required
-        </label>
+      {onDone ? (
+        <div style={configSectionStyle.revealGroupTitleRow}><p style={formKitStyle.heading}>Protect your wallet (optional)</p></div>
+      ) : (
+        <HeadingWithInfo id="WALLET_SIGN_IN_SECURITY_INFO" title="Sign In Security" info={SIGN_IN_SECURITY_INFO} open={listShown} onToggle={() => (listShown ? setListShown(false) : openWhenAllowed('signIn', () => setListShown(true)))} />
       )}
-      <div style={configSectionStyle.revealGroupTitleRow}>
-        <p style={formKitStyle.heading}>{onDone ? 'Protect your wallet (optional)' : 'Sign In Security'}</p>
-        {onDone ? null : (
-          <button type="button" id="WALLET_SIGN_IN_COLLAPSE" aria-label={listShown ? 'Hide Sign In Security' : 'Show Sign In Security'} aria-expanded={listShown} onClick={() => setListShown((v) => !v)} style={recoveryPhraseStyle.chevronButton}>
-            {listShown ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          </button>
-        )}
-      </div>
       {!listHidden && (
         <div id="WALLET_SIGN_IN_OPTIONS" style={configSectionStyle.signInBody(!onDone)}>
+      {!onDone && <AccessRequiredCheckbox accessKey="signIn" />}
       <p style={muted}>Choose what the wallet asks for when you unlock it. A second step proves it is really you, so a password alone is not enough. Press an option's name to open it and set it up; its box says whether it is active.{onDone ? ' You can change these later in Config, Security.' : ''}</p>
 
       <OptionTitle id="WALLET_SIGN_IN_PASSWORD" title="Use password" info={PASSWORD_INFO} active={{ checked: true, disabled: true, onChange: () => undefined }} />

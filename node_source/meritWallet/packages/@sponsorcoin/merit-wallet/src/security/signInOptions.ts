@@ -36,7 +36,7 @@ export interface SignInHost {
   /** Make a new set of backup codes (the old ones stop working) and return them to show once. */
   createBackupCodes?(): Promise<string[]>;
   /** 2026-12-04: the registered passkeys, to list, rename and remove. Omitted: the host does not manage them. */
-  passkeys?(): { credentialId: string; name: string; addedAt?: number }[];
+  passkeys?(): { credentialId: string; name: string; addedAt?: number; kind?: 'device' | 'security-key' }[];
   renamePasskey?(credentialId: string, name: string): void;
   removePasskey?(credentialId: string): void;
   /** Remove the authenticator app (its key and its backup codes) and switch its step off. */

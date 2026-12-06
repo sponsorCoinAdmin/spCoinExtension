@@ -1,0 +1,9 @@
+{
+  "name": "Ledger",
+  "type": "hardware",
+  "website": "https://www.ledger.com",
+  "description": "Ledger is a hardware wallet provider offering secure cold storage solutions for cryptocurrencies. Their devices include Ledger Nano S Plus, Ledger Nano X, and Ledger Stax.",
+  "supportedChains": ["Ethereum", "Bitcoin", "Solana", "Polygon", "Arbitrum", "Optimism", "Base", "Avalanche", "BSC", "and 5000+ more"],
+  "features": ["Cold storage", "Secure Element chip", "Bluetooth (Nano X)", "Ledger Live app", "DeFi & NFT support"],
+  "icon": "wallet.png"
+}

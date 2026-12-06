@@ -1,0 +1,9 @@
+{
+  "name": "Merit (Web App)",
+  "type": "software",
+  "website": "https://www.merit.me",
+  "description": "Merit is an invite-only digital currency focused on community, simplicity, and safety. It features growth mining, decentralized vaults, and MeritMoney for easy sending via email/SMS. Note: The project is archived and no longer actively maintained.",
+  "supportedChains": ["Merit (native chain)"],
+  "features": ["Invite-only ecosystem", "Growth mining", "Decentralized vaults", "MeritMoney (send via email/SMS)", "Cancellable transactions", "10-word recovery phrase", "Mobile & desktop wallets"],
+  "icon": "wallet.png"
+}

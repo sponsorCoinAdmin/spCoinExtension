@@ -120,10 +120,27 @@ export declare class VaultSession<T = unknown> {
     changePassword(oldPassword: string, newPassword: string): Promise<void>;
     /** Recover a v2 vault with any two enrolled methods and change only the password wrapper. */
     recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    /** Open the vault with the recovered data key, lock it under the new password, write it, read it back and check it. The key bytes are wiped. Runs inside serialize(). */
+    private finishRecovery;
+    /**
+     * 2026-12-04 (owner: an alternate way to open the vault if the seed phrase and the password are lost): recover with the TWO methods chosen for it, and NO phrase. Only works when the wallet turned it on (the record holds a pair). Sets a new password and unlocks.
+     */
+    recoverWithoutPhrase(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    /** The two methods recovery without the seed phrase needs (ids and types only), or an empty list when it is off. Readable while locked. */
+    phraseFreeMethods(): Promise<Array<{
+        id: string;
+        type: string;
+    }>>;
+    /** Turn recovery without the seed phrase on with two of the wallet's extra methods (their secrets and the phrase are checked first; the password is optional while unlocked). */
+    enablePhraseFree(password: string | undefined, phrase: RecoveryMethodInput, first: RecoveryMethodInput, second: RecoveryMethodInput): Promise<void>;
+    /** Turn recovery without the seed phrase off. */
+    disablePhraseFree(password: string | undefined): Promise<void>;
     /** Enroll recovery factors for an unlocked v2 vault without changing its payload. */
     enrollRecovery(password: string, methods: RecoveryMethodInput[], options?: {
         replace?: boolean;
     }): Promise<void>;
+    /** The raw data key for one recovery change: from the password when one is given (checked under the guess limit), else from the unlocked session's own key (the wallet must be unlocked). The caller wipes the bytes. */
+    private dataKeyForChange;
     /**
      * 2026-12-04 (docs/design/vaultRecoveryDesign.txt, tasks R1 to R4): open the unlocked vault's data key for one recovery change. The password is checked (under the guess limit), `change` builds the next stored vault from K, and the result is written only after a dry-run
      * recovery from it reproduces K; the old vault is put back if the read-back fails. `change` returns the next stored vault and the secrets to dry-run with (the phrase and one extra method), or none for a removal (K and the data do not change).
@@ -133,16 +150,16 @@ export declare class VaultSession<T = unknown> {
      * Add an extra recovery method, or replace the one with the same id (for example a new one-time code). With no version 3 record yet, one is built from the phrase and `method` (and `alsoKeep`, the methods an older record held that the wallet can still
      * reproduce). The older `recovery` list is dropped when `dropLegacy` is true (the wallet can reproduce everything it held, or the method being replaced is the one-time code), and kept otherwise so a code the wallet never stored still works.
      */
-    setRecoveryMethod(password: string, phrase: RecoveryMethodInput, method: RecoveryMethodInput, options?: {
+    setRecoveryMethod(password: string | undefined, phrase: RecoveryMethodInput, method: RecoveryMethodInput, options?: {
         alsoKeep?: RecoveryMethodInput[];
         dropLegacy?: boolean;
     }): Promise<void>;
     /** Check that `method` really opens the second half (with the phrase) of the wallet's recovery record: the password is checked, nothing is changed. */
-    verifyRecoveryMethod(password: string, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<boolean>;
+    verifyRecoveryMethod(password: string | undefined, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<boolean>;
     /** True while recovery is still the older any-two list (`recovery`) with no version 3 record: the wallet can then migrate it at the next password unlock. */
     hasLegacyRecoveryOnly(): Promise<boolean>;
     /** Remove an extra recovery method. The wallet keeps at least one. K and the data do not change. */
-    removeRecoveryMethod(password: string, id: string): Promise<void>;
+    removeRecoveryMethod(password: string | undefined, id: string): Promise<void>;
     /** The encrypted vault exactly as stored, for a backup file. It is ciphertext: useless without the password. */
     exportBackup(): Promise<EncryptedVault>;
     /** The public IDs/types only; never returns recovery shares or secrets. */

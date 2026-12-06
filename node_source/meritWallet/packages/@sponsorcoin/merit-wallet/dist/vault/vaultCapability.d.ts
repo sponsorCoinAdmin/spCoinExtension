@@ -71,6 +71,14 @@ export interface VaultCapability {
         id: string;
         type: string;
     }>>;
+    /** 2026-12-04 (owner): the OPTIONAL way to recover with TWO of the extra methods and NO seed phrase. The two methods it needs (empty when off; readable while locked), recovering with them, and turning it on or off (the credential is optional while unlocked). Omitted by a vault without it. */
+    phraseFreeRecoveryMethods?(): Promise<Array<{
+        id: string;
+        type: string;
+    }>>;
+    recoverWithoutPhrase?(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    enablePhraseFreeRecovery?(credential: VaultCredential | undefined, methods: RecoveryMethodInput[]): Promise<void>;
+    disablePhraseFreeRecovery?(credential: VaultCredential | undefined): Promise<void>;
     /** Vault version and recovery-factor types only, for non-secret diagnostics. */
     recoveryStatus(): Promise<{
         vaultVersion: number | null;
@@ -91,6 +99,8 @@ export interface VaultCapability {
     /** The address the vault last marked active, if any. */
     activeAddress(): string | undefined;
     unlock(credential: VaultCredential): Promise<void>;
+    /** 2026-12-05 (owner): check the password against the stored vault WITHOUT unlocking (the unlock screen asks the passkey / authenticator step only after the password is right). Throws like unlock does. Omitted: the screen cannot check first. */
+    verifyCredential?(credential: VaultCredential): Promise<void>;
     lock(): void;
     accounts(): VaultAccount[];
     changeCredential(current: VaultCredential, next: VaultCredential): Promise<void>;
@@ -107,7 +117,7 @@ export interface VaultCapability {
     /** 2026-12-03 (owner): the one-time recovery code, shown again after the password is asked (kept inside the encrypted vault). Omitted by a vault that does not keep them (then the Config page hides those rows). */
     revealRecoveryCode?(credential: VaultCredential): Promise<string>;
     /** 2026-12-03 (owner: Update Recovery Code / Email): after the password is checked, replace the one-time recovery code (the old one stops working) or the recovery email. */
-    updateRecoveryCode?(credential: VaultCredential, newCode: string): Promise<void>;
+    updateRecoveryCode?(credential: VaultCredential | undefined, newCode: string): Promise<void>;
     /**
      * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery methods as the vault holds them. The Secret Recovery Phrase is always required plus any ONE of the extra methods; adding, replacing or removing an extra method needs only the password.
      * `secret` is the method's secret (a typed code, or the 64-hex key of a recovery file or passkey). Omitted by a vault that keeps no such record.
@@ -116,14 +126,14 @@ export interface VaultCapability {
         id: string;
         type: RecoveryMethodType;
     }>>;
-    addRecoveryMethod?(credential: VaultCredential, method: {
+    addRecoveryMethod?(credential: VaultCredential | undefined, method: {
         id: string;
         type: RecoveryMethodType;
         secret: string;
     }): Promise<void>;
-    removeRecoveryMethod?(credential: VaultCredential, id: string): Promise<void>;
+    removeRecoveryMethod?(credential: VaultCredential | undefined, id: string): Promise<void>;
     /** Check that a recovery method's secret still opens its envelope (a "test it" button): the password is asked, nothing changes. */
-    checkRecoveryMethod?(credential: VaultCredential, method: {
+    checkRecoveryMethod?(credential: VaultCredential | undefined, method: {
         id: string;
         type: RecoveryMethodType;
         secret: string;

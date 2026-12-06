@@ -6,7 +6,7 @@
 // decrypted data: it asks the host that owns this session (the extension's background worker) for the results of operations.
 //
 // Pure TypeScript over WebCrypto, with the storage and the timers injected, so it runs in a service worker, a page, and in tests.
-import { DEFAULT_PBKDF2_ITERATIONS, WrongPasswordError, createEncryptedVault, decryptWithKey, encryptWithKey, fromBase64, toBase64, rewrapVaultKey, wrapRecoveryShares, createRecoveryRecord, recoverKeyFromRecord, recordMethods, recoveryRecordProblem, removeSecondMethod, setSecondMethod, VAULT_VERSION, unwrapRecoveryKey, unlockEncryptedVault, } from './vaultCrypto';
+import { DEFAULT_PBKDF2_ITERATIONS, WrongPasswordError, createEncryptedVault, decryptWithKey, encryptWithKey, fromBase64, toBase64, rewrapVaultKey, wrapRecoveryShares, createRecoveryRecord, recoverKeyFromRecord, recoverKeyWithoutPhrase, enablePhraseFree, disablePhraseFree, phraseFreePair, recordMethods, recoveryRecordProblem, removeSecondMethod, setSecondMethod, VAULT_VERSION, unwrapRecoveryKey, unlockEncryptedVault, } from './vaultCrypto';
 /** Too many wrong passwords in a row: no more tries until `retryAfterMs` has passed. */
 export class TooManyAttemptsError extends Error {
     constructor(retryAfterMs) {
@@ -25,6 +25,11 @@ export class VaultLockedError extends Error {
 function canonicalJson(value) {
     return JSON.stringify(value, (_key, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))) : v));
 }
+/**
+ * 2026-12-04 (owner: no password box on the recovery pages): the unlocked wallet keeps its data key EXTRACTABLE in memory (it was non-extractable unless the session was persisted), so recovery changes (add, replace, test, remove a method, update the one-time code) can use the key the
+ * session already holds instead of asking for the password again. The key lives only in memory and is dropped at lock; revealing the phrase or a private key still asks for the password.
+ */
+const SESSION_KEY_EXTRACTABLE = true;
 export class VaultSession {
     constructor(options) {
         this.failedAttempts = 0;
@@ -131,7 +136,7 @@ export class VaultSession {
         return this.serialize(async () => {
             if (await this.isInitialized())
                 throw new Error('A vault already exists; wipe it first to create a new one.');
-            const { vault, key, salt } = await createEncryptedVault(initial, password, this.iterations, !!this.sessionStore, recoveryMethods);
+            const { vault, key, salt } = await createEncryptedVault(initial, password, this.iterations, SESSION_KEY_EXTRACTABLE, recoveryMethods);
             if (options.pendingSetup)
                 vault.walletCreated = false;
             await this.storage.write(vault);
@@ -155,7 +160,7 @@ export class VaultSession {
     /** Replace a locked vault after the owner proves control with its recovery phrase. Imported keys in the old vault cannot be recovered by a phrase. */
     async recover(password, initial) {
         return this.serialize(async () => {
-            const { vault, key, salt } = await createEncryptedVault(initial, password, this.iterations, !!this.sessionStore);
+            const { vault, key, salt } = await createEncryptedVault(initial, password, this.iterations, SESSION_KEY_EXTRACTABLE);
             await this.storage.write(vault);
             this.adopt(initial, key, salt, vault.iterations);
         });
@@ -166,17 +171,17 @@ export class VaultSession {
             const vault = await this.storage.read();
             if (!vault)
                 throw new Error('No vault to unlock: set up the wallet first.');
-            const opened = await this.guarded(() => unlockEncryptedVault(vault, password, !!this.sessionStore));
+            const opened = await this.guarded(() => unlockEncryptedVault(vault, password, SESSION_KEY_EXTRACTABLE));
             if (vault.version < VAULT_VERSION) {
                 // Upgrade only after the old password has opened v1. Keep the old record
                 // available for rollback until the v2 record has been read back and checked.
-                const upgraded = await createEncryptedVault(opened.data, password, this.iterations, !!this.sessionStore);
+                const upgraded = await createEncryptedVault(opened.data, password, this.iterations, SESSION_KEY_EXTRACTABLE);
                 try {
                     await this.storage.write(upgraded.vault);
                     const check = await this.storage.read();
                     if (!check)
                         throw new Error('The upgraded vault could not be read back.');
-                    const verified = await unlockEncryptedVault(check, password, !!this.sessionStore);
+                    const verified = await unlockEncryptedVault(check, password, SESSION_KEY_EXTRACTABLE);
                     if (JSON.stringify(verified.data) !== JSON.stringify(opened.data))
                         throw new Error('The upgraded vault did not preserve all wallet data.');
                     this.adopt(verified.data, verified.key, verified.salt, check.iterations);
@@ -234,7 +239,7 @@ export class VaultSession {
             const { data, key: oldKey } = await this.guarded(() => unlockEncryptedVault(stored, oldPassword, true));
             const { vault, key, salt } = stored.version === VAULT_VERSION
                 ? { ...(await rewrapVaultKey(stored, oldKey, newPassword)), key: oldKey }
-                : await createEncryptedVault(data, newPassword, this.iterations, !!this.sessionStore);
+                : await createEncryptedVault(data, newPassword, this.iterations, SESSION_KEY_EXTRACTABLE);
             await this.storage.write(vault);
             this.adopt(data, key, salt, vault.iterations);
         });
@@ -264,28 +269,78 @@ export class VaultSession {
             else {
                 rawKey = await unwrapRecoveryKey(stored, methods);
             }
+            await this.finishRecovery(stored, rawKey, newPassword);
+        });
+    }
+    /** Open the vault with the recovered data key, lock it under the new password, write it, read it back and check it. The key bytes are wiped. Runs inside serialize(). */
+    async finishRecovery(stored, rawKey, newPassword) {
+        try {
+            const key = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+            const data = await decryptWithKey(stored, key);
+            const changed = await rewrapVaultKey(stored, key, newPassword);
             try {
-                const key = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
-                const data = await decryptWithKey(stored, key);
-                const changed = await rewrapVaultKey(stored, key, newPassword);
-                try {
-                    await this.storage.write(changed.vault);
-                    const check = await this.storage.read();
-                    if (!check)
-                        throw new Error('The recovered vault could not be read back.');
-                    const verified = await unlockEncryptedVault(check, newPassword, !!this.sessionStore);
-                    if (JSON.stringify(verified.data) !== JSON.stringify(data))
-                        throw new Error('Recovery did not preserve all wallet data.');
-                    this.adopt(verified.data, verified.key, verified.salt, check.iterations);
-                }
-                catch (error) {
-                    await this.storage.write(stored);
-                    throw error;
-                }
+                await this.storage.write(changed.vault);
+                const check = await this.storage.read();
+                if (!check)
+                    throw new Error('The recovered vault could not be read back.');
+                const verified = await unlockEncryptedVault(check, newPassword, SESSION_KEY_EXTRACTABLE);
+                if (JSON.stringify(verified.data) !== JSON.stringify(data))
+                    throw new Error('Recovery did not preserve all wallet data.');
+                this.adopt(verified.data, verified.key, verified.salt, check.iterations);
+            }
+            catch (error) {
+                await this.storage.write(stored);
+                throw error;
+            }
+        }
+        finally {
+            rawKey.fill(0);
+        }
+    }
+    /**
+     * 2026-12-04 (owner: an alternate way to open the vault if the seed phrase and the password are lost): recover with the TWO methods chosen for it, and NO phrase. Only works when the wallet turned it on (the record holds a pair). Sets a new password and unlocks.
+     */
+    async recoverWithoutPhrase(methods, newPassword) {
+        return this.serialize(async () => {
+            const stored = await this.storage.read();
+            if (!stored || stored.version !== VAULT_VERSION || !stored.recoveryV3?.pair)
+                throw new Error('Recovery without the seed phrase is not turned on for this wallet.');
+            if (!newPassword)
+                throw new Error('A non-empty password is required.');
+            if (methods.length !== 2)
+                throw new Error('Enter the two recovery methods you chose for recovery without the seed phrase.');
+            const rawKey = await recoverKeyWithoutPhrase(stored.recoveryV3, methods[0], methods[1]);
+            await this.finishRecovery(stored, rawKey, newPassword);
+        });
+    }
+    /** The two methods recovery without the seed phrase needs (ids and types only), or an empty list when it is off. Readable while locked. */
+    async phraseFreeMethods() {
+        const stored = await this.storage.read();
+        return stored?.recoveryV3 ? phraseFreePair(stored.recoveryV3) ?? [] : [];
+    }
+    /** Turn recovery without the seed phrase on with two of the wallet's extra methods (their secrets and the phrase are checked first; the password is optional while unlocked). */
+    async enablePhraseFree(password, phrase, first, second) {
+        return this.changeRecovery(password, async (stored, rawKey) => {
+            if (!stored.recoveryV3)
+                throw new Error('This wallet has no recovery record to add this to.');
+            const record = await enablePhraseFree(stored.recoveryV3, phrase, first, second);
+            const again = await recoverKeyWithoutPhrase(record, first, second);
+            try {
+                if (again.length !== rawKey.length || again.some((b, i) => b !== rawKey[i]))
+                    throw new Error('Recovery without the seed phrase could not be verified.');
             }
             finally {
-                rawKey.fill(0);
+                again.fill(0);
             }
+            return { next: { ...stored, recoveryV3: record }, check: { phrase, method: first } };
+        });
+    }
+    /** Turn recovery without the seed phrase off. */
+    async disablePhraseFree(password) {
+        return this.changeRecovery(password, async (stored) => {
+            if (!stored.recoveryV3)
+                throw new Error('This wallet has no recovery record.');
+            return { next: { ...stored, recoveryV3: disablePhraseFree(stored.recoveryV3) } };
         });
     }
     /** Enroll recovery factors for an unlocked v2 vault without changing its payload. */
@@ -332,6 +387,18 @@ export class VaultSession {
             }
         });
     }
+    /** The raw data key for one recovery change: from the password when one is given (checked under the guess limit), else from the unlocked session's own key (the wallet must be unlocked). The caller wipes the bytes. */
+    async dataKeyForChange(stored, password) {
+        if (password === undefined) {
+            if (!this.isUnlocked() || !this.key)
+                throw new VaultLockedError();
+            return new Uint8Array(await crypto.subtle.exportKey('raw', this.key));
+        }
+        if (!password)
+            throw new Error('Enter the current wallet password.');
+        const opened = await this.guarded(() => unlockEncryptedVault(stored, password, SESSION_KEY_EXTRACTABLE));
+        return new Uint8Array(await crypto.subtle.exportKey('raw', opened.key));
+    }
     /**
      * 2026-12-04 (docs/design/vaultRecoveryDesign.txt, tasks R1 to R4): open the unlocked vault's data key for one recovery change. The password is checked (under the guess limit), `change` builds the next stored vault from K, and the result is written only after a dry-run
      * recovery from it reproduces K; the old vault is put back if the read-back fails. `change` returns the next stored vault and the secrets to dry-run with (the phrase and one extra method), or none for a removal (K and the data do not change).
@@ -341,10 +408,7 @@ export class VaultSession {
             const stored = await this.storage.read();
             if (!stored || stored.version !== VAULT_VERSION)
                 throw new Error('Unlock and migrate the wallet before setting up recovery.');
-            if (!password)
-                throw new Error('Enter the current wallet password.');
-            const opened = await this.guarded(() => unlockEncryptedVault(stored, password, true));
-            const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', opened.key));
+            const rawKey = await this.dataKeyForChange(stored, password);
             try {
                 const { next, check } = await change(stored, rawKey);
                 if (next.recoveryV3) {
@@ -399,8 +463,7 @@ export class VaultSession {
             const stored = await this.storage.read();
             if (!stored?.recoveryV3)
                 throw new Error('This wallet has no recovery record.');
-            const opened = await this.guarded(() => unlockEncryptedVault(stored, password, true));
-            const rawKey = new Uint8Array(await crypto.subtle.exportKey('raw', opened.key));
+            const rawKey = await this.dataKeyForChange(stored, password);
             try {
                 const again = await recoverKeyFromRecord(stored.recoveryV3, phrase, method).catch(() => undefined);
                 if (!again)
@@ -454,7 +517,7 @@ export class VaultSession {
         return this.serialize(async () => {
             if (await this.isInitialized())
                 throw new Error('A vault already exists; wipe it first to restore a backup.');
-            const { data, key, salt } = await this.guarded(() => unlockEncryptedVault(vault, password, !!this.sessionStore));
+            const { data, key, salt } = await this.guarded(() => unlockEncryptedVault(vault, password, SESSION_KEY_EXTRACTABLE));
             await this.storage.write(vault);
             this.adopt(data, key, salt, vault.iterations);
         });

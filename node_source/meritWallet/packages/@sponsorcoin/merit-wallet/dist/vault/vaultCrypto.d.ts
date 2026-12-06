@@ -30,7 +30,7 @@ export interface EncryptedVault {
  * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery method types. 'phrase' is the required half (S1); every other type is a way to open the second half (S2). 'recovery-code' is typed by the person (stretched with
  * PBKDF2); the rest give back a random 256-bit value and use HKDF.
  */
-export type RecoveryMethodType = 'phrase' | 'recovery-code' | 'recovery-file' | 'passkey-prf';
+export type RecoveryMethodType = 'phrase' | 'recovery-code' | 'recovery-file' | 'passkey-prf' | 'personal-questions';
 export interface RecoveryMethodInput {
     id: string;
     type: RecoveryMethodType;
@@ -88,10 +88,25 @@ export interface HalfEnvelope {
     /** AES-GCM of a 32-byte half under the method's wrapping key. */
     wrapped: string;
 }
+/**
+ * 2026-12-04 (owner: an alternate way to open the vault if the seed phrase and the password are lost): the OPTIONAL phrase-free route. S1 (the half the phrase locks) is ALSO locked under TWO chosen extra methods together, so those two methods, with no phrase, give S1; one of them then gives S2 (its normal
+ * envelope) and K = S1 xor S2. One method alone gets nothing. Replacing or removing either of the two methods drops this envelope.
+ */
+export interface PairEnvelope {
+    /** The two method ids, sorted. */
+    ids: [string, string];
+    types: [RecoveryMethodType, RecoveryMethodType];
+    salt: string;
+    iv: string;
+    /** AES-GCM of S1 under the key derived from BOTH secrets. */
+    wrapped: string;
+}
 export interface RecoveryRecordV3 {
     version: 3;
     phrase: HalfEnvelope;
     second: HalfEnvelope[];
+    /** Present only when recovery without the seed phrase is turned on. */
+    pair?: PairEnvelope;
 }
 export declare const PHRASE_METHOD_ID = "phrase";
 export declare const isHighEntropyRecoveryType: (type: RecoveryMethodType) => boolean;
@@ -109,6 +124,17 @@ export declare function recoverKeyFromRecord(record: RecoveryRecordV3, phrase: R
 export declare function setSecondMethod(record: RecoveryRecordV3, dataKey: Uint8Array, phrase: RecoveryMethodInput, method: RecoveryMethodInput): Promise<RecoveryRecordV3>;
 /** Remove an extra method. The last one cannot be removed: the wallet always keeps at least one. */
 export declare function removeSecondMethod(record: RecoveryRecordV3, id: string): RecoveryRecordV3;
+/** The two methods recovery without the seed phrase needs, or undefined when it is off. */
+export declare const phraseFreePair: (record: RecoveryRecordV3) => Array<{
+    id: string;
+    type: RecoveryMethodType;
+}> | undefined;
+/** Turn on recovery without the seed phrase: S1 is also locked under the two methods together. The phrase and both methods' secrets are checked first (a wrong one throws WrongPasswordError). */
+export declare function enablePhraseFree(record: RecoveryRecordV3, phrase: RecoveryMethodInput, first: RecoveryMethodInput, second: RecoveryMethodInput): Promise<RecoveryRecordV3>;
+/** Turn recovery without the seed phrase off. */
+export declare function disablePhraseFree(record: RecoveryRecordV3): RecoveryRecordV3;
+/** Recover K from the TWO chosen methods, with no phrase. Throws WrongPasswordError for a wrong secret. */
+export declare function recoverKeyWithoutPhrase(record: RecoveryRecordV3, first: RecoveryMethodInput, second: RecoveryMethodInput): Promise<Uint8Array>;
 /** The ids and types a record holds (never the envelopes' contents). The phrase is listed first. */
 export declare const recordMethods: (record: RecoveryRecordV3) => Array<{
     id: string;

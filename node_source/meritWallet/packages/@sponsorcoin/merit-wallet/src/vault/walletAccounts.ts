@@ -305,6 +305,13 @@ export class WalletAccounts {
     return ring.hd.mnemonic;
   }
 
+  /** The Secret Recovery Phrase of the first wallet WITHOUT a password check: only for re-locking a recovery record while the vault is unlocked (the owner's choice: no password box on the recovery pages). It never leaves the vault code. */
+  phraseForRecovery(): string {
+    const ring = keyrings(this.contents()).find((k) => k.wallet === 0);
+    if (!ring) throw new WalletAccountError('This wallet has no Secret Recovery Phrase.');
+    return ring.hd.mnemonic;
+  }
+
   /** The one-time recovery code the wallet kept (without a password check: for re-locking a recovery record while the vault is unlocked), or undefined when it never kept one. */
   recoveryCodeKept(): string | undefined {
     return this.contents().recoveryCode;

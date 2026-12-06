@@ -10,3 +10,7 @@ import { domPlatform } from './domPlatform';
 /** What a component reads: the host's platform, or the DOM one when the host gave none (the web app and the extension give none). */
 export const MeritPlatformContext = createContext(domPlatform);
 export const usePlatform = () => useContext(MeritPlatformContext);
+/** The width the browser's passkey dialog needs (it is wider than the 380 px wallet popup). */
+export const PASSKEY_DIALOG_MIN_WIDTH = 560;
+/** Run a passkey prompt with room for the browser's dialog (the window is widened for it, then put back). */
+export const withPasskeyRoom = (platform, task) => (platform.withWiderWindow ? platform.withWiderWindow(PASSKEY_DIALOG_MIN_WIDTH, task) : task());

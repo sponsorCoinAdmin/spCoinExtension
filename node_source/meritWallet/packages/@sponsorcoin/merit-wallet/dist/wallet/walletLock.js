@@ -78,6 +78,27 @@ export function createWalletLockStore(wallet) {
                 return false;
             }
         },
+        async verify(password) {
+            if (state.submitting)
+                return false;
+            const primary = await wallet.primaryVault();
+            if (!primary) {
+                set({ error: 'No wallet has been set up yet.' });
+                return false;
+            }
+            if (!primary.vault.verifyCredential)
+                return true;
+            set({ submitting: true, error: undefined });
+            try {
+                await primary.vault.verifyCredential({ kind: 'password', value: password });
+                set({ submitting: false, error: undefined });
+                return true;
+            }
+            catch (error) {
+                set({ submitting: false, error: unlockErrorText(error) });
+                return false;
+            }
+        },
         async lock() {
             const primary = await wallet.primaryVault();
             primary?.vault.lock();

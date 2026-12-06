@@ -11,13 +11,16 @@ import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import PasswordField from './PasswordField';
-import { onSecuritySectionOpened, openRecoveryMethods, openRecoverySettings, registerSecurityGate } from './security/securityGate';
+import { onSecuritySectionOpened, openRecoveryFile, openRecoveryPasskey, openRecoveryQuestions, openRecoverySettings, openWhenAllowed, registerSecurityGate, SECURITY_ACCESS_LABELS, securityAccessStorageKey } from './security/securityGate';
 import { createRecoveryCode, recoveryCodeProblem } from './vault/vaultCrypto';
 import { useCopyFeedback } from './platform/useCopyFeedback';
 import { SmallYellowButton } from '@sponsorcoin/spcoin-panels';
 import PasswordPromptDialog from './PasswordPromptDialog';
-import { OptionTitle } from './securitySetupParts';
-import RecoveryMethodsPanel from './RecoveryMethodsPanel';
+import { AccessRequiredCheckbox, OptionTitle } from './securitySetupParts';
+import PersonalQuestionsPanel from './PersonalQuestionsPanel';
+import RecoveryMethodsPanel, { KeyQr } from './RecoveryMethodsPanel';
+import { usePlatform } from './platform/platform';
+import PhraseFreeSettings from './PhraseFreeSettings';
 import { NEW_PHRASE_SHOWN_MAX_MS, SECRET_SHOWN_MAX_MS, useSecretClearing } from './security/secretClearing';
 import { LOCAL_STORAGE_WARNING } from './SecurityWarningScreen';
 function RevealRow({ title, hint, dialogTitle, dialogMessage, disabled, reveal, note, }) {
@@ -44,29 +47,15 @@ function RevealRow({ title, hint, dialogTitle, dialogMessage, disabled, reveal, 
                     setAsking(false);
                 } }))] }));
 }
-/** 2026-12-03 (owner): an Update row. Update opens the new value, Cancel / Confirm; Confirm shows red "Bad ..." with the reason on hover when the value is wrong, green when it is fine, and the wallet password is asked in the same dialog the Reveal rows use. */
-function UpdateRow({ title, hint, newLabel, oldLabel, generate, check, badLabel, save }) {
-    const [open, setOpen] = useState(false);
-    const [oldValue, setOldValue] = useState('');
-    const [value, setValue] = useState('');
-    const [asking, setAsking] = useState(false);
-    const [hover, setHover] = useState(false);
-    const [message, setMessage] = useState('');
-    const problem = check(value);
-    const close = () => { setOpen(false); setOldValue(''); setValue(''); setAsking(false); setHover(false); };
-    return (_jsxs("div", { style: configSectionStyle.revealRow, children: [_jsx("span", { style: configSectionStyle.revealTitle, children: title }), hint && _jsx("span", { style: configSectionStyle.hint, children: hint }), open ? (_jsxs("div", { style: configSectionStyle.updateForm, children: [oldLabel ? _jsx("input", { style: formKitStyle.input, placeholder: oldLabel, "aria-label": oldLabel, value: oldValue, onChange: (e) => setOldValue(e.target.value), autoComplete: "off" }) : null, _jsxs("div", { style: formKitStyle.codeRow, children: [_jsx("input", { style: formKitStyle.codeInput, placeholder: newLabel, "aria-label": newLabel, value: value, onChange: (e) => setValue(e.target.value), autoComplete: "off" }), generate ? _jsxs("button", { type: "button", style: formKitStyle.generateButton, onClick: () => setValue(generate()), children: ["Generate", _jsx("br", {}), "Recovery"] }) : null] }), _jsxs("div", { style: configSectionStyle.buttons, children: [_jsx(SmallYellowButton, { onClick: () => { close(); setMessage(''); }, children: "Cancel" }), _jsx("button", { type: "button", title: problem, onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false), onClick: () => { if (!problem)
-                                    setAsking(true); }, style: configSectionStyle.confirmButton(hover ? (problem ? 'bad' : 'good') : 'idle'), children: hover && problem ? badLabel : 'Confirm' })] })] })) : (_jsx("div", { children: _jsx(SmallYellowButton, { onClick: () => { setMessage(''); setOpen(true); }, children: "Update" }) })), message ? _jsx("span", { style: formKitStyle.muted, children: message }) : null, asking && (_jsx(PasswordPromptDialog, { title: title, message: "Enter your wallet password to confirm.", confirmLabel: "Confirm", onClose: () => setAsking(false), onConfirm: async (password) => {
-                    await save(password, value.trim(), oldValue.trim());
-                    close();
-                    setMessage('Saved.');
-                } }))] }));
-}
 const RECOVERY_PHRASE_INFO = 'Your Secret Recovery Phrase is always required to recover this wallet and cannot be switched off. With it, any ONE of the methods below recovers the wallet if you forget your password.';
 const RECOVERY_CODE_INFO = 'A one-time recovery code you keep. With your Secret Recovery Phrase it recovers the wallet if you forget your password. Tick it to set one up under Update One-Time Recovery Code.';
-const RECOVERY_OTHER_INFO = 'More ways to recover with your Secret Recovery Phrase: a recovery file or paper key, or a passkey. Tick it to add one under Recovery Methods.';
+const RECOVERY_PHRASE_FREE_INFO = 'Optional, off by default. With it on, any TWO of your one-time recovery code, recovery file or paper key and recovery passkey recover the wallet if you forget your password, with no seed phrase needed. Tick it to turn it on under Seed Phrase Recovery Settings; turn it off there too.';
+const RECOVERY_FILE_INFO = 'A random recovery key you keep, as a file or on paper. With your Secret Recovery Phrase it recovers the wallet if you forget your password. Tick it to make one under Recovery File or Paper Key.';
+const RECOVERY_QUESTIONS_INFO = 'Answer at least 6 personal questions. To recover, you are asked 3 of them. With your Secret Recovery Phrase they recover the wallet if you forget your password. Answers can be guessed, so this is weaker than a code or file.';
+const RECOVERY_PASSKEY_INFO = 'A passkey on your device or in your password manager that gives a recovery key. With your Secret Recovery Phrase it recovers the wallet if you forget your password. Tick it to add one under Recovery Passkey.';
 /** The Seed Phrase Recovery Settings page: reveal the seed phrase. */
-function SeedPhraseRows({ api }) {
-    return (_jsx(_Fragment, { children: api.revealPhrase && _jsx("div", { style: configSectionStyle.revealGroup, children: _jsx(RevealRow, { title: "Reveal Seed Phrase", hint: "The phrase restores every account of this wallet.", dialogTitle: "Reveal Secret Recovery Phrase", dialogMessage: "Anyone with this phrase controls every account. Enter your wallet password to continue.", note: { heading: 'Stored only on this device', lines: LOCAL_STORAGE_WARNING }, reveal: (password) => api.revealPhrase(password) }) }) }));
+function SeedPhraseRows({ api, host }) {
+    return (_jsxs(_Fragment, { children: [api.revealPhrase && _jsx("div", { style: configSectionStyle.revealGroup, children: _jsx(RevealRow, { title: "Reveal Seed Phrase", hint: "The phrase restores every account of this wallet.", dialogTitle: "Reveal Secret Recovery Phrase", dialogMessage: "Anyone with this phrase controls every account. Enter your wallet password to continue.", note: { heading: 'Stored only on this device', lines: LOCAL_STORAGE_WARNING }, reveal: (password) => api.revealPhrase(password) }) }), api.phraseFree && api.methods && _jsx(PhraseFreeSettings, { api: api, credentials: host?.credentials })] }));
 }
 /** Replace the one-time recovery code (a wallet that already has one). */
 /**
@@ -89,7 +78,84 @@ function RecoveryCodePage({ api }) {
     return api.updateRecoveryCode ? _jsx("div", { style: configSectionStyle.securityColumn, children: _jsx(RecoveryCodeRows, { api: api }) }) : null;
 }
 function RecoveryCodeRows({ api }) {
-    return (_jsx(_Fragment, { children: api.updateRecoveryCode && (_jsx("div", { style: configSectionStyle.revealGroup, children: _jsx(UpdateRow, { title: "Update One-Time Recovery Code", hint: "Replaces the one-time recovery code. The old code stops working.", newLabel: "New one-time recovery code", generate: createRecoveryCode, check: (v) => recoveryCodeProblem(v), badLabel: "Bad Code", save: (password, value) => api.updateRecoveryCode(password, value) }) })) }));
+    const platform = usePlatform();
+    const [shown, setShown] = useState(null);
+    const [testKey, setTestKey] = useState('');
+    const [message, setMessage] = useState('');
+    const [result, setResult] = useState('');
+    const [replaceAsk, setReplaceAsk] = useState(false);
+    // the new code leaves the screen when the page is hidden or after a minute, like every shown secret
+    useSecretClearing(!!shown, () => setShown(null), SECRET_SHOWN_MAX_MS);
+    // 2026-12-04 (owner: "it should operate like the Recovery File or Paper Key page"): ONE code. The page has Test (throbbing green or red), the new code shown with a QR code, Download and Copy, and a button that makes a new random code at once; a new code replaces the old one after a yellow warning. The wallet already has a code when this page opens.
+    const test = () => {
+        void (async () => {
+            setResult('');
+            setMessage('Testing...');
+            try {
+                if (!testKey.trim())
+                    return setMessage('Type or paste the code in the box first, then press Test.');
+                const ok = await api.methods.check(undefined, { id: 'recovery-code', type: 'recovery-code', secret: testKey });
+                setResult(ok ? 'ok' : 'bad');
+                setMessage(ok ? 'One-time recovery code: works.' : 'ERROR: Invalid code. Try another code or create a new one.');
+            }
+            catch (error) {
+                setMessage(error instanceof Error ? error.message : 'The test could not run.');
+            }
+        })();
+    };
+    // 2026-12-04 (owner): Update applies the code typed or pasted in the box (the same checks as before); the same code that is already active only gets a warning; a changed code is saved and shown with its QR code
+    const update = () => {
+        setReplaceAsk(false);
+        setResult('');
+        setMessage('');
+        void (async () => {
+            const value = testKey.trim();
+            if (!value) {
+                setResult('bad');
+                return setMessage('ERROR: Type the new code in the box first.');
+            }
+            const problem = recoveryCodeProblem(value);
+            if (problem) {
+                setResult('bad');
+                return setMessage(`ERROR: ${problem}`);
+            }
+            try {
+                if (api.methods && await api.methods.check(undefined, { id: 'recovery-code', type: 'recovery-code', secret: value })) {
+                    setResult('warn');
+                    return setMessage('WARNING: Key is already active.');
+                }
+                await api.updateRecoveryCode(undefined, value);
+                setShown(value);
+                setTestKey('');
+            }
+            catch (error) {
+                setResult('bad');
+                setMessage(error instanceof Error ? error.message : 'That did not work.');
+            }
+        })();
+    };
+    const create = () => {
+        setReplaceAsk(false);
+        setResult('');
+        setMessage('');
+        void (async () => {
+            try {
+                const code = createRecoveryCode();
+                await api.updateRecoveryCode(undefined, code);
+                setShown(code);
+                setTestKey('');
+            }
+            catch (error) {
+                setMessage(error instanceof Error ? error.message : 'That did not work.');
+            }
+        })();
+    };
+    const button = (id, text, onClick) => _jsx("button", { type: "button", id: id, style: formKitStyle.primaryDim(false), onClick: onClick, children: text });
+    return (_jsxs(_Fragment, { children: [_jsx("style", { children: configSectionStyle.throbKeyframes }), _jsx("p", { style: formKitStyle.heading, children: "One-Time Recovery Code" }), _jsx("p", { style: formKitStyle.muted, children: "A random recovery code you keep. Your Secret Recovery Phrase is always needed as well: together they recover this wallet if you forget the password. Keep the code apart from the phrase. There is one code; making a new one replaces the old one, and switches off recovery without the seed phrase if it used this code." }), shown && (_jsxs("div", { id: "WALLET_RECOVERY_CODE_SHOWN", style: formKitStyle.box(0), children: [_jsx("p", { style: formKitStyle.heading, children: "One-time recovery code" }), _jsx("p", { style: formKitStyle.muted, children: "Save this code now. It is shown only once and cannot recover the wallet without your phrase." }), _jsxs("div", { style: configSectionStyle.qrBox, children: [_jsx(KeyQr, { text: shown }), _jsx("p", { id: "WALLET_RECOVERY_CODE_TEXT", style: configSectionStyle.totpKeyText, children: shown })] }), _jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_RECOVERY_CODE_DOWNLOAD', 'Download', () => platform.saveFile(`merit-wallet-recovery-code-${new Date().toISOString().slice(0, 10)}.txt`, `Merit Wallet one-time recovery code
+${shown}
+
+Keep this apart from your Secret Recovery Phrase. It cannot recover the wallet by itself.
+`, 'text/plain')) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_RECOVERY_CODE_COPY', 'Copy code', () => void platform.copyText(shown).catch(() => undefined)) })] })] })), api.methods && (_jsxs(_Fragment, { children: [_jsx("div", { style: configSectionStyle.passkeyRow, children: _jsx("a", { href: "#", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); test(); }, children: "Test" }) }), _jsx("input", { id: "WALLET_RECOVERY_TEST_INPUT", autoComplete: "off", placeholder: "Paste or type a code to test it, or to update to it", value: testKey, onChange: (e) => setTestKey(e.target.value), style: formKitStyle.input })] })), replaceAsk && _jsxs("p", { id: "WALLET_RECOVERY_REPLACE_WARNING", style: configSectionStyle.throbWarn, children: ["WARNING: A new code replaces your current recovery code", _jsx("br", {}), "The old code stops working."] }), !replaceAsk && message && _jsx("p", { id: "WALLET_RECOVERY_CODE_MESSAGE", style: result === 'ok' ? configSectionStyle.throbOk : result === 'bad' ? configSectionStyle.throbError : result === 'warn' ? configSectionStyle.throbWarn : formKitStyle.muted, children: message }), api.updateRecoveryCode && (replaceAsk ? (_jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_REPLACE_CONTINUE', 'Continue', create) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_REPLACE_CANCEL', 'Cancel', () => setReplaceAsk(false)) })] })) : (_jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_UPDATE_CODE', 'Update', update) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: button('WALLET_ADD_CODE', 'Generate New Key', () => { setMessage(''); setResult(''); setReplaceAsk(true); }) })] })))] }));
 }
 /**
  * 2026-12-04 (owner): Wallet Recovery Security is a check box list of the recovery methods (like the sign-in options): the seed phrase (always), the one-time recovery code and the other methods (ticked once they are set up; ticking one that is not opens
@@ -153,8 +219,14 @@ export default function WalletSecuritySection({ api, view = 'status', host }) {
     const [infoShown, setInfoShown] = useState(false);
     // opening the Wallet Security section asks for the wallet password first (the section row calls requestSecurityOpen); the dialog is this component's, which stays mounted while the section is closed
     const [gate, setGate] = useState(undefined);
-    const [status, setStatus] = useState({ code: false, other: false });
-    const readStatus = () => { void api.recoveryStatus?.().then(setStatus).catch(() => undefined); };
+    const platform = usePlatform();
+    const [status, setStatus] = useState({ code: false, file: false, passkey: false, questions: false });
+    // 2026-12-05 (owner: "yes"): whether recovery without the seed phrase is on, shown as the last row of the list
+    const [phraseFreeOn, setPhraseFreeOn] = useState(false);
+    const readStatus = () => {
+        void api.recoveryStatus?.().then(setStatus).catch(() => undefined);
+        void api.phraseFree?.methods().then((methods) => setPhraseFreeOn(methods.length > 0)).catch(() => undefined);
+    };
     useEffect(() => {
         if (view !== 'status')
             return undefined;
@@ -163,21 +235,27 @@ export default function WalletSecuritySection({ api, view = 'status', host }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [view]);
     const canVerify = !!api.revealPhrase;
-    useEffect(() => (view === 'status' && canVerify ? registerSecurityGate((answer) => setGate(() => answer)) : undefined), [canVerify, view]);
+    // 2026-12-05 (owner): each dropdown has its own setting; one that is not required opens at once, one that is required shows the password dialog first
+    useEffect(() => (view === 'status' && canVerify ? registerSecurityGate((answer, key) => (platform.storage.get(securityAccessStorageKey(key)) === 'false' ? answer(true) : setGate({ answer, key }))) : undefined), [canVerify, view, platform]);
     const canUpdate = !!api.updateRecoveryCode;
-    if (view === 'methods')
-        return api.methods ? _jsx(RecoveryMethodsPanel, { api: api.methods, credentials: host?.credentials, accountLabel: host?.accountLabel }) : null;
+    if (view === 'questions')
+        return api.methods ? _jsx(PersonalQuestionsPanel, { api: api.methods }) : null;
+    if (view === 'file' || view === 'passkeyRecovery')
+        return api.methods ? _jsx(RecoveryMethodsPanel, { which: view === 'file' ? 'file' : 'passkey', api: api.methods, credentials: host?.credentials, accountLabel: host?.accountLabel }) : null;
     if (view === 'code')
         return api.updateRecoveryCode || api.recoverySetup ? _jsx(RecoveryCodePage, { api: api }) : null;
     if (!api.revealPhrase && !canUpdate)
         return null;
     if (view === 'settings')
-        return _jsx("div", { style: configSectionStyle.securityColumn, children: _jsx(SeedPhraseRows, { api: api }) });
-    return (_jsxs("div", { style: configSectionStyle.securityColumn, children: [gate && (_jsx(PasswordPromptDialog, { title: "Wallet Security", message: "Enter your wallet password to open Wallet Security.", confirmLabel: "Open", onClose: () => { gate(false); setGate(undefined); }, onConfirm: async (password) => {
+        return _jsx("div", { style: configSectionStyle.securityColumn, children: _jsx(SeedPhraseRows, { api: api, host: host }) });
+    return (_jsxs("div", { style: configSectionStyle.securityColumn, children: [gate && (_jsx(PasswordPromptDialog, { title: SECURITY_ACCESS_LABELS[gate.key], message: `Enter your wallet password to open ${SECURITY_ACCESS_LABELS[gate.key]}.`, confirmLabel: "Open", onClose: () => { gate.answer(false); setGate(undefined); }, onConfirm: async (password) => {
                     await api.revealPhrase(password);
-                    gate(true);
+                    gate.answer(true);
                     setGate(undefined);
-                } })), _jsxs("div", { style: configSectionStyle.revealGroupTitleRow, children: [_jsxs("span", { style: configSectionStyle.revealGroupTitle, children: ["Wallet Recovery Security", ' ', _jsx("button", { type: "button", id: "WALLET_RECOVERY_INFO", "aria-label": "About Wallet Recovery Security", "aria-expanded": infoShown, onClick: () => setInfoShown((v) => !v), style: recoveryPhraseStyle.optionInfo, children: _jsx("img", { src: STATIC_INFO_ICON_URL, alt: "Info", style: recoveryPhraseStyle.optionInfoImage }) })] }), _jsx("button", { type: "button", "aria-label": bodyShown ? 'Hide the recovery options' : 'Show the recovery options', "aria-expanded": bodyShown, onClick: () => setBodyShown((v) => !v), style: recoveryPhraseStyle.chevronButton, children: bodyShown ? _jsx(ChevronUp, { size: 18 }) : _jsx(ChevronDown, { size: 18 }) })] }), infoShown && _jsx("p", { id: "WALLET_RECOVERY_INFO_TEXT", style: formKitStyle.muted, children: RECOVERY_PHRASE_INFO }), bodyShown && (_jsx("div", { id: "WALLET_RECOVERY_OPTIONS", style: configSectionStyle.manageGroup, children: api.recoveryStatus && (_jsxs(_Fragment, { children: [_jsx(OptionTitle, { id: "WALLET_RECOVERY_CODE", title: "Use one-time recovery code", info: RECOVERY_CODE_INFO, active: { checked: status.code, disabled: status.code, onChange: (on) => { if (on)
-                                    openRecoverySettings(); } } }), _jsx(OptionTitle, { id: "WALLET_RECOVERY_OTHER", title: "Use other recovery methods", info: RECOVERY_OTHER_INFO, active: { checked: status.other, disabled: status.other, onChange: (on) => { if (on)
-                                    openRecoveryMethods(); } } })] })) }))] }));
+                } })), _jsxs("div", { style: configSectionStyle.revealGroupTitleRow, children: [_jsxs("span", { style: configSectionStyle.revealGroupTitle, children: ["Wallet Recovery Security", ' ', _jsx("button", { type: "button", id: "WALLET_RECOVERY_INFO", "aria-label": "About Wallet Recovery Security", "aria-expanded": infoShown, onClick: () => setInfoShown((v) => !v), style: recoveryPhraseStyle.optionInfo, children: _jsx("img", { src: STATIC_INFO_ICON_URL, alt: "Info", style: recoveryPhraseStyle.optionInfoImage }) })] }), _jsx("button", { type: "button", "aria-label": bodyShown ? 'Hide the recovery options' : 'Show the recovery options', "aria-expanded": bodyShown, onClick: () => (bodyShown ? setBodyShown(false) : openWhenAllowed('recovery', () => setBodyShown(true))), style: recoveryPhraseStyle.chevronButton, children: bodyShown ? _jsx(ChevronUp, { size: 18 }) : _jsx(ChevronDown, { size: 18 }) })] }), infoShown && _jsx("p", { id: "WALLET_RECOVERY_INFO_TEXT", style: formKitStyle.muted, children: RECOVERY_PHRASE_INFO }), bodyShown && (_jsxs("div", { id: "WALLET_RECOVERY_OPTIONS", style: configSectionStyle.manageGroup, children: [_jsx(AccessRequiredCheckbox, { accessKey: "recovery" }), api.recoveryStatus && (_jsxs(_Fragment, { children: [_jsx(OptionTitle, { id: "WALLET_RECOVERY_CODE", title: "Use one-time recovery code", info: RECOVERY_CODE_INFO, active: { checked: status.code, disabled: status.code, onChange: (on) => { if (on)
+                                        openRecoverySettings(); } } }), _jsx(OptionTitle, { id: "WALLET_RECOVERY_FILE", title: "Use recovery file or paper key", info: RECOVERY_FILE_INFO, active: { checked: status.file, disabled: status.file, onChange: (on) => { if (on)
+                                        openRecoveryFile(); } } }), _jsx(OptionTitle, { id: "WALLET_RECOVERY_PASSKEY", title: "Use recovery passkey", info: RECOVERY_PASSKEY_INFO, active: { checked: status.passkey, disabled: status.passkey, onChange: (on) => { if (on)
+                                        openRecoveryPasskey(); } } }), api.methods && _jsx(OptionTitle, { id: "WALLET_RECOVERY_QUESTIONS", title: "Use personal questions", info: RECOVERY_QUESTIONS_INFO, active: { checked: !!status.questions, disabled: !!status.questions, onChange: (on) => { if (on)
+                                        openRecoveryQuestions(); } } }), api.phraseFree && api.methods && _jsx(OptionTitle, { id: "WALLET_RECOVERY_PHRASE_FREE", title: "Use recovery without seed phrase", info: RECOVERY_PHRASE_FREE_INFO, active: { checked: phraseFreeOn, disabled: phraseFreeOn, onChange: (on) => { if (on)
+                                        openRecoverySettings(); } } })] }))] }))] }));
 }

@@ -195,5 +195,128 @@ await test('a store that hands objects back with their keys in another order (ch
   assert.equal(vault.isUnlocked(), true);
 });
 
+await test('adding a recovery key with the SAME id replaces it: the old key stops working, the new one works, and there is still one method of that kind', async () => {
+  const storage = memStorage(); const vault = createLocalVault({ storage, iterations: 1000 });
+  await vault.create(pw('password-1'), { recoveryCode: '1153' });
+  const first = C.createRecoveryKeyText(); const second = C.createRecoveryKeyText();
+  await vault.addRecoveryMethod(pw('password-1'), { id: 'file', type: 'recovery-file', secret: first });
+  await vault.addRecoveryMethod(pw('password-1'), { id: 'file', type: 'recovery-file', secret: second });
+  assert.equal((await vault.listRecoveryMethods()).filter((x) => x.type === 'recovery-file').length, 1);
+  assert.equal(await vault.checkRecoveryMethod(pw('password-1'), { id: 'file', type: 'recovery-file', secret: second }), true);
+  assert.equal(await vault.checkRecoveryMethod(pw('password-1'), { id: 'file', type: 'recovery-file', secret: first }), false);
+});
+
+await test('no password while unlocked (owner: no password box on the recovery pages): add, test, replace and remove a method and update the one-time code with NO credential; a locked wallet refuses; a wrong password that IS given is still refused', async () => {
+  const storage = memStorage(); const vault = createLocalVault({ storage, iterations: 1000 });
+  const made = await vault.create(pw('password-1'), { recoveryCode: '1153' });
+  const first = C.createRecoveryKeyText(); const second = C.createRecoveryKeyText();
+  await vault.addRecoveryMethod(undefined, { id: 'file', type: 'recovery-file', secret: first });
+  assert.equal(await vault.checkRecoveryMethod(undefined, { id: 'file', type: 'recovery-file', secret: first }), true);
+  await vault.addRecoveryMethod(null, { id: 'file', type: 'recovery-file', secret: second });
+  assert.equal(await vault.checkRecoveryMethod(undefined, { id: 'file', type: 'recovery-file', secret: first }), false);
+  assert.equal(await vault.checkRecoveryMethod(undefined, { id: 'file', type: 'recovery-file', secret: second }), true);
+  await vault.updateRecoveryCode(undefined, '7788 9900');
+  assert.equal(await codeOf(vault.addRecoveryMethod(pw('wrong-password'), { id: 'x', type: 'recovery-file', secret: C.createRecoveryKeyText() })), 'wrong_credential');
+  await vault.addRecoveryMethod(undefined, { id: 'extra', type: 'recovery-file', secret: C.createRecoveryKeyText() });
+  await vault.removeRecoveryMethod(undefined, 'extra');
+  assert.deepEqual((await vault.listRecoveryMethods()).map((x) => x.id), ['phrase', 'recovery-code', 'file']);
+  vault.lock();
+  assert.equal(await codeOf(vault.addRecoveryMethod(undefined, { id: 'late', type: 'recovery-file', secret: C.createRecoveryKeyText() })), 'locked');
+  // the changes really took: recovery with the phrase plus the replaced file key, then the new code
+  await vault.recoverWithMethods([{ id: 'phrase', type: 'phrase', secret: made.recoveryPhrase }, { id: 'file', type: 'recovery-file', secret: second }], 'password-2');
+  assert.equal(vault.isUnlocked(), true);
+  vault.lock();
+  await vault.recoverWithMethods([{ id: 'phrase', type: 'phrase', secret: made.recoveryPhrase }, { id: 'recovery-code', type: 'recovery-code', secret: '7788 9900' }], 'password-3');
+  assert.equal(vault.isUnlocked(), true);
+});
+
+await test('recovery WITHOUT the seed phrase (owner): off by default; turned on with two methods it recovers K from those two alone (either order); one method, a wrong secret, or a third method gets nothing; replacing or removing one of the two drops it', async () => {
+  const k = bytes(); const m = methods();
+  const base = await C.createRecoveryRecord(k, phraseMethod, [m.code, m.file, m.prf]);
+  assert.equal(C.phraseFreePair(base), undefined);
+  await rejects(C.recoverKeyWithoutPhrase(base, m.code, m.file), /not turned on/);
+  const on = await C.enablePhraseFree(base, phraseMethod, m.code, m.file);
+  assert.deepEqual(C.phraseFreePair(on).map((x) => x.id).sort(), ['file', 'recovery-code']);
+  assert.equal(C.recoveryRecordProblem(on), '');
+  assert.ok(same(await C.recoverKeyWithoutPhrase(on, m.code, m.file), k));
+  assert.ok(same(await C.recoverKeyWithoutPhrase(on, m.file, m.code), k));
+  await rejects(C.recoverKeyWithoutPhrase(on, m.code, { ...m.file, secret: C.createRecoveryKeyText() }), /Incorrect password/);
+  await rejects(C.recoverKeyWithoutPhrase(on, m.code, m.prf), /two recovery methods you chose/);
+  await rejects(C.recoverKeyWithoutPhrase(on, m.code, m.code), /two recovery methods you chose/);
+  // the normal route is untouched
+  assert.ok(same(await C.recoverKeyFromRecord(on, phraseMethod, m.file), k));
+  // the phrase and both secrets are checked when turning it on
+  await rejects(C.enablePhraseFree(base, { ...phraseMethod, secret: 'wrong phrase words here' }, m.code, m.file), /Incorrect password/);
+  await rejects(C.enablePhraseFree(base, phraseMethod, m.code, { ...m.file, secret: C.createRecoveryKeyText() }), /Incorrect password/);
+  await rejects(C.enablePhraseFree(base, phraseMethod, m.code, m.code), /two different/);
+  // replacing or removing one of the two drops it; replacing a method outside the pair keeps it
+  assert.equal(C.phraseFreePair(await C.setSecondMethod(on, k, phraseMethod, { ...m.file, secret: C.createRecoveryKeyText() })), undefined);
+  assert.equal(C.phraseFreePair(C.removeSecondMethod(on, 'file')), undefined);
+  assert.ok(C.phraseFreePair(await C.setSecondMethod(on, k, phraseMethod, { ...m.prf, secret: C.createRecoveryKeyText() })));
+  assert.equal(C.phraseFreePair(C.disablePhraseFree(on)), undefined);
+  // a damaged pair is refused as a record
+  assert.match(C.recoveryRecordProblem({ ...on, pair: { ...on.pair, ids: ['file', 'nope'] } }), /damaged/);
+});
+
+await test('the vault: turn recovery without the seed phrase on with NO password while unlocked; recover with the two methods and NO phrase; one method alone and a switched-off wallet refuse; off again', async () => {
+  const storage = memStorage(); const vault = createLocalVault({ storage, iterations: 1000 });
+  const made = await vault.create(pw('password-1'), { recoveryCode: '1153' });
+  const file = C.createRecoveryKeyText();
+  await vault.addRecoveryMethod(undefined, { id: 'file', type: 'recovery-file', secret: file });
+  assert.deepEqual(await vault.phraseFreeRecoveryMethods(), []);
+  await vault.enablePhraseFreeRecovery(undefined, [{ id: 'recovery-code', type: 'recovery-code', secret: '1153' }, { id: 'file', type: 'recovery-file', secret: file }]);
+  assert.deepEqual((await vault.phraseFreeRecoveryMethods()).map((x) => x.id).sort(), ['file', 'recovery-code']);
+  vault.lock();
+  assert.deepEqual((await vault.phraseFreeRecoveryMethods()).map((x) => x.id).sort(), ['file', 'recovery-code'], 'readable while locked');
+  await rejects(vault.recoverWithoutPhrase([{ id: 'file', type: 'recovery-file', secret: file }], 'password-2'), /two recovery methods/);
+  await rejects(vault.recoverWithoutPhrase([{ id: 'recovery-code', type: 'recovery-code', secret: '9999' }, { id: 'file', type: 'recovery-file', secret: file }], 'password-2'), /./);
+  assert.equal(vault.isUnlocked(), false);
+  await vault.recoverWithoutPhrase([{ id: 'recovery-code', type: 'recovery-code', secret: '1153' }, { id: 'file', type: 'recovery-file', secret: file }], 'password-2');
+  assert.equal(vault.isUnlocked(), true);
+  assert.equal(await vault.revealRecoveryPhrase(pw('password-2')), made.recoveryPhrase, 'the same wallet, phrase intact');
+  vault.lock();
+  await vault.unlock(pw('password-2'));
+  await vault.disablePhraseFreeRecovery(undefined);
+  assert.deepEqual(await vault.phraseFreeRecoveryMethods(), []);
+  vault.lock();
+  await rejects(vault.recoverWithoutPhrase([{ id: 'recovery-code', type: 'recovery-code', secret: '1153' }, { id: 'file', type: 'recovery-file', secret: file }], 'password-3'), /not turned on/);
+  // the phrase route still works
+  await vault.recoverWithMethods([{ id: 'phrase', type: 'phrase', secret: made.recoveryPhrase }, { id: 'file', type: 'recovery-file', secret: file }], 'password-4');
+  assert.equal(vault.isUnlocked(), true);
+});
+
+await test('two recovery passkeys (phone and laptop): each is its own method, and the two together recover without the seed phrase', async () => {
+  const k = bytes(); const m = methods();
+  const a = { ...m.prf, id: 'passkey', secret: C.createRecoveryKeyText() };
+  const b = { ...m.prf, id: 'passkey-2', secret: C.createRecoveryKeyText() };
+  let rec = await C.createRecoveryRecord(k, phraseMethod, [a]);
+  rec = await C.setSecondMethod(rec, k, phraseMethod, b);
+  assert.deepEqual(C.recordMethods(rec).map((x) => x.id), ['phrase', 'passkey', 'passkey-2']);
+  const on = await C.enablePhraseFree(rec, phraseMethod, a, b);
+  assert.deepEqual(Buffer.from(await C.recoverKeyWithoutPhrase(on, b, a)), Buffer.from(k));
+  assert.equal(C.phraseFreePair(C.removeSecondMethod(on, 'passkey-2')), undefined);
+});
+
+await test('2026-12-05: the personal-questions type (a random key) is a second method: with the phrase it recovers K, and without the right key it does not', async () => {
+  const k = bytes(); const key = C.createRecoveryKeyText();
+  const q = { id: 'personal-questions', type: 'personal-questions', secret: key };
+  const record = await C.createRecoveryRecord(k, phraseMethod, [q]);
+  assert.equal(C.recoveryRecordProblem(record), '');
+  assert.ok(same(await C.recoverKeyFromRecord(record, phraseMethod, q), k));
+  await rejects(C.recoverKeyFromRecord(record, phraseMethod, { ...q, secret: C.createRecoveryKeyText() }), /Incorrect password/);
+});
+
+await test('2026-12-05: verifyCredential checks the password WITHOUT unlocking: a wrong one is refused, the right one passes, and the vault stays locked', async () => {
+  const storage = memStorage(); const vault = createLocalVault({ storage, iterations: 1000 });
+  await vault.create(pw('password-1'), { recoveryCode: '1153' });
+  vault.lock();
+  assert.equal(vault.isUnlocked(), false);
+  assert.equal(await codeOf(vault.verifyCredential(pw('wrong-password'))), 'wrong_credential');
+  assert.equal(await codeOf(vault.verifyCredential(pw('password-1'))), 'no error');
+  assert.equal(vault.isUnlocked(), false);
+  await vault.unlock(pw('password-1'));
+  assert.equal(vault.isUnlocked(), true);
+});
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

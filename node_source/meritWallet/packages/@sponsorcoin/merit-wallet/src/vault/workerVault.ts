@@ -63,6 +63,9 @@ export function workerError(reply: WorkerReply): VaultError {
   return new VaultError(code, text || (code === 'wrong_credential' ? 'Incorrect password.' : 'The wallet could not do that.'), code === 'locked_out' ? (seconds ? Number(seconds[1]) * 1000 : 30_000) : undefined);
 }
 
+/** The password to send, or undefined when none is given (the recovery changes need none while the wallet is unlocked). */
+const optionalPassword = (credential: VaultCredential | undefined | null): string | undefined => (credential ? password(credential) : undefined);
+
 const password = (credential: VaultCredential): string => {
   if (credential.kind !== 'password') throw new VaultError('unsupported', 'This wallet opens with a password.');
   return credential.value;
@@ -173,11 +176,19 @@ export function createWorkerVault(transport: WorkerVaultTransport, options: { la
     },
     // 2026-12-04: the rest of the recovery calls are one generic message: the background worker runs them on the same capability the web wallet uses
     revealRecoveryCode: (credential) => remote('revealRecoveryCode', [password(credential)]),
-    updateRecoveryCode: (credential, code) => remote('updateRecoveryCode', [password(credential), code]),
+    updateRecoveryCode: (credential, code) => remote('updateRecoveryCode', [optionalPassword(credential), code]),
     listRecoveryMethods: () => remote('listRecoveryMethods', []),
-    addRecoveryMethod: (credential, method) => remote('addRecoveryMethod', [password(credential), method]),
-    removeRecoveryMethod: (credential, id) => remote('removeRecoveryMethod', [password(credential), id]),
-    checkRecoveryMethod: (credential, method) => remote('checkRecoveryMethod', [password(credential), method]),
+    phraseFreeRecoveryMethods: () => remote('phraseFreeRecoveryMethods', []),
+    async recoverWithoutPhrase(methods, newPassword) {
+      await remote('recoverWithoutPhrase', [methods, newPassword]);
+      await call({ type: 'merit/accounts/list' });
+      notify();
+    },
+    enablePhraseFreeRecovery: (credential, methods) => remote('enablePhraseFreeRecovery', [optionalPassword(credential), methods]),
+    disablePhraseFreeRecovery: (credential) => remote('disablePhraseFreeRecovery', [optionalPassword(credential)]),
+    addRecoveryMethod: (credential, method) => remote('addRecoveryMethod', [optionalPassword(credential), method]),
+    removeRecoveryMethod: (credential, id) => remote('removeRecoveryMethod', [optionalPassword(credential), id]),
+    checkRecoveryMethod: (credential, method) => remote('checkRecoveryMethod', [optionalPassword(credential), method]),
     async importKey(privateKey, name) {
       const reply = await call({ type: 'merit/accounts/importPrivateKey', privateKey, name });
       await call({ type: 'merit/accounts/list' });
@@ -198,6 +209,9 @@ export function createWorkerVault(transport: WorkerVaultTransport, options: { la
       notify();
     },
     activeAddress: () => active,
+    async verifyCredential(credential) {
+      await call({ type: 'merit/vault/verifyPassword', password: password(credential) });
+    },
     async unlock(credential) {
       await call({ type: 'merit/vault/unlock', password: password(credential) });
       await call({ type: 'merit/accounts/list' });

@@ -89,6 +89,11 @@ export interface VaultCapability {
   recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
   /** Public method IDs/types only. */
   recoveryMethods(): Promise<Array<{ id: string; type: string }>>;
+  /** 2026-12-04 (owner): the OPTIONAL way to recover with TWO of the extra methods and NO seed phrase. The two methods it needs (empty when off; readable while locked), recovering with them, and turning it on or off (the credential is optional while unlocked). Omitted by a vault without it. */
+  phraseFreeRecoveryMethods?(): Promise<Array<{ id: string; type: string }>>;
+  recoverWithoutPhrase?(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+  enablePhraseFreeRecovery?(credential: VaultCredential | undefined, methods: RecoveryMethodInput[]): Promise<void>;
+  disablePhraseFreeRecovery?(credential: VaultCredential | undefined): Promise<void>;
   /** Vault version and recovery-factor types only, for non-secret diagnostics. */
   recoveryStatus(): Promise<{ vaultVersion: number | null; recoveryMethodTypes: string[] }>;
   /** Check the current password and prepare recovery materials without enrolling them. */
@@ -103,6 +108,8 @@ export interface VaultCapability {
   /** The address the vault last marked active, if any. */
   activeAddress(): string | undefined;
   unlock(credential: VaultCredential): Promise<void>;
+  /** 2026-12-05 (owner): check the password against the stored vault WITHOUT unlocking (the unlock screen asks the passkey / authenticator step only after the password is right). Throws like unlock does. Omitted: the screen cannot check first. */
+  verifyCredential?(credential: VaultCredential): Promise<void>;
   lock(): void;
   accounts(): VaultAccount[];
   changeCredential(current: VaultCredential, next: VaultCredential): Promise<void>;
@@ -119,16 +126,16 @@ export interface VaultCapability {
   /** 2026-12-03 (owner): the one-time recovery code, shown again after the password is asked (kept inside the encrypted vault). Omitted by a vault that does not keep them (then the Config page hides those rows). */
   revealRecoveryCode?(credential: VaultCredential): Promise<string>;
   /** 2026-12-03 (owner: Update Recovery Code / Email): after the password is checked, replace the one-time recovery code (the old one stops working) or the recovery email. */
-  updateRecoveryCode?(credential: VaultCredential, newCode: string): Promise<void>;
+  updateRecoveryCode?(credential: VaultCredential | undefined, newCode: string): Promise<void>;
   /**
    * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery methods as the vault holds them. The Secret Recovery Phrase is always required plus any ONE of the extra methods; adding, replacing or removing an extra method needs only the password.
    * `secret` is the method's secret (a typed code, or the 64-hex key of a recovery file or passkey). Omitted by a vault that keeps no such record.
    */
   listRecoveryMethods?(): Promise<Array<{ id: string; type: RecoveryMethodType }>>;
-  addRecoveryMethod?(credential: VaultCredential, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<void>;
-  removeRecoveryMethod?(credential: VaultCredential, id: string): Promise<void>;
+  addRecoveryMethod?(credential: VaultCredential | undefined, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<void>;
+  removeRecoveryMethod?(credential: VaultCredential | undefined, id: string): Promise<void>;
   /** Check that a recovery method's secret still opens its envelope (a "test it" button): the password is asked, nothing changes. */
-  checkRecoveryMethod?(credential: VaultCredential, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<boolean>;
+  checkRecoveryMethod?(credential: VaultCredential | undefined, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<boolean>;
   /** Lock / unlock announcements; returns the unsubscribe function. */
   onChange(listener: () => void): () => void;
 }
@@ -174,6 +181,9 @@ export interface LocalVaultOptions extends VaultSessionOptions {
   /** Where this wallet runs ('web' for the browser vault); decides the bracket of its name. */
   platform?: WalletPlatform;
 }
+
+/** 2026-12-04 (owner): the recovery changes take NO credential while the wallet is unlocked (undefined or null): the unlocked session's own key is used. A credential, when given, is still checked. */
+const optionalSecret = (credential: VaultCredential | undefined | null): string | undefined => (credential ? secretOf(credential, false) : undefined);
 
 function secretOf(credential: VaultCredential, forNew: boolean): string {
   if (credential.kind === 'biometric') throw new VaultError('unsupported', 'This vault opens with a password or a PIN.');
@@ -280,6 +290,15 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
       }),
     recoverWithMethods: (methods, newPassword) => guard(() => session.recoverWithMethods(methods, secretOf({ kind: 'password', value: newPassword }, true))),
     recoveryMethods: () => session.recoveryMethods(),
+    phraseFreeRecoveryMethods: () => session.phraseFreeMethods(),
+    recoverWithoutPhrase: (methods, newPassword) => guard(() => session.recoverWithoutPhrase(methods, secretOf({ kind: 'password', value: newPassword }, true))),
+    enablePhraseFreeRecovery: (credential, methods) => guard(async () => {
+      if (methods.length !== 2) throw new Error('Choose two recovery methods.');
+      const secret = optionalSecret(credential);
+      const phrase = secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret);
+      await session.enablePhraseFree(secret, { id: 'phrase', type: 'phrase', secret: phrase }, methods[0], methods[1]);
+    }),
+    disablePhraseFreeRecovery: (credential) => guard(async () => session.disablePhraseFree(optionalSecret(credential))),
     recoveryStatus: () => session.recoveryStatus(),
     prepareRecovery: (credential) => guard(async () => ({
       recoveryPhrase: await wallet.revealMnemonic(secretOf(credential, false)),
@@ -293,8 +312,8 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
     }),
     listRecoveryMethods: () => guard(async () => (await session.recoveryMethods()).map((m) => ({ id: m.id, type: m.type as RecoveryMethodType }))),
     addRecoveryMethod: (credential, method) => guard(async () => {
-      const secret = secretOf(credential, false);
-      const phrase = await wallet.revealMnemonic(secret);
+      const secret = optionalSecret(credential);
+      const phrase = secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret);
       // the one-time code the wallet kept is carried over, so a new method never drops it; replacing the code itself revokes the old one
       const kept = wallet.recoveryCodeKept();
       const alsoKeep: RecoveryMethodInput[] = kept && method.id !== 'recovery-code' ? [{ id: 'recovery-code', type: 'recovery-code', secret: kept }] : [];
@@ -302,11 +321,11 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
       if (method.id === 'recovery-code') await wallet.setRecoveryCode(method.secret);
     }),
     checkRecoveryMethod: (credential, method) => guard(async () => {
-      const secret = secretOf(credential, false);
-      return session.verifyRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: await wallet.revealMnemonic(secret) }, method);
+      const secret = optionalSecret(credential);
+      return session.verifyRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret) }, method);
     }),
     removeRecoveryMethod: (credential, id) => guard(async () => {
-      await session.removeRecoveryMethod(secretOf(credential, false), id);
+      await session.removeRecoveryMethod(optionalSecret(credential), id);
       if (id === 'recovery-code') await wallet.clearRecoveryCode();
     }),
     importKey: (privateKey, name) => guard(async () => toAccount(await wallet.importPrivateKey(privateKey, name))),
@@ -319,6 +338,7 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
         return undefined;
       }
     },
+    verifyCredential: (credential) => guard(async () => session.verifyPassword(secretOf(credential, false))),
     unlock: (credential) => guard(async () => {
       const secret = secretOf(credential, false);
       await session.unlock(secret);
@@ -368,8 +388,8 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
       const code = String(newCode ?? '').trim();
       const problem = recoveryCodeProblem(code);
       if (problem) throw new Error(problem);
-      const secret = secretOf(credential, false);
-      const phrase = await wallet.revealMnemonic(secret);
+      const secret = optionalSecret(credential);
+      const phrase = secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret);
       // 2026-12-04: the code is one extra method of the version 3 record; changing it needs only the password (the phrase is in the vault) and touches no other method
       await session.setRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: phrase }, { id: 'recovery-code', type: 'recovery-code', secret: code }, { dropLegacy: true });
       await wallet.setRecoveryCode(code);

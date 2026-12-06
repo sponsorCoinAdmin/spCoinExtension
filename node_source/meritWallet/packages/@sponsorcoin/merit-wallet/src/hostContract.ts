@@ -56,13 +56,13 @@ export type HostActions = Pick<
 export type HostSlots = Pick<
   MeritWalletProps,
   | 'manageRadioPanels'
-  | 'configPasswordResetPanelContent' | 'configSecurityPanelContent' | 'configRecoverySettingsContent' | 'configRecoveryCodeContent' | 'configRecoveryMethodsContent' | 'configBackupPanelContent' | 'configTestAccountsContent' | 'configTestSitesContent' | 'configDisplaySizeContent' | 'configResetPanelsContent' | 'configHostSectionsContent'
+  | 'configPasswordResetPanelContent' | 'configSecurityPanelContent' | 'configRecoverySettingsContent' | 'configRecoveryCodeContent' | 'configRecoveryFileContent' | 'configRecoveryPasskeyContent' | 'configRecoveryQuestionsContent' | 'configBackupPanelContent' | 'configTestAccountsContent' | 'configTestSitesContent' | 'configDisplaySizeContent' | 'configResetPanelsContent' | 'configHostSectionsContent'
 >;
 
 /** The lock screen: the vault is locked or being set up (MetaMask's gate is the lock state). */
 export type HostLock = Pick<
   MeritWalletProps,
-  'passwordMode' | 'walletLocked' | 'onboarding' | 'onResetWallet' | 'onRecoverWallet' | 'recoveryMethods' | 'onLegacyRecoverWallet' | 'passwordIconSrc' | 'approvalHost' | 'passwordErrorText' | 'passwordNoticeText' | 'onPasswordSubmit' | 'passwordSubmitting' | 'recoveryPhrase' | 'onRecoveryPhraseSaved' | 'securitySetup'
+  'passwordMode' | 'walletLocked' | 'onboarding' | 'onResetWallet' | 'onRecoverWallet' | 'recoveryMethods' | 'phraseFreeRecovery' | 'onLegacyRecoverWallet' | 'passwordIconSrc' | 'approvalHost' | 'passwordErrorText' | 'passwordNoticeText' | 'onPasswordSubmit' | 'onPasswordVerify' | 'passwordSubmitting' | 'recoveryPhrase' | 'onRecoveryPhraseSaved' | 'securitySetup'
 >;
 
 /** The Config tab's values and handlers. */

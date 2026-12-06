@@ -1,0 +1,32 @@
+{
+  "name": "Merit Wallet",
+  "website": "https://sponsorcoin.org",
+  "description": "Merit Wallet is SponsorCoin's built-in wallet and trading hub — it manages your active account, connected network, and wallet sources (MetaMask, Hardhat, and locally-held accounts) from one docked panel, organized into five tabs:",
+  "tabs": [
+    {
+      "key": "SWAP",
+      "label": "Exchange Tokens",
+      "detail": "Trade any supported token for another through the 0x aggregator, with live pricing and adjustable slippage tolerance."
+    },
+    {
+      "key": "SEND",
+      "label": "Send Tokens",
+      "detail": "Transfer a token or spCoin directly to another account by address, from the active wallet account."
+    },
+    {
+      "key": "SPONSOR",
+      "label": "Add Sponsorship",
+      "detail": "Stake spCoin to sponsor a recipient — optionally routed through an agent — to begin accruing sponsorship rewards."
+    },
+    {
+      "key": "REWARDS",
+      "label": "Sponsorship Staking Rewards Manager",
+      "detail": "View and claim rewards accrued as a sponsor, recipient, or agent, and manage currently active sponsorships."
+    },
+    {
+      "key": "CONFIG",
+      "label": "App Configurator",
+      "detail": "Adjust trade slippage and other wallet-level settings for the app."
+    }
+  ]
+}

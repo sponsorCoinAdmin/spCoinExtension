@@ -242,7 +242,7 @@ await test('session persistence: a saved key that does not fit the stored vault 
   assert.equal(await b.restore(), false); assert.equal(b.isUnlocked(), false); assert.equal(ss.raw(), undefined);
 });
 
-await test('session persistence: without a session store the key is not extractable and nothing is saved', async () => {
+await test('session persistence: without a session store nothing is saved (the data key stays in memory only)', async () => {
   const st = memStorage(); const a = mk(st); await a.create('pw', { n: 1 });
   assert.equal(await mk(st).restore(), false);
 });

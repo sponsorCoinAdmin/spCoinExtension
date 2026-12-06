@@ -10,7 +10,7 @@ export declare function authenticationTypeOf(backendId: string | undefined): Aut
 export declare function deriveWalletProps(input: {
     wallet: Wallet;
     lock: WalletLockState;
-    lockStore: Pick<WalletLockStore, 'submit' | 'lock'>;
+    lockStore: Pick<WalletLockStore, 'submit' | 'lock'> & Partial<Pick<WalletLockStore, 'verify'>>;
     activeAddress: string | undefined;
     derives?: readonly WalletDerivation[];
 }): WalletDerivedProps;

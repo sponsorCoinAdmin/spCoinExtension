@@ -38,7 +38,7 @@ export interface EncryptedVault {
  * 2026-12-04 (docs/design/vaultRecoveryDesign.txt): the recovery method types. 'phrase' is the required half (S1); every other type is a way to open the second half (S2). 'recovery-code' is typed by the person (stretched with
  * PBKDF2); the rest give back a random 256-bit value and use HKDF.
  */
-export type RecoveryMethodType = 'phrase' | 'recovery-code' | 'recovery-file' | 'passkey-prf';
+export type RecoveryMethodType = 'phrase' | 'recovery-code' | 'recovery-file' | 'passkey-prf' | 'personal-questions';
 export interface RecoveryMethodInput { id: string; type: RecoveryMethodType; secret: string }
 export interface RecoveryEnvelope {
   id: string;
@@ -322,14 +322,30 @@ export interface HalfEnvelope {
   /** AES-GCM of a 32-byte half under the method's wrapping key. */
   wrapped: string;
 }
+/**
+ * 2026-12-04 (owner: an alternate way to open the vault if the seed phrase and the password are lost): the OPTIONAL phrase-free route. S1 (the half the phrase locks) is ALSO locked under TWO chosen extra methods together, so those two methods, with no phrase, give S1; one of them then gives S2 (its normal
+ * envelope) and K = S1 xor S2. One method alone gets nothing. Replacing or removing either of the two methods drops this envelope.
+ */
+export interface PairEnvelope {
+  /** The two method ids, sorted. */
+  ids: [string, string];
+  types: [RecoveryMethodType, RecoveryMethodType];
+  salt: string;
+  iv: string;
+  /** AES-GCM of S1 under the key derived from BOTH secrets. */
+  wrapped: string;
+}
 export interface RecoveryRecordV3 {
   version: 3;
   phrase: HalfEnvelope;
   second: HalfEnvelope[];
+  /** Present only when recovery without the seed phrase is turned on. */
+  pair?: PairEnvelope;
 }
 
 export const PHRASE_METHOD_ID = 'phrase';
-const HIGH_ENTROPY_TYPES: ReadonlySet<RecoveryMethodType> = new Set<RecoveryMethodType>(['recovery-file', 'passkey-prf']);
+// 2026-12-05: 'personal-questions' hands the vault a random 256-bit key too (the answers only unlock that key, see security/personalQuestions.ts), so it is a high-entropy type
+const HIGH_ENTROPY_TYPES: ReadonlySet<RecoveryMethodType> = new Set<RecoveryMethodType>(['recovery-file', 'passkey-prf', 'personal-questions']);
 const SECOND_TYPES: ReadonlySet<RecoveryMethodType> = new Set<RecoveryMethodType>(['recovery-code', ...HIGH_ENTROPY_TYPES]);
 
 export const isHighEntropyRecoveryType = (type: RecoveryMethodType): boolean => HIGH_ENTROPY_TYPES.has(type);
@@ -392,6 +408,11 @@ export function recoveryRecordProblem(record: unknown): string {
   if (!Array.isArray(r.second) || r.second.length < 1 || !r.second.every(sound)) return 'The recovery record needs at least one extra method.';
   if (r.second.some((e) => !SECOND_TYPES.has(e.type) || e.id === PHRASE_METHOD_ID)) return 'The recovery record has an extra method of an unknown type.';
   if (new Set(r.second.map((e) => e.id)).size !== r.second.length) return 'The recovery record has two methods with the same id.';
+  if (r.pair !== undefined) {
+    const p = r.pair as Partial<PairEnvelope>;
+    const ids = Array.isArray(p.ids) ? p.ids : [];
+    if (ids.length !== 2 || ids[0] === ids[1] || !ids.every((id) => typeof id === 'string' && r.second!.some((e) => e.id === id)) || !text(p.salt) || !text(p.iv) || !text(p.wrapped) || !Array.isArray(p.types) || p.types.length !== 2) return 'The recovery without the seed phrase record is damaged.';
+  }
   return '';
 }
 
@@ -435,7 +456,9 @@ export async function setSecondMethod(record: RecoveryRecordV3, dataKey: Uint8Ar
   try {
     const envelope = await wrapHalf(method, s2);
     const exists = record.second.some((e) => e.id === method.id);
-    return { ...record, second: exists ? record.second.map((e) => (e.id === method.id ? envelope : e)) : [...record.second, envelope] };
+    const next = { ...record, second: exists ? record.second.map((e) => (e.id === method.id ? envelope : e)) : [...record.second, envelope] };
+    // a replaced method has a new secret: recovery without the phrase that used it is no longer valid
+    return exists && record.pair?.ids.includes(method.id) ? disablePhraseFree(next) : next;
   } finally {
     s2.fill(0);
   }
@@ -445,7 +468,72 @@ export async function setSecondMethod(record: RecoveryRecordV3, dataKey: Uint8Ar
 export function removeSecondMethod(record: RecoveryRecordV3, id: string): RecoveryRecordV3 {
   if (!record.second.some((e) => e.id === id)) throw new Error('That recovery method is not enrolled for this wallet.');
   if (record.second.length < 2) throw new Error('A wallet needs at least one extra recovery method besides the Secret Recovery Phrase. Add another first.');
-  return { ...record, second: record.second.filter((e) => e.id !== id) };
+  const next = { ...record, second: record.second.filter((e) => e.id !== id) };
+  return record.pair?.ids.includes(id) ? disablePhraseFree(next) : next;
+}
+
+async function derivePairKey(a: RecoveryMethodInput, b: RecoveryMethodInput, salt: Uint8Array): Promise<CryptoKey> {
+  const [x, y] = [a, b].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
+  const material = await subtle().importKey('raw', enc.encode(`merit-wallet-recovery-pair-v1\0${x.type}\0${recoverySecretText(x)}\0${y.type}\0${recoverySecretText(y)}`), 'PBKDF2', false, ['deriveKey']);
+  return subtle().deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations: DEFAULT_PBKDF2_ITERATIONS }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+/** The two methods recovery without the seed phrase needs, or undefined when it is off. */
+export const phraseFreePair = (record: RecoveryRecordV3): Array<{ id: string; type: RecoveryMethodType }> | undefined => (record.pair ? [0, 1].map((i) => ({ id: record.pair!.ids[i], type: record.pair!.types[i] })) : undefined);
+
+/** Turn on recovery without the seed phrase: S1 is also locked under the two methods together. The phrase and both methods' secrets are checked first (a wrong one throws WrongPasswordError). */
+export async function enablePhraseFree(record: RecoveryRecordV3, phrase: RecoveryMethodInput, first: RecoveryMethodInput, second: RecoveryMethodInput): Promise<RecoveryRecordV3> {
+  if (first.id === second.id) throw new Error('Choose two different recovery methods.');
+  assertSecondMethod(first);
+  assertSecondMethod(second);
+  const envelopeA = record.second.find((e) => e.id === first.id);
+  const envelopeB = record.second.find((e) => e.id === second.id);
+  if (!envelopeA || !envelopeB) throw new Error('Both methods must already be set up for this wallet.');
+  const s1 = await unwrapHalf(record.phrase, phrase);
+  const checkA = await unwrapHalf(envelopeA, first);
+  const checkB = await unwrapHalf(envelopeB, second);
+  checkA.fill(0);
+  checkB.fill(0);
+  try {
+    const [x, y] = [first, second].sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0));
+    const salt = randomBytes(16);
+    const iv = randomBytes(12);
+    const key = await derivePairKey(first, second, salt);
+    const wrapped = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv as BufferSource }, key, s1 as BufferSource));
+    return { ...record, pair: { ids: [x.id, y.id], types: [x.type, y.type], salt: toBase64(salt), iv: toBase64(iv), wrapped: toBase64(wrapped) } };
+  } finally {
+    s1.fill(0);
+  }
+}
+
+/** Turn recovery without the seed phrase off. */
+export function disablePhraseFree(record: RecoveryRecordV3): RecoveryRecordV3 {
+  const { pair: _pair, ...rest } = record;
+  return rest;
+}
+
+/** Recover K from the TWO chosen methods, with no phrase. Throws WrongPasswordError for a wrong secret. */
+export async function recoverKeyWithoutPhrase(record: RecoveryRecordV3, first: RecoveryMethodInput, second: RecoveryMethodInput): Promise<Uint8Array> {
+  const bad = recoveryRecordProblem(record);
+  if (bad) throw new Error(bad);
+  const pair = record.pair;
+  if (!pair) throw new Error('Recovery without the seed phrase is not turned on for this wallet.');
+  if (first.id === second.id || ![first.id, second.id].every((id) => pair.ids.includes(id))) throw new Error('Enter the two recovery methods you chose for recovery without the seed phrase.');
+  let s1: Uint8Array;
+  try {
+    const key = await derivePairKey(first, second, fromBase64(pair.salt));
+    s1 = new Uint8Array(await subtle().decrypt({ name: 'AES-GCM', iv: fromBase64(pair.iv) as BufferSource }, key, fromBase64(pair.wrapped) as BufferSource));
+    if (s1.length !== 32) throw new Error('Invalid recovery half.');
+  } catch {
+    throw new WrongPasswordError();
+  }
+  const envelope = record.second.find((e) => e.id === first.id);
+  if (!envelope) throw new Error('That recovery method is not enrolled for this wallet.');
+  const s2 = await unwrapHalf(envelope, first);
+  const key = xor32(s1, s2);
+  s1.fill(0);
+  s2.fill(0);
+  return key;
 }
 
 /** The ids and types a record holds (never the envelopes' contents). The phrase is listed first. */

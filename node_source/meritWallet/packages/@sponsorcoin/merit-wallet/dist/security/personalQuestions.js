@@ -1,0 +1,140 @@
+// File: src/security/personalQuestions.ts
+//
+// 2026-12-05 (owner: "Personal Questions", a recovery method): the person answers at least 6 questions when setting it up, and when recovering is asked 3 of them. Any 3 correct answers (out of the saved ones) give back ONE random 256-bit key,
+// and that key is what the vault holds as the recovery method 'personal-questions' (the same kind of key as a recovery file). So the vault never sees the answers; this module turns answers into the key and back.
+//
+// How: each answer is stretched with PBKDF2 (200,000 rounds, its own salt) into a 32 byte value. For EVERY set of 3 saved questions, the key is encrypted (AES-GCM) under a key made from those 3 values, so any 3 right answers open one copy.
+// The copies are kept in this device's small preference storage (readable before unlock, like the second-step lockout), because the recovery screen runs while the wallet is locked.
+// A weak spot, said plainly in the setup page: answers can be guessed, so a wrong-answer wait is not possible offline. These are used together with the phrase, never alone (they are not offered for the recovery without a seed phrase).
+export const MIN_QUESTIONS = 6;
+export const MAX_QUESTIONS = 10;
+/** How many saved questions are asked when recovering or testing. */
+export const QUESTIONS_ASKED = 3;
+const ROUNDS = 200000;
+const STORAGE_KEY = 'merit.personalQuestions.v1';
+export const PERSONAL_QUESTIONS = [
+    { id: 'mother-maiden', text: "What is your mother's maiden name?" },
+    { id: 'birth-city', text: 'In what city were you born?' },
+    { id: 'first-pet', text: 'What was the name of your first pet?' },
+    { id: 'first-school', text: 'What was the name of your first school?' },
+    { id: 'childhood-street', text: 'What street did you live on as a child?' },
+    { id: 'first-car', text: 'What was the make and model of your first car?' },
+    { id: 'best-friend', text: "What was your childhood best friend's first name?" },
+    { id: 'first-job', text: 'What was your first paid job?' },
+    { id: 'favorite-teacher', text: "What was your favorite teacher's last name?" },
+    { id: 'honeymoon', text: 'Where did you go on your first trip away from home?' },
+    { id: 'grandmother', text: "What was your grandmother's first name?" },
+    { id: 'first-concert', text: 'What was the first concert you went to?' },
+    { id: 'childhood-nickname', text: 'What was your childhood nickname?' },
+    { id: 'favorite-book', text: 'What was your favorite book as a child?' },
+];
+export const questionText = (id) => PERSONAL_QUESTIONS.find((q) => q.id === id)?.text ?? id;
+/** The same answer given a slightly different way still matches: case, accents, punctuation and spacing are ignored. */
+export function normalizeAnswer(answer) {
+    return answer.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+const unhex = (text) => Uint8Array.from(text.match(/../g) ?? [], (h) => parseInt(h, 16));
+const subtle = () => globalThis.crypto.subtle;
+const random = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
+async function stretch(answer, salt, id) {
+    const material = await subtle().importKey('raw', enc.encode(normalizeAnswer(answer)), 'PBKDF2', false, ['deriveBits']);
+    const mixed = new Uint8Array([...salt, ...enc.encode(id)]);
+    return new Uint8Array(await subtle().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: mixed, iterations: ROUNDS }, material, 256));
+}
+async function comboKey(values) {
+    const joined = new Uint8Array(values.reduce((n, v) => n + v.length, 0));
+    let at = 0;
+    for (const v of values) {
+        joined.set(v, at);
+        at += v.length;
+    }
+    const digest = await subtle().digest('SHA-256', joined);
+    return subtle().importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+function triples(n) {
+    const out = [];
+    for (let a = 0; a < n; a += 1)
+        for (let b = a + 1; b < n; b += 1)
+            for (let c = b + 1; c < n; c += 1)
+                out.push([a, b, c]);
+    return out;
+}
+/** The problem with a set of answers, or '' when it can be saved. */
+export function answersProblem(answers) {
+    if (answers.length < MIN_QUESTIONS)
+        return `Answer at least ${MIN_QUESTIONS} questions.`;
+    if (answers.length > MAX_QUESTIONS)
+        return `Save at most ${MAX_QUESTIONS} questions.`;
+    if (new Set(answers.map((a) => a.id)).size !== answers.length)
+        return 'Each question can be used once.';
+    if (answers.some((a) => normalizeAnswer(a.answer).length < 2))
+        return 'Every answer needs at least 2 letters or numbers.';
+    return '';
+}
+/** Makes the random key and the encrypted copies for these answers. The key goes to the vault as the 'personal-questions' method; the kit goes to storage. */
+export async function createQuestionKit(answers) {
+    const problem = answersProblem(answers);
+    if (problem)
+        throw new Error(problem);
+    const salt = random(16);
+    const keyBytes = random(32);
+    const key = hex(keyBytes);
+    const values = await Promise.all(answers.map((a) => stretch(a.answer, salt, a.id)));
+    const wraps = [];
+    for (const c of triples(answers.length)) {
+        const iv = random(12);
+        const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv }, await comboKey(c.map((i) => values[i])), enc.encode(key)));
+        wraps.push({ c, iv: hex(iv), ct: hex(ct) });
+    }
+    return { key, kit: { v: 1, salt: hex(salt), ids: answers.map((a) => a.id), wraps } };
+}
+/** Tries the answers given (3 or more, for ids in the kit) and returns the key when some 3 of them are right, else null. */
+export async function openQuestionKit(kit, answers) {
+    const given = answers.filter((a) => kit.ids.includes(a.id) && normalizeAnswer(a.answer));
+    if (given.length < QUESTIONS_ASKED)
+        return null;
+    const salt = unhex(kit.salt);
+    const values = new Map();
+    for (const a of given)
+        values.set(kit.ids.indexOf(a.id), await stretch(a.answer, salt, a.id));
+    for (const w of kit.wraps) {
+        if (!w.c.every((i) => values.has(i)))
+            continue;
+        try {
+            const plain = await subtle().decrypt({ name: 'AES-GCM', iv: unhex(w.iv) }, await comboKey(w.c.map((i) => values.get(i))), unhex(w.ct));
+            return dec.decode(plain);
+        }
+        catch {
+            // not this set of three
+        }
+    }
+    return null;
+}
+/** Picks QUESTIONS_ASKED different saved questions to ask. `pick` is injectable for tests (a number from 0 up to, not including, 1). */
+export function questionsToAsk(kit, pick = () => globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) {
+    const pool = [...kit.ids];
+    const out = [];
+    while (out.length < QUESTIONS_ASKED && pool.length)
+        out.push(pool.splice(Math.floor(pick() * pool.length), 1)[0]);
+    return out;
+}
+export function loadQuestionKit(storage) {
+    try {
+        const raw = storage.get(STORAGE_KEY);
+        if (!raw)
+            return null;
+        const kit = JSON.parse(raw);
+        return kit && kit.v === 1 && Array.isArray(kit.ids) && Array.isArray(kit.wraps) ? kit : null;
+    }
+    catch {
+        return null;
+    }
+}
+export const saveQuestionKit = (storage, kit) => storage.set(STORAGE_KEY, JSON.stringify(kit));
+export const clearQuestionKit = (storage) => { if (storage.remove)
+    storage.remove(STORAGE_KEY);
+else
+    storage.set(STORAGE_KEY, ''); };

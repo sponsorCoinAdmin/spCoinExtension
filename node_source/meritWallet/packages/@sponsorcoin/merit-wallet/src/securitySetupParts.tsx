@@ -8,9 +8,9 @@ import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorc
 import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { usePlatform } from './platform/platform';
+import { usePlatform, withPasskeyRoom } from './platform/platform';
 import { passkeysSupported, registerPasskey } from './security/passkey';
-import { onSecuritySectionOpened, securityResumeActive } from './security/securityGate';
+import { onSecuritySectionOpened, openWhenAllowed, securityAccessStorageKey, securityResumeActive, type SecurityAccessKey } from './security/securityGate';
 import { generateTotpSecret, otpauthUri, verifyTotp } from './security/totp';
 import { qrModules, qrSvg } from './security/qr';
 import type { SecuritySetupHost } from './SecuritySetupScreen';
@@ -20,17 +20,61 @@ export const TOTP_INFO =
 export const PASSKEY_INFO =
   'A passkey is a private key held by this device, your phone or a security key, and unlocked with your fingerprint, face or screen lock. It never leaves the device and cannot be phished. Approving means unlocking the device instead of typing a code. If you lose the device, set it up again.';
 
+export const SIGN_IN_SECURITY_INFO = 'What the wallet asks for when you unlock it: your password, and optionally a second step (a passkey or an authenticator app code). A second step proves it is really you, so a password alone is not enough.';
+export const MANAGE_SECURITY_INFO = 'The settings pages for this wallet: the password, the seed phrase and the ways to recover it (one-time code, recovery file or paper key, recovery passkeys), and your sign-in passkeys and authenticator app.';
+
 export const PASSWORD_INFO = 'The password unlocks this wallet on this device and protects its keys, so it is always on and cannot be switched off.';
 
 export const muted = formKitStyle.muted;
 export const box = formKitStyle.box('12px');
 const passwordCard = formKitStyle.box('12px 0 12px 12px');
 
+/** 2026-12-05 (owner): the "Access Security Required" check box of one dropdown. Checked (the default): the wallet password is asked before the dropdown opens. It sits inside the dropdown, so it can only be changed once the dropdown is open. */
+export function AccessRequiredCheckbox({ accessKey }: { accessKey: SecurityAccessKey }) {
+  const platform = usePlatform();
+  const [on, setOn] = useState(() => platform.storage.get(securityAccessStorageKey(accessKey)) !== 'false');
+  return (
+    <label id={`WALLET_ACCESS_REQUIRED_${accessKey}`} style={configSectionStyle.accessRequiredRow}>
+      <input
+        type="checkbox"
+        checked={on}
+        style={configSectionStyle.accessRequiredBox}
+        onChange={(event) => {
+          setOn(event.target.checked);
+          platform.storage.set(securityAccessStorageKey(accessKey), String(event.target.checked));
+        }}
+      />
+      Require password to open this
+    </label>
+  );
+}
+
+/** 2026-12-04 (owner): a collapsible section heading laid out like Wallet Recovery Security: the title, the info icon at its end, then the chevron; pressing the icon shows or hides what the section is for under the row. */
+export function HeadingWithInfo({ id, title, info, open, onToggle }: { id: string; title: string; info: string; open: boolean; onToggle(): void }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <div style={configSectionStyle.revealGroupTitleRow}>
+        <span style={configSectionStyle.revealGroupTitle}>
+          {title}{' '}
+          <button type="button" id={id} aria-label={`About ${title}`} aria-expanded={shown} onClick={() => setShown((v) => !v)} style={recoveryPhraseStyle.optionInfo}>
+            <img src={STATIC_INFO_ICON_URL} alt="Info" style={recoveryPhraseStyle.optionInfoImage} />
+          </button>
+        </span>
+        <button type="button" id={`${id}_COLLAPSE`} aria-label={open ? `Hide ${title}` : `Show ${title}`} aria-expanded={open} onClick={onToggle} style={recoveryPhraseStyle.chevronButton}>
+          {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </button>
+      </div>
+      {shown && <p id={`${id}_TEXT`} style={muted}>{info}</p>}
+    </>
+  );
+}
+
 /**
  * An option's header line: its name (press it to open or close the option), a check box that only says whether the method is ACTIVE, and the info icon at the end of the line (the same icon the lists use);
  * pressing the icon shows what the option is for. An option with no `expanded` (coming soon) has a plain name.
  */
-export function OptionTitle({ id, title, info, details, expanded, onToggle, onOpen, active, collapse }: { id: string; title: string; info: string; /** 2026-12-04 (owner): the name opens the option's own page (a pushed panel) instead of expanding it here. */ onOpen?(): void; /** 2026-12-04 (owner): more text (the setup steps) that the info icon shows and hides along with `info`. */ details?: ReactNode; expanded?: boolean; onToggle?(): void; /** 2026-12-03 (owner): a down / up chevron after the info icon; `open` is whether the rows it controls are shown. */ collapse?: { open: boolean; onToggle(): void }; active: { checked: boolean; disabled?: boolean; onChange(next: boolean): void } }) {
+export function OptionTitle({ id, title, info, details, expanded, onToggle, onOpen, active, collapse }: { id: string; title: string; info: string; /** 2026-12-04 (owner): the name opens the option's own page (a pushed panel) instead of expanding it here. */ onOpen?(): void; /** 2026-12-04 (owner): more text (the setup steps) that the info icon shows and hides along with `info`. */ details?: ReactNode; expanded?: boolean; onToggle?(): void; /** 2026-12-03 (owner): a down / up chevron after the info icon; `open` is whether the rows it controls are shown. */ collapse?: { open: boolean; onToggle(): void }; /** 2026-12-04 (owner): omitted on a setup page: the on/off switch lives in the Config list, and the page's close X sits where the box would be. */ active?: { checked: boolean; disabled?: boolean; onChange(next: boolean): void } }) {
   const [shown, setShown] = useState(false);
   return (
     <>
@@ -52,7 +96,7 @@ export function OptionTitle({ id, title, info, details, expanded, onToggle, onOp
             </button>
           ) : null}
         </div>
-        <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} onChange={(e) => active.onChange(e.target.checked)} />
+        {active && <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} onChange={(e) => active.onChange(e.target.checked)} />}
       </div>
       {shown && <p id={`${id}_TEXT`} style={muted}>{info}</p>}
       {shown && details}
@@ -198,7 +242,7 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
           {openTried && <p style={muted}>If nothing opened, this device has no authenticator app that takes the link. Scan the QR code or type the key from another device.</p>}
           <p style={muted}>Type the 6 digit code the app now shows:</p>
           <input id="WALLET_SECURITY_TOTP_CODE" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="6 digit code" value={code} onChange={(e) => setCode(e.target.value)} style={formKitStyle.input} />
-          <div style={configSectionStyle.totpActionRow}>
+          <div style={configSectionStyle.totpActionStack}>
             <div style={configSectionStyle.totpActionCell}>
               <button type="button" disabled={busy || !codeReady} style={formKitStyle.primaryDim(busy || !codeReady)} onClick={() => void confirm()}>{busy ? 'Checking…' : 'Verify and add'}</button>
             </div>
@@ -214,9 +258,9 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
         <>
           <p id="WALLET_SECURITY_TOTP_DONE" style={muted}>Authenticator app is set up. The wallet asks for its code when you unlock.</p>
           {signIn?.createBackupCodes && <p id="WALLET_SECURITY_BACKUP_LEFT" style={muted}>{signIn.backupCodesLeft?.() ?? 0} backup codes left.</p>}
-          {signIn?.createBackupCodes && <a href="#" id="WALLET_SECURITY_BACKUP_MAKE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) void makeCodes(); }}>Make new backup codes</a>}
-          {signIn?.removeTotp && <a href="#" id="WALLET_SECURITY_TOTP_REMOVE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (platform.confirm?.('Remove the authenticator app and its backup codes? The wallet will stop asking for its code when you unlock.') ?? true) { signIn.removeTotp?.(); setDone(false); setSecret(''); setTick((n) => n + 1); onEnrolled?.(); } }}>Remove authenticator app</a>}
-          <a href="#" id="WALLET_SECURITY_TOTP_ADD" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) startAgain(); }}>Set up again</a>
+          {signIn?.createBackupCodes && <a href="#" id="WALLET_SECURITY_BACKUP_MAKE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) void makeCodes(); }}>Generate 10 one-time Authentication codes</a>}
+          <a href="#" id="WALLET_SECURITY_TOTP_ADD" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) startAgain(); }}>Set up new Authentication</a>
+          {signIn?.removeTotp && <a href="#" id="WALLET_SECURITY_TOTP_REMOVE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (platform.confirm?.('Remove the authenticator authorization and its backup codes? The wallet will stop asking for an authenticator code when you unlock. Your authenticator app itself is not changed.') ?? true) { signIn.removeTotp?.(); setDone(false); setSecret(''); setTick((n) => n + 1); onEnrolled?.(); } }}>Remove Authorization</a>}
         </>
       )}
       {error && <p style={formKitStyle.error}>{error}</p>}
@@ -235,11 +279,12 @@ export function PasskeySetupBody({ host, onEnrolled }: { host: SecuritySetupHost
   const enrolled = signIn ? signIn.enrolled().passkey : done;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const add = async () => {
+  const add = async (kind: 'device' | 'security-key' = 'device') => {
     setBusy(true);
     setError('');
     try {
-      await enrollPasskey?.(await registerPasskey({ id: accountLabel, name: accountLabel }, credentials!));
+      const made = await withPasskeyRoom(platform, () => registerPasskey({ id: accountLabel, name: accountLabel }, credentials!, undefined, kind));
+      await enrollPasskey?.(kind === 'security-key' ? { ...made, name: made.name ?? 'Security key' } : made);
       setDone(true);
       onEnrolled?.();
     } catch (e) {
@@ -271,12 +316,14 @@ export function PasskeySetupBody({ host, onEnrolled }: { host: SecuritySetupHost
               )}
             </div>
           ))}
-          <button type="button" id="WALLET_SECURITY_PASSKEY_ADD" disabled={busy} style={formKitStyle.ghost} onClick={() => void add()}>{busy ? 'Waiting for your device…' : 'Set up another passkey'}</button>
+          <button type="button" id="WALLET_SECURITY_PASSKEY_ADD" disabled={busy} style={formKitStyle.primaryDim(busy)} onClick={() => void add()}>{busy ? 'Waiting for your device…' : 'Add another sign-in passkey'}</button>
+          <button type="button" id="WALLET_SECURITY_SECURITY_KEY_ADD" disabled={busy} style={formKitStyle.primaryDim(busy)} onClick={() => void add('security-key')}>{busy ? 'Waiting for your key…' : 'Add a security key (USB or NFC)'}</button>
         </>
       ) : (
         <>
           <p style={muted}>Use your fingerprint, face or screen lock, or a security key, instead of typing a code. Nothing to type or remember.</p>
-          <button type="button" id="WALLET_SECURITY_PASSKEY_ADD" disabled={busy} style={formKitStyle.ghost} onClick={() => void add()}>{busy ? 'Waiting for your device…' : 'Set up passkey'}</button>
+          <button type="button" id="WALLET_SECURITY_PASSKEY_ADD" disabled={busy} style={formKitStyle.primaryDim(busy)} onClick={() => void add()}>{busy ? 'Waiting for your device…' : 'Add a sign-in passkey'}</button>
+          <button type="button" id="WALLET_SECURITY_SECURITY_KEY_ADD" disabled={busy} style={formKitStyle.primaryDim(busy)} onClick={() => void add('security-key')}>{busy ? 'Waiting for your key…' : 'Add a security key (USB or NFC)'}</button>
         </>
       )}
       {error && <p style={formKitStyle.error}>{error}</p>}
@@ -295,11 +342,25 @@ export function SecuritySetupPage(props: Parameters<typeof SecuritySetupPageBody
   );
 }
 
-function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordContent, recoveryContent, codeContent, methodsContent }: { kind: SecuritySetupKind; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string; /** the Password Protection settings (kind 'password') */ passwordContent?: ReactNode; /** the reveal and update rows (kind 'recovery') */ recoveryContent?: ReactNode; /** the One-Time Recovery Code page: set it up or replace it (kind 'code') */ codeContent?: ReactNode; /** the Recovery Methods page (kind 'methods') */ methodsContent?: ReactNode }) {
-  if (kind === 'methods') {
+function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }: { kind: SecuritySetupKind; /** the Personal Questions page (kind 'questions') */ questionsContent?: ReactNode; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string; /** the Password Protection settings (kind 'password') */ passwordContent?: ReactNode; /** the reveal and update rows (kind 'recovery') */ recoveryContent?: ReactNode; /** the One-Time Recovery Code page: set it up or replace it (kind 'code') */ codeContent?: ReactNode; /** the Recovery File or Paper Key page (kind 'file') */ fileContent?: ReactNode; /** the Recovery Passkey page (kind 'passkeyRecovery') */ passkeyRecoveryContent?: ReactNode }) {
+  if (kind === 'questions') {
     return (
-      <div id="RECOVERY_METHODS" data-panel="RECOVERY_METHODS" style={box}>
-        {methodsContent}
+      <div id="RECOVERY_QUESTIONS_SETTINGS" data-panel="RECOVERY_QUESTIONS_SETTINGS" style={box}>
+        {questionsContent}
+      </div>
+    );
+  }
+  if (kind === 'passkeyRecovery') {
+    return (
+      <div id="RECOVERY_PASSKEY_SETTINGS" data-panel="RECOVERY_PASSKEY_SETTINGS" style={box}>
+        {passkeyRecoveryContent}
+      </div>
+    );
+  }
+  if (kind === 'file') {
+    return (
+      <div id="RECOVERY_FILE_SETTINGS" data-panel="RECOVERY_FILE_SETTINGS" style={box}>
+        {fileContent}
       </div>
     );
   }
@@ -344,7 +405,6 @@ function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passke
         title={totp ? 'Use authenticator app' : supported ? 'Use passkey (fingerprint or face unlock)' : 'Use passkey (not available in this browser)'}
         info={totp ? TOTP_INFO : PASSKEY_INFO}
         details={totp ? totpSteps : undefined}
-        active={{ checked: active, disabled: !enrolled, onChange: (on) => { signIn?.setOption(kind, on); refresh(); } }}
       />
       {totp ? <AuthenticatorSetupBody host={host} makeSecret={makeSecret} onEnrolled={() => { setLocalOn(true); refresh(); }} onClose={onClose} /> : <PasskeySetupBody host={host} onEnrolled={() => { setLocalOn(true); refresh(); }} />}
     </div>
@@ -352,43 +412,52 @@ function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passke
 }
 
 /**
- * 2026-12-04 (owner): the LAST entry of Wallet Security: Manage Security Options, a heading with a chevron over Password Settings, Passkey Settings and Authenticator Settings, each opening its own page (a pushed panel). Collapsed on every open of Wallet Security;
+ * 2026-12-04 (owner): the LAST entry of Wallet Security: Manage Security Options, a heading with a chevron over Password Settings, Sign-In Passkeys and Authenticator Settings, each opening its own page (a pushed panel). Collapsed on every open of Wallet Security;
  * coming back from one of the pages leaves it open.
  */
-export type SecuritySetupKind = 'passkey' | 'totp' | 'password' | 'recovery' | 'code' | 'methods';
+/** 2026-12-05 (owner): Password Settings and Reset Password sit at the top of Wallet Security, above the three dropdowns: the password is the base protection, not one of the optional protocols. Opening either asks for the wallet password the same way the Manage Security Options dropdown does (its "Require password to open this" setting). */
+export function PasswordRows({ onOpenSetup }: { onOpenSetup(which: SecuritySetupKind): void }) {
+  return (
+    <div id="WALLET_PASSWORD_ROWS" style={configSectionStyle.passwordRows}>
+      <button type="button" id="WALLET_MANAGE_PASSWORD" onClick={() => openWhenAllowed('manage', () => onOpenSetup('password'))} style={configSectionStyle.manageRow}><span style={configSectionStyle.revealGroupTitle}>Password Settings ›</span></button>
+    </div>
+  );
+}
 
-export function ManageSecurityOptions({ host, onOpenSetup, showPassword = true, showRecovery = false, showRecoveryCode = false, showMethods = false }: { host: SecuritySetupHost; onOpenSetup(which: SecuritySetupKind): void; /** the host has Password Protection settings to show */ showPassword?: boolean; /** the wallet can reveal its seed phrase and update its recovery code */ showRecovery?: boolean; /** the wallet can set up or replace its one-time recovery code */ showRecoveryCode?: boolean; /** the wallet has the Recovery Methods page */ showMethods?: boolean }) {
+export type SecuritySetupKind = 'passkey' | 'totp' | 'password' | 'recovery' | 'code' | 'file' | 'passkeyRecovery' | 'questions';
+
+export function ManageSecurityOptions({ host, onOpenSetup, showRecovery = false, showRecoveryCode = false, showRecoveryFile = false, showRecoveryPasskey = false, showRecoveryQuestions = false }: { host: SecuritySetupHost; onOpenSetup(which: SecuritySetupKind): void; /** the wallet can reveal its seed phrase and update its recovery code */ showRecovery?: boolean; /** the wallet can set up or replace its one-time recovery code */ showRecoveryCode?: boolean; /** the wallet has the Recovery File or Paper Key page */ showRecoveryFile?: boolean; /** the wallet has the Recovery Passkey page */ showRecoveryPasskey?: boolean; /** the wallet has the Personal Questions page */ showRecoveryQuestions?: boolean }) {
   const [shown, setShown] = useState(() => securityResumeActive());
   useEffect(() => onSecuritySectionOpened(() => setShown(false)), []);
   const canPasskey = !!host.enrollPasskey && !!host.credentials && passkeysSupported(host.credentials);
-  if (!host.enrollPasskey && !host.enrollTotp && !showPassword && !showRecovery && !showRecoveryCode && !showMethods) return null;
+  if (!host.enrollPasskey && !host.enrollTotp && !showRecovery && !showRecoveryCode && !showRecoveryFile && !showRecoveryPasskey && !showRecoveryQuestions) return null;
   return (
     <div style={configSectionStyle.securityColumn}>
-      <div style={configSectionStyle.revealGroupTitleRow}>
-        <p style={formKitStyle.heading}>Manage Security Options</p>
-        <button type="button" id="WALLET_MANAGE_SECURITY_COLLAPSE" aria-label={shown ? 'Hide Manage Security Options' : 'Show Manage Security Options'} aria-expanded={shown} onClick={() => setShown((v) => !v)} style={recoveryPhraseStyle.chevronButton}>
-          {shown ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-        </button>
-      </div>
+      <HeadingWithInfo id="WALLET_MANAGE_SECURITY_INFO" title="Manage Security Options" info={MANAGE_SECURITY_INFO} open={shown} onToggle={() => (shown ? setShown(false) : openWhenAllowed('manage', () => setShown(true)))} />
       {shown && (
         <div style={configSectionStyle.manageGroup}>
-          {showPassword && (
-            <button type="button" id="WALLET_MANAGE_PASSWORD" onClick={() => onOpenSetup('password')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Password Settings ›</span></button>
-          )}
+          <AccessRequiredCheckbox accessKey="manage" />
+          <p id="WALLET_MANAGE_PROTOCOLS_HEADING" style={formKitStyle.muted}>Available Security Protocols</p>
           {showRecovery && (
             <button type="button" id="WALLET_MANAGE_RECOVERY" onClick={() => onOpenSetup('recovery')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Seed Phrase Recovery Settings ›</span></button>
-          )}
-          {showMethods && (
-            <button type="button" id="WALLET_MANAGE_METHODS" onClick={() => onOpenSetup('methods')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Recovery Methods ›</span></button>
           )}
           {showRecoveryCode && (
             <button type="button" id="WALLET_MANAGE_RECOVERY_CODE" onClick={() => onOpenSetup('code')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>One-Time Recovery Code ›</span></button>
           )}
+          {showRecoveryFile && (
+            <button type="button" id="WALLET_MANAGE_RECOVERY_FILE" onClick={() => onOpenSetup('file')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Recovery File or Paper Key ›</span></button>
+          )}
           {host.enrollPasskey && (canPasskey ? (
-            <button type="button" id="WALLET_MANAGE_PASSKEY" onClick={() => onOpenSetup('passkey')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Passkey Settings ›</span></button>
+            <button type="button" id="WALLET_MANAGE_PASSKEY" onClick={() => onOpenSetup('passkey')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Sign-In Passkeys (Face or Fingerprint) ›</span></button>
           ) : (
-            <span id="WALLET_MANAGE_PASSKEY" style={formKitStyle.heading}>Passkey Settings (not available in this browser)</span>
+            <span id="WALLET_MANAGE_PASSKEY" style={formKitStyle.heading}>Sign-In Passkeys (Face or Fingerprint, not available in this browser)</span>
           ))}
+          {showRecoveryPasskey && (
+            <button type="button" id="WALLET_MANAGE_RECOVERY_PASSKEY" onClick={() => onOpenSetup('passkeyRecovery')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Recovery Passkey ›</span></button>
+          )}
+          {showRecoveryQuestions && (
+            <button type="button" id="WALLET_MANAGE_RECOVERY_QUESTIONS" onClick={() => onOpenSetup('questions')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Personal Questions ›</span></button>
+          )}
           {host.enrollTotp && (
             <button type="button" id="WALLET_MANAGE_TOTP" onClick={() => onOpenSetup('totp')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Authenticator Settings ›</span></button>
           )}

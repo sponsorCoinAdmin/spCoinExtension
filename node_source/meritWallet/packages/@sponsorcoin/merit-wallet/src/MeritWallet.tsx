@@ -34,7 +34,7 @@
 
 'use client';
 
-import { armSecurityResume, registerMethodsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
+import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
 import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
@@ -93,7 +93,7 @@ import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, t
 import type { Wallet } from './wallet/wallet';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
-import { MeritPlatformContext, usePlatform, type MeritPlatform } from './platform/platform';
+import { MeritPlatformContext, usePlatform, withPasskeyRoom, type MeritPlatform } from './platform/platform';
 import { RefreshTreeProvider, ImageCacheContext } from './refresh/refreshReact';
 import { createRefreshTree } from './refresh/refreshTree';
 import { ALL_WALLET_DERIVATIONS, mergeWalletProps, useWalletDerivedProps, type WalletDerivation } from './wallet/walletProps';
@@ -133,7 +133,7 @@ import { resolveAccountSource } from './account/accountSource';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import RecoveryPhraseScreen from './RecoveryPhraseScreen';
 import SecuritySetupScreen, { type SecuritySetupHost } from './SecuritySetupScreen';
-import { ManageSecurityOptions, SecuritySetupPage, type SecuritySetupKind } from './securitySetupParts';
+import { ManageSecurityOptions, PasswordRows, SecuritySetupPage, type SecuritySetupKind } from './securitySetupParts';
 import { derivePrfSecret } from './security/passkey';
 import SecurityWarningScreen from './SecurityWarningScreen';
 import UnlockSecondStep from './UnlockSecondStep';
@@ -716,6 +716,8 @@ export interface MeritWalletProps {
   onRecoverWallet?: (methods: RecoveryMethodInput[], newPassword: string) => Promise<void>;
   /** Methods enrolled for the locked vault; used to avoid offering unavailable paths. */
   recoveryMethods?: Array<{ id: string; type: string }>;
+  /** 2026-12-04 (owner): the OPTIONAL recovery with two methods and no seed phrase: the two methods the wallet needs and the call that recovers with them. Omitted or not turned on: the recovery screen does not offer it. */
+  phraseFreeRecovery?: { methods: Array<{ id: string; type: string }>; recover: (methods: RecoveryMethodInput[], newPassword: string) => Promise<void> };
   /** Legacy phrase-only rebuild; may discard imported accounts and settings. */
   onLegacyRecoverWallet?: (phrase: string, newPassword: string) => Promise<void>;
   passwordErrorText?: string;
@@ -727,6 +729,8 @@ export interface MeritWalletProps {
   // setup-mode confirmation check at all, which is what made the web app's
   // "Passwords do not match." fire on every setup attempt.
   onPasswordSubmit?: (password: string, confirmPassword: string) => void;
+  /** 2026-12-05 (owner): checks the password WITHOUT unlocking. When given, the unlock screen asks the passkey / authenticator step only after this resolves true (a wrong password shows its error first). Omitted: the old order. */
+  onPasswordVerify?: (password: string) => Promise<boolean>;
   passwordSubmitting?: boolean;
   /**
    * 2026-10-13 (first-run wallet creation): a NEW wallet's Secret Recovery Phrase, set by the host right after the password is created. While it is set, the login page shows the shared
@@ -818,8 +822,11 @@ export interface MeritWalletProps {
   configRecoverySettingsContent?: React.ReactNode;
   /** 2026-12-04 (owner): the One-Time Recovery Code page's content (set it up, or replace it), opened from Manage Security Options. */
   configRecoveryCodeContent?: React.ReactNode;
-  /** 2026-12-04: the Recovery Methods page's content (a recovery file, passkey), opened from Manage Security Options. */
-  configRecoveryMethodsContent?: React.ReactNode;
+  /** 2026-12-04 (owner): the Recovery File or Paper Key page's content, and the Recovery Passkey page's content: each recovery method has its own page, opened from Manage Security Options. */
+  configRecoveryFileContent?: React.ReactNode;
+  configRecoveryPasskeyContent?: React.ReactNode;
+  /** 2026-12-05 (owner): the Personal Questions page's content, opened from Manage Security Options. */
+  configRecoveryQuestionsContent?: React.ReactNode;
   /** The Config tab's "Backup file" section (derived from `wallet` when its key-keeping backend can make a backup file). */
   configBackupPanelContent?: React.ReactNode;
   /** The Config tab's Test Accounts section (loads Hardhat's standard accounts into the host's store); the component draws it. Omit to hide it. */
@@ -926,10 +933,12 @@ function MeritWalletInner({
   walletLocked,
   onRecoverWallet,
   recoveryMethods,
+  phraseFreeRecovery,
   onLegacyRecoverWallet,
   passwordErrorText,
   passwordNoticeText,
   onPasswordSubmit,
+  onPasswordVerify,
   passwordSubmitting,
   recoveryPhrase,
   onRecoveryPhraseSaved,
@@ -950,7 +959,9 @@ function MeritWalletInner({
   configSecurityPanelContent,
   configRecoverySettingsContent,
   configRecoveryCodeContent,
-  configRecoveryMethodsContent,
+  configRecoveryFileContent,
+  configRecoveryPasskeyContent,
+  configRecoveryQuestionsContent,
   configBackupPanelContent,
   configTestAccountsContent,
   configTestSitesContent,
@@ -1671,10 +1682,18 @@ function MeritWalletInner({
   const passwordSettingsVisible = usePanelVisible(SP_COIN_DISPLAY.PASSWORD_SETTINGS);
   const recoverySettingsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_SETTINGS);
   const recoveryCodeVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS);
-  const recoveryMethodsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_METHODS);
-  const securitySetupVisible = securityPasskeyVisible || securityAuthenticatorVisible || passwordSettingsVisible || recoverySettingsVisible || recoveryCodeVisible || recoveryMethodsVisible;
-  const openSecuritySetup = (which: SecuritySetupKind) => openPanel(which === 'totp' ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : which === 'password' ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : which === 'recovery' ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : which === 'code' ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : which === 'methods' ? SP_COIN_DISPLAY.RECOVERY_METHODS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, 'MeritWallet:securitySetup:open');
-  useEffect(() => registerMethodsOpener(() => openSecuritySetup('methods')),
+  const recoveryFileVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS);
+  const recoveryPasskeyVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS);
+  const recoveryQuestionsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS);
+  const securitySetupVisible = securityPasskeyVisible || securityAuthenticatorVisible || passwordSettingsVisible || recoverySettingsVisible || recoveryCodeVisible || recoveryFileVisible || recoveryPasskeyVisible || recoveryQuestionsVisible;
+  const openSecuritySetup = (which: SecuritySetupKind) => openPanel(which === 'totp' ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : which === 'password' ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : which === 'recovery' ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : which === 'code' ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : which === 'file' ? SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS : which === 'passkeyRecovery' ? SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS : which === 'questions' ? SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, 'MeritWallet:securitySetup:open');
+  useEffect(() => registerRecoveryFileOpener(() => openSecuritySetup('file')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  useEffect(() => registerRecoveryPasskeyOpener(() => openSecuritySetup('passkeyRecovery')),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  useEffect(() => registerRecoveryQuestionsOpener(() => openSecuritySetup('questions')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
   // the recovery check boxes in Wallet Security open the Recovery Settings page
@@ -2482,7 +2501,7 @@ function MeritWalletInner({
                 passwordResetPanelContent: configPasswordResetPanelContent,
                 hostSectionsContent: configHostSectionsContent,
                 // 2026-11-13 (owner): the second-step rows (authenticator app / passkey) sit under the wallet's own security rows, from the host's securitySetup
-                securityPanelContent: securitySetup ? (parts: SecurityParts) => React.createElement(React.Fragment, null, React.createElement(SecuritySetupScreen, { ...securitySetup, onOpenSetup: openSecuritySetup }), configSecurityPanelContent, React.createElement(ManageSecurityOptions, { host: securitySetup, onOpenSetup: openSecuritySetup, showRecovery: !!configRecoverySettingsContent, showRecoveryCode: !!configRecoveryCodeContent, showMethods: !!configRecoveryMethodsContent }), React.createElement('div', { id: 'WALLET_ACCOUNT_BUTTONS', style: configSectionStyle.securityColumn }, parts.accountButtons)) : configSecurityPanelContent,
+                securityPanelContent: securitySetup ? (parts: SecurityParts) => React.createElement(React.Fragment, null, React.createElement(PasswordRows, { onOpenSetup: openSecuritySetup }), React.createElement(SecuritySetupScreen, { ...securitySetup, onOpenSetup: openSecuritySetup }), configSecurityPanelContent, React.createElement(ManageSecurityOptions, { host: securitySetup, onOpenSetup: openSecuritySetup, showRecovery: !!configRecoverySettingsContent, showRecoveryCode: !!configRecoveryCodeContent, showRecoveryFile: !!configRecoveryFileContent, showRecoveryPasskey: !!configRecoveryPasskeyContent, showRecoveryQuestions: !!configRecoveryQuestionsContent }), React.createElement('div', { id: 'WALLET_ACCOUNT_BUTTONS', style: configSectionStyle.securityColumn }, parts.accountButtons)) : configSecurityPanelContent,
                 onBeforeSecurityOpen: requestSecurityOpen,
                 securityStartsOpen: securityResumeActive,
                 backupPanelContent: configBackupPanelContent,
@@ -2954,14 +2973,16 @@ function MeritWalletInner({
   // Back, and the setup's own Cancel, arm Config's resume first so Wallet Security is open again when Config is rebuilt
   const closeSecuritySetup = (reason: string) => {
     armSecurityResume();
-    closePanel(securityAuthenticatorVisible ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : passwordSettingsVisible ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : recoverySettingsVisible ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : recoveryCodeVisible ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : recoveryMethodsVisible ? SP_COIN_DISPLAY.RECOVERY_METHODS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, reason);
+    closePanel(securityAuthenticatorVisible ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : passwordSettingsVisible ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : recoverySettingsVisible ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : recoveryCodeVisible ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : recoveryFileVisible ? SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS : recoveryPasskeyVisible ? SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS : recoveryQuestionsVisible ? SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, reason);
   };
   const securitySetupOverlay = securitySetupVisible && securitySetup
     ? React.createElement(SecuritySetupPage, {
-        kind: securityAuthenticatorVisible ? 'totp' : passwordSettingsVisible ? 'password' : recoverySettingsVisible ? 'recovery' : recoveryCodeVisible ? 'code' : recoveryMethodsVisible ? 'methods' : 'passkey',
+        kind: securityAuthenticatorVisible ? 'totp' : passwordSettingsVisible ? 'password' : recoverySettingsVisible ? 'recovery' : recoveryCodeVisible ? 'code' : recoveryFileVisible ? 'file' : recoveryPasskeyVisible ? 'passkeyRecovery' : recoveryQuestionsVisible ? 'questions' : 'passkey',
         codeContent: configRecoveryCodeContent,
-        methodsContent: React.isValidElement(configRecoveryMethodsContent) ? React.cloneElement(configRecoveryMethodsContent as React.ReactElement<Record<string, unknown>>, { host: securitySetup }) : configRecoveryMethodsContent,
-        recoveryContent: configRecoverySettingsContent,
+        questionsContent: React.isValidElement(configRecoveryQuestionsContent) ? React.cloneElement(configRecoveryQuestionsContent as React.ReactElement<Record<string, unknown>>, { host: securitySetup }) : configRecoveryQuestionsContent,
+        fileContent: React.isValidElement(configRecoveryFileContent) ? React.cloneElement(configRecoveryFileContent as React.ReactElement<Record<string, unknown>>, { host: securitySetup }) : configRecoveryFileContent,
+        passkeyRecoveryContent: React.isValidElement(configRecoveryPasskeyContent) ? React.cloneElement(configRecoveryPasskeyContent as React.ReactElement<Record<string, unknown>>, { host: securitySetup }) : configRecoveryPasskeyContent,
+        recoveryContent: React.isValidElement(configRecoverySettingsContent) ? React.cloneElement(configRecoverySettingsContent as React.ReactElement<Record<string, unknown>>, { host: securitySetup }) : configRecoverySettingsContent,
         host: securitySetup,
         onClose: () => closeSecuritySetup('NAV_POP:MeritWallet:securitySetupCancel'),
         passwordContent: React.createElement(WalletPasswordSettings, {
@@ -2983,7 +3004,9 @@ function MeritWalletInner({
     if (passwordSettingsVisible) closePanel(SP_COIN_DISPLAY.PASSWORD_SETTINGS, 'MeritWallet:securitySetup:bootClose');
     if (recoverySettingsVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_SETTINGS, 'MeritWallet:securitySetup:bootClose');
     if (recoveryCodeVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS, 'MeritWallet:securitySetup:bootClose');
-    if (recoveryMethodsVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_METHODS, 'MeritWallet:securitySetup:bootClose');
+    if (recoveryFileVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS, 'MeritWallet:securitySetup:bootClose');
+    if (recoveryPasskeyVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS, 'MeritWallet:securitySetup:bootClose');
+    if (recoveryQuestionsVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS, 'MeritWallet:securitySetup:bootClose');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const addAccountOverlay = addFlowTop != null && addAccountHost
@@ -3138,7 +3161,10 @@ function MeritWalletInner({
           onSubmit: (password: string, confirm: string) => {
             const signIn = securitySetup?.signIn;
             const steps = signIn && passwordMode === 'unlock' ? requiredSignInSteps(signIn.options(), signIn.enrolled()) : undefined;
-            if (steps && anySignInStep(steps)) setPendingUnlock({ password, confirm, steps });
+            if (steps && anySignInStep(steps)) {
+              if (onPasswordVerify) void onPasswordVerify(password).then((ok) => { if (ok) setPendingUnlock({ password, confirm, steps }); });
+              else setPendingUnlock({ password, confirm, steps });
+            }
             else onPasswordSubmit?.(password, confirm);
           },
           submitting: passwordSubmitting,
@@ -3163,9 +3189,10 @@ function MeritWalletInner({
     ? React.createElement(PasswordRecoveryPanel, {
         recover: onRecoverWallet,
         availableMethods: recoveryMethods,
+        phraseFree: phraseFreeRecovery,
         recoverLegacy: onLegacyRecoverWallet,
         // 2026-12-04: the methods that need a device action or the recovery service
-        secretProviders: securitySetup?.credentials ? { 'passkey-prf': () => derivePrfSecret(securitySetup.credentials!) } : undefined,
+        secretProviders: securitySetup?.credentials ? { 'passkey-prf': () => withPasskeyRoom(imagePlatform, () => derivePrfSecret(securitySetup.credentials!)) } : undefined,
         onCancel: () => setPasswordRecoveryOpen(false),
         onRecovered: () => setPasswordRecoveryOpen(false),
       })
@@ -3299,7 +3326,7 @@ function MeritWalletInner({
     // 2026-11-07 (owner): "Add Merit <app> Account(s)", the app whose accounts the person is choosing from (this one: the extension's vault, or the web app)
     ? `Add Merit ${nativeWalletId === 'localVault' ? 'Extension' : 'Web App'} Account(s)`
     : securitySetupVisible
-    ? (securityAuthenticatorVisible ? 'Authenticator App' : passwordSettingsVisible ? 'Password Settings' : recoverySettingsVisible ? 'Seed Phrase Recovery Settings' : recoveryCodeVisible ? 'One-Time Recovery Code' : recoveryMethodsVisible ? 'Recovery Methods' : 'Passkey')
+    ? (securityAuthenticatorVisible ? 'Authenticator App Setup' : passwordSettingsVisible ? 'Password Settings' : recoverySettingsVisible ? 'Seed Phrase Recovery Settings' : recoveryCodeVisible ? 'One-Time Recovery Code' : recoveryFileVisible ? 'Recovery File or Paper Key' : recoveryPasskeyVisible ? 'Recovery Passkey' : recoveryQuestionsVisible ? 'Personal Questions' : 'Sign-In Passkeys')
     : importNetworkVisible
     ? (editingChainId != null ? 'Edit Network' : 'Add Custom Network')
     : importWalletPanelLeafVisible

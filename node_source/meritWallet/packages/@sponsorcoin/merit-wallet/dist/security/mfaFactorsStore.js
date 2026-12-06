@@ -29,7 +29,7 @@ export function createSecuritySetup(parts) {
             const secret = readFactors().totpSecret;
             return !!secret && verifyTotp(secret, code);
         },
-        passkeys: () => (readFactors().passkeys ?? []).map((p, i) => ({ credentialId: p.credentialId, name: p.name?.trim() || `Passkey ${i + 1}`, addedAt: p.addedAt })),
+        passkeys: () => (readFactors().passkeys ?? []).map((p, i) => ({ credentialId: p.credentialId, name: p.name?.trim() || (p.kind === 'security-key' ? `Security key ${i + 1}` : `Passkey ${i + 1}`), addedAt: p.addedAt, kind: p.kind })),
         renamePasskey: (credentialId, name) => {
             const current = readFactors();
             const clean = name.trim().slice(0, 40);
@@ -66,7 +66,8 @@ export function createSecuritySetup(parts) {
             const credentials = parts.credentials();
             if (!credentials)
                 throw new Error('This device has no passkey store.');
-            return assertPasskey((readFactors().passkeys ?? []).map((p) => p.credentialId), credentials);
+            const registered = readFactors().passkeys ?? [];
+            return assertPasskey(registered.map((p) => p.credentialId), credentials, undefined, registered.some((p) => p.kind === 'security-key'));
         },
     };
     return {

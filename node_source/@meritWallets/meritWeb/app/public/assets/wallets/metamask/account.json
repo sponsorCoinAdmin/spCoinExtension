@@ -1,0 +1,9 @@
+{
+  "name": "MetaMask",
+  "type": "software",
+  "website": "https://metamask.io",
+  "description": "MetaMask is the leading self-custodial Web3 wallet and gateway to blockchain apps. Available as a browser extension and mobile app, it supports Ethereum and all EVM-compatible chains.",
+  "supportedChains": ["Ethereum", "Polygon", "Arbitrum", "Optimism", "Base", "Avalanche", "BSC", "Linea", "Scroll", "and all EVM chains"],
+  "features": ["Browser extension", "Mobile app", "Swaps", "Bridge", "Portfolio", "Snaps (extensibility)", "Hardware wallet integration", "DeFi & NFT support"],
+  "icon": "wallet.png"
+}

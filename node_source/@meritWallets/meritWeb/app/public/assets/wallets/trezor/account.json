@@ -1,0 +1,9 @@
+{
+  "name": "Trezor",
+  "type": "hardware",
+  "website": "https://trezor.io",
+  "description": "Trezor is the original hardware wallet, providing open-source cold storage for cryptocurrencies. Models include Trezor Safe 3, Trezor Safe 5, Trezor Model One, and Trezor Model T.",
+  "supportedChains": ["Ethereum", "Bitcoin", "Solana", "Polygon", "Arbitrum", "Optimism", "Base", "Avalanche", "BSC", "Cardano", "and 8000+ more"],
+  "features": ["Cold storage", "Open-source firmware", "Touchscreen (Model T)", "Shamir Backup", "Trezor Suite app", "DeFi & NFT support"],
+  "icon": "wallet.png"
+}

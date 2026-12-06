@@ -26,7 +26,7 @@ export function authenticationTypeOf(backendId: string | undefined): Authenticat
 export function deriveWalletProps(input: {
   wallet: Wallet;
   lock: WalletLockState;
-  lockStore: Pick<WalletLockStore, 'submit' | 'lock'>;
+  lockStore: Pick<WalletLockStore, 'submit' | 'lock'> & Partial<Pick<WalletLockStore, 'verify'>>;
   activeAddress: string | undefined;
   derives?: readonly WalletDerivation[];
 }): WalletDerivedProps {
@@ -38,6 +38,7 @@ export function deriveWalletProps(input: {
       out.walletLocked = lock.phase === 'locked';
       out.passwordMode = 'unlock';
       out.onPasswordSubmit = (password: string) => void lockStore.submit(password);
+      if (lockStore.verify) out.onPasswordVerify = (password: string) => lockStore.verify!(password);
       out.passwordErrorText = lock.error;
       out.passwordSubmitting = lock.submitting;
     }
@@ -51,7 +52,11 @@ export function deriveWalletProps(input: {
       out.configSecurityPanelContent = React.createElement(WalletSecuritySection, { api: security });
       // 2026-12-04 (owner): the reveal and update rows, as the Recovery Settings page under Manage Security Options
       out.configRecoverySettingsContent = React.createElement(WalletSecuritySection, { api: security, view: 'settings' });
-      if (security.methods) out.configRecoveryMethodsContent = React.createElement(WalletSecuritySection, { api: security, view: 'methods' });
+      if (security.methods) {
+        out.configRecoveryFileContent = React.createElement(WalletSecuritySection, { api: security, view: 'file' });
+        out.configRecoveryPasskeyContent = React.createElement(WalletSecuritySection, { api: security, view: 'passkeyRecovery' });
+        out.configRecoveryQuestionsContent = React.createElement(WalletSecuritySection, { api: security, view: 'questions' });
+      }
       if (security.updateRecoveryCode || security.recoverySetup) out.configRecoveryCodeContent = React.createElement(WalletSecuritySection, { api: security, view: 'code' });
     }
   }

@@ -1,13 +1,12 @@
 // File: src/RecoveryMethodsPanel.tsx
 //
-// 2026-12-04 (docs/design/vaultRecoveryDesign.txt R5 to R8, R11, R13): the Recovery Methods page: every way to recover this wallet besides the Secret Recovery Phrase, which is ALWAYS required. Any ONE of the methods listed here, together with the phrase, recovers the
-// wallet. Each can be tested, removed (never the last one) and added: a recovery file or paper key and a passkey (PRF).
+// 2026-12-04 (docs/design/vaultRecoveryDesign.txt R5 to R8; owner: every recovery method has its own page): one page for the Recovery File or Paper Key (`which="file"`) and one for the Recovery Passkey (`which="passkey"`). The Secret Recovery Phrase is ALWAYS required; any ONE
+// method, together with the phrase, recovers the wallet. Each method exists once: making it again replaces the old one. It can be tested and removed.
 'use client';
 
 import { configSectionStyle, formKitStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useState } from 'react';
-import PasswordPromptDialog from './PasswordPromptDialog';
-import { usePlatform } from './platform/platform';
+import { usePlatform, withPasskeyRoom } from './platform/platform';
 import { createRecoveryKeyText, type RecoveryMethodType } from './vault/vaultCrypto';
 import { groupRecoveryKey, parseRecoveryKey, recoveryFileName, recoveryFileText, type RecoveryKeyKind } from './security/recoveryFile';
 import { passkeysSupported, registerPrfPasskey, derivePrfSecret } from './security/passkey';
@@ -16,20 +15,23 @@ import { SECRET_SHOWN_MAX_MS, useSecretClearing } from './security/secretClearin
 
 export interface RecoveryMethodsApi {
   list(): Promise<Array<{ id: string; type: string }>>;
-  add(password: string, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<void>;
-  remove(password: string, id: string): Promise<void>;
-  check(password: string, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<boolean>;
+  add(password: string | undefined, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<void>;
+  remove(password: string | undefined, id: string): Promise<void>;
+  check(password: string | undefined, method: { id: string; type: RecoveryMethodType; secret: string }): Promise<boolean>;
 }
 
 const TITLES: Record<string, string> = {
   'recovery-code': 'One-time recovery code',
   'recovery-file': 'Recovery file or paper key',
-  'passkey-prf': 'Passkey',
+  'passkey-prf': 'Recovery passkey',
 };
+/** 2026-12-04 (owner: "do what is viable"): up to TWO recovery passkeys (for example a phone and a laptop), ids 'passkey' and 'passkey-2'. */
+const MAX_PASSKEYS = 2;
+const methodTitle = (m: { id: string; type: string }): string => (m.type === 'passkey-prf' && m.id !== 'passkey' ? `Recovery passkey ${m.id.replace(/^passkey-?/, '') || '2'}` : TITLES[m.type] ?? m.type);
 const KEY_KINDS: RecoveryKeyKind[] = ['recovery-file'];
 const isKeyKind = (type: string): type is RecoveryKeyKind => (KEY_KINDS as string[]).includes(type);
 
-function KeyQr({ text }: { text: string }) {
+export function KeyQr({ text }: { text: string }) {
   const modules = qrModules(text);
   const quiet = 4;
   const total = modules.length + quiet * 2;
@@ -42,44 +44,59 @@ function KeyQr({ text }: { text: string }) {
   );
 }
 
-export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 'Merit Wallet' }: { api: RecoveryMethodsApi; credentials?: CredentialsContainer; accountLabel?: string }) {
+export default function RecoveryMethodsPanel({ which, api, credentials, accountLabel = 'Merit Wallet' }: { which: 'file' | 'passkey'; api: RecoveryMethodsApi; credentials?: CredentialsContainer; accountLabel?: string }) {
   const platform = usePlatform();
   const [methods, setMethods] = useState<Array<{ id: string; type: string }>>([]);
   const [testKey, setTestKey] = useState('');
+  // 2026-12-04 (owner): a passing Test shows its line in throbbing green
+  const [testResult, setTestResult] = useState<'' | 'ok' | 'bad'>('');
   const [label, setLabel] = useState('');
-  const [ask, setAsk] = useState<{ title: string; run(password: string): Promise<void> } | null>(null);
   const [shown, setShown] = useState<{ key: string; kind: RecoveryKeyKind; label: string } | null>(null);
   const [message, setMessage] = useState('');
+  // 2026-12-04 (owner: replace the browser's confirm box): making a new key when one exists first shows a yellow warning in the message spot, with Continue and Cancel
+  const [replaceAsk, setReplaceAsk] = useState(false);
   // 2026-12-04 (owner: the passkey step should be our page, in the panel): pressing Passkey opens this step first; the browser's own confirmation only opens when Continue is pressed
   const [passkeyStep, setPasskeyStep] = useState<'closed' | 'ready' | 'waiting'>('closed');
   // no Done button: the key leaves the screen when the page is hidden or after a minute
   useSecretClearing(!!shown, () => setShown(null), SECRET_SHOWN_MAX_MS);
   const reload = () => { void api.list().then(setMethods).catch(() => undefined); };
   useEffect(reload, []);
-  const extra = methods.filter((m) => m.id !== 'phrase');
-  const nextId = (prefix: string) => { let n = 1; while (methods.some((m) => m.id === `${prefix}-${n}`)) n++; return `${prefix}-${n}`; };
+  const mine = methods.filter((m) => (which === 'file' ? m.type === 'recovery-file' : m.type === 'passkey-prf'));
   const prfOk = !!credentials && passkeysSupported(credentials);
 
-  const finish = (text: string) => { setMessage(text); setTestKey(''); setLabel(''); setPasskeyStep('closed'); reload(); };
+  // 2026-12-04 (owner): no wallet-password box on these pages: each action is made at once, with the unlocked wallet's own key; an error shows as a message
+  const act = async (run: () => Promise<void>) => {
+    setMessage('');
+    try {
+      await run();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'That did not work.');
+    }
+  };
+  const finish = (text: string) => { setReplaceAsk(false); setTestResult(''); setMessage(text); setTestKey(''); setLabel(''); setPasskeyStep('closed'); reload(); };
 
-  const addKey = (type: RecoveryKeyKind, name: string) => {
+  // 2026-12-04 (owner): ONE recovery key. Pressing the button again makes a new key that replaces the old one (the old key stops working); an older wallet that holds several keeps the first and drops the rest.
+  const files = methods.filter((m) => m.type === 'recovery-file');
+  const addKey = (type: RecoveryKeyKind, name: string, confirmed = false) => {
+    if (files.length && !confirmed) { setMessage(''); setTestResult(''); setReplaceAsk(true); return; }
+    setReplaceAsk(false);
     const key = createRecoveryKeyText();
-    setAsk({ title: 'Add recovery method', run: async (password) => {
-      await api.add(password, { id: nextId('file'), type, secret: key });
+    void act(async () => {
+      await api.add(undefined, { id: files[0]?.id ?? 'file', type, secret: key });
+      for (const other of files.slice(1)) await api.remove(undefined, other.id);
       setShown({ key, kind: type, label: name });
       finish('');
-    } });
+    });
   };
   const addPasskey = async () => {
     setMessage('');
     setPasskeyStep('waiting');
     try {
-      const made = await registerPrfPasskey({ id: accountLabel, name: `${accountLabel} recovery` }, credentials!);
+      const made = await withPasskeyRoom(platform, () => registerPrfPasskey({ id: accountLabel, name: `${accountLabel} recovery` }, credentials!));
       setPasskeyStep('closed');
-      setAsk({ title: 'Add passkey recovery', run: async (password) => {
-        await api.add(password, { id: 'passkey', type: 'passkey-prf', secret: made.secret });
-        finish('Passkey added as a recovery method.');
-      } });
+      const id = mine.some((m) => m.id === 'passkey') ? 'passkey-2' : 'passkey';
+      await api.add(undefined, { id, type: 'passkey-prf', secret: made.secret });
+      finish('Passkey added as a recovery method.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'The passkey could not be added.');
       setPasskeyStep('closed');
@@ -87,40 +104,42 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
   };
   const test = (m: { id: string; type: string }) => {
     const secretFor = async (): Promise<string> => {
-      if (m.type === 'passkey-prf') return derivePrfSecret(credentials!);
+      if (m.type === 'passkey-prf') return withPasskeyRoom(platform, () => derivePrfSecret(credentials!));
       throw new Error('Paste the key below to test it.');
     };
     void (async () => {
-      setMessage('');
+      setTestResult('');
+      setMessage('Testing...');
       try {
         let secret: string;
         if (m.type === 'passkey-prf') secret = await secretFor();
         else secret = parseRecoveryKey(testKey) ?? testKey;
         if (!secret.trim()) return setMessage('Type or paste the key in the box first, then press Test.');
-        setAsk({ title: 'Test recovery method', run: async (password) => {
-          const ok = await api.check(password, { id: m.id, type: m.type as RecoveryMethodType, secret });
-          setMessage(ok ? `${TITLES[m.type] ?? m.type}: works.` : `${TITLES[m.type] ?? m.type}: that does not open it.`);
-          setAsk(null);
-        } });
+        const ok = await api.check(undefined, { id: m.id, type: m.type as RecoveryMethodType, secret });
+        setTestResult(ok ? 'ok' : 'bad');
+        setMessage(ok ? `${methodTitle(m)}: works.` : m.type === 'passkey-prf' ? 'ERROR: Invalid passkey. Try another passkey or create a new one.' : 'ERROR: Invalid key. Try another key or create a new one.');
       } catch (error) {
         setMessage(error instanceof Error ? error.message : 'The test could not run.');
       }
     })();
   };
   const remove = (m: { id: string; type: string }) => {
-    if (platform.confirm && !platform.confirm(`Remove "${TITLES[m.type] ?? m.type}"? It will no longer recover this wallet.`)) return;
-    setAsk({ title: 'Remove recovery method', run: async (password) => {
-      await api.remove(password, m.id);
-      finish(`${TITLES[m.type] ?? m.type} removed.`);
-    } });
+    if (platform.confirm && !platform.confirm(`Remove "${methodTitle(m)}"? It will no longer recover this wallet.`)) return;
+    void act(async () => {
+      await api.remove(undefined, m.id);
+      finish(`${methodTitle(m)} removed.`);
+    });
   };
   const button = (id: string, text: string, onClick: () => void, off = false) => <button type="button" id={id} disabled={off} style={formKitStyle.primaryDim(off)} onClick={onClick}>{text}</button>;
 
   return (
-    <div id="WALLET_RECOVERY_METHODS" style={configSectionStyle.securityColumn}>
-      {ask && <PasswordPromptDialog title={ask.title} message="Enter your wallet password to continue." confirmLabel="Continue" onClose={() => setAsk(null)} onConfirm={async (password) => { await ask.run(password); setAsk(null); }} />}
-      <p style={formKitStyle.heading}>Recovery Methods</p>
-      <p style={formKitStyle.muted}>Your Secret Recovery Phrase is always needed to recover this wallet. Together with any ONE method below it recovers the wallet if you forget the password. Keep each method apart from the phrase.</p>
+    <div id={which === 'file' ? 'WALLET_RECOVERY_FILE' : 'WALLET_RECOVERY_PASSKEY'} style={configSectionStyle.securityColumn}>
+      <p style={formKitStyle.heading}>{which === 'file' ? 'Recovery File or Paper Key' : 'Recovery passkey'}</p>
+      <p style={formKitStyle.muted}>
+        {which === 'file'
+          ? 'A random recovery key you keep as a file or on paper. Your Secret Recovery Phrase is always needed as well: together they recover this wallet if you forget the password. Keep the key apart from the phrase. There is one key; making a new one replaces the old one, and switches off recovery without the seed phrase if it used this key.'
+          : 'A passkey on your device or in your password manager that gives a recovery key. Your Secret Recovery Phrase is always needed as well: together they recover this wallet if you forget the password. You can keep two (for example a phone and a laptop). Each one works on its own; removing one switches off recovery without the seed phrase if it used that passkey.'}
+      </p>
       {shown && (
         <div id="WALLET_RECOVERY_KEY_SHOWN" style={formKitStyle.box(0)}>
           <p style={formKitStyle.heading}>{shown.label || TITLES[shown.kind]}</p>
@@ -132,22 +151,41 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
           </div>
         </div>
       )}
-      <p style={formKitStyle.heading}>Your methods</p>
-      {extra.length === 0 && <p style={formKitStyle.muted}>None yet besides the phrase.</p>}
-      {extra.map((m) => (
+      {mine.length === 0 && <p style={formKitStyle.muted}>Not set up yet.</p>}
+      {mine.map((m) => (
         <div key={m.id} id={`WALLET_RECOVERY_METHOD_${m.id}`} style={configSectionStyle.passkeyRow}>
-          <span style={configSectionStyle.passkeyName}>{TITLES[m.type] ?? m.type}</span>
+          <span style={configSectionStyle.passkeyName}>{methodTitle(m)}</span>
           <a href="#" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); test(m); }}>Test</a>
           <a href="#" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); remove(m); }}>Remove</a>
         </div>
       ))}
-      {extra.length > 0 && <input id="WALLET_RECOVERY_TEST_INPUT" autoComplete="off" placeholder="To test a key, paste it here" value={testKey} onChange={(e) => setTestKey(e.target.value)} style={formKitStyle.input} />}
-      <p style={formKitStyle.heading}>Add a method</p>
-      <div style={configSectionStyle.manageGroup}>
-        {button('WALLET_ADD_FILE', 'Recovery file or paper key', () => addKey('recovery-file', 'Recovery file'))}
-        {button('WALLET_ADD_PASSKEY', prfOk ? 'Passkey (fingerprint or face)' : 'Passkey (not available in this browser)', () => { setMessage(''); setPasskeyStep('ready'); }, !prfOk || passkeyStep !== 'closed')}
-      </div>
-      {passkeyStep !== 'closed' && (
+      {which === 'file' && mine.length > 0 && <input id="WALLET_RECOVERY_TEST_INPUT" autoComplete="off" placeholder="To test the key, paste it here" value={testKey} onChange={(e) => setTestKey(e.target.value)} style={formKitStyle.input} />}
+      {/* 2026-12-04 (owner: "the Test button appears to do nothing"): the result of Test (and of the other actions) shows right under the key row, not below the buttons where it was out of sight */}
+      {replaceAsk && (
+        <>
+          <style>{configSectionStyle.throbKeyframes}</style>
+          <p id="WALLET_RECOVERY_REPLACE_WARNING" style={configSectionStyle.throbWarn}>WARNING: A new key replaces your current recovery key<br />The old key stops working.</p>
+        </>
+      )}
+      {!replaceAsk && message && testResult && (
+        <>
+          <style>{configSectionStyle.throbKeyframes}</style>
+          <p id="WALLET_RECOVERY_METHODS_MESSAGE" style={testResult === 'ok' ? configSectionStyle.throbOk : configSectionStyle.throbError}>{message}</p>
+        </>
+      )}
+      {!replaceAsk && message && !testResult && <p id="WALLET_RECOVERY_METHODS_MESSAGE" style={formKitStyle.muted}>{message}</p>}
+      {which === 'file' && replaceAsk && (
+        <div style={configSectionStyle.totpActionRow}>
+          <div style={configSectionStyle.totpActionCell}>{button('WALLET_REPLACE_CONTINUE', 'Continue', () => addKey('recovery-file', 'Recovery file', true))}</div>
+          <div style={configSectionStyle.totpActionCell}>{button('WALLET_REPLACE_CANCEL', 'Cancel', () => setReplaceAsk(false))}</div>
+        </div>
+      )}
+      {which === 'file' && !replaceAsk && button('WALLET_ADD_FILE', files.length ? 'Create a new recovery file or paper key' : 'Create a recovery file or paper key', () => addKey('recovery-file', 'Recovery file'))}
+      {which === 'passkey' && button('WALLET_ADD_PASSKEY', !prfOk ? 'Passkey (not available in this browser)' : mine.length >= MAX_PASSKEYS ? 'Two recovery passkeys is the most (remove one to add another)' : mine.length ? 'Add a second recovery passkey' : 'Create a recovery passkey', () => {
+        setMessage('');
+        setPasskeyStep('ready');
+      }, !prfOk || mine.length >= MAX_PASSKEYS || passkeyStep !== 'closed')}
+      {which === 'passkey' && passkeyStep !== 'closed' && (
         <div id="WALLET_PASSKEY_STEP" style={formKitStyle.box(0)}>
           <p style={formKitStyle.heading}>Add a passkey</p>
           <p style={formKitStyle.muted}>Your device will ask you to confirm with your fingerprint, face or screen lock. The passkey is kept by your device or password manager, and it makes a recovery key that works together with your Secret Recovery Phrase. Your device may call this "signing in"; here it creates a recovery key.</p>
@@ -157,7 +195,6 @@ export default function RecoveryMethodsPanel({ api, credentials, accountLabel = 
           </div>
         </div>
       )}
-      {message && <p id="WALLET_RECOVERY_METHODS_MESSAGE" style={formKitStyle.muted}>{message}</p>}
     </div>
   );
 }

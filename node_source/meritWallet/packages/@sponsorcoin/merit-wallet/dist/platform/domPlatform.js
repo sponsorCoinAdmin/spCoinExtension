@@ -82,6 +82,42 @@ export const domPlatform = {
         else
             window.open(url, '_blank', 'noopener,noreferrer');
     },
+    async withWiderWindow(minWidth, task) {
+        const before = { width: window.outerWidth, height: window.outerHeight, left: window.screenX, top: window.screenY };
+        let resized = false;
+        try {
+            // outer / inner is the page zoom (and the frame): the browser sizes windows in its own units, the page measures in CSS pixels
+            const scale = window.innerWidth ? window.outerWidth / window.innerWidth : 1;
+            const wanted = Math.round((minWidth - window.innerWidth) * scale);
+            if (wanted > 0) {
+                window.resizeBy(wanted, 0);
+                resized = true;
+                await new Promise((resolve) => setTimeout(resolve, 150));
+                // grown past the right edge of the screen: slide it left so the dialog is on screen
+                const left = screen.availLeft ?? 0;
+                const right = left + screen.availWidth;
+                if (window.screenX + window.outerWidth > right)
+                    window.moveTo(Math.max(left, right - window.outerWidth), window.screenY);
+            }
+        }
+        catch {
+            // a window the browser will not resize: the task runs as it is
+        }
+        try {
+            return await task();
+        }
+        finally {
+            if (resized) {
+                try {
+                    window.resizeTo(before.width, before.height);
+                    window.moveTo(before.left, before.top);
+                }
+                catch {
+                    // nothing more to do
+                }
+            }
+        }
+    },
     saveFile(name, content, mimeType) {
         const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
         const link = document.createElement('a');

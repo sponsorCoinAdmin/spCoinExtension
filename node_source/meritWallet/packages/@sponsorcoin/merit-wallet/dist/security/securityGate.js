@@ -1,10 +1,7 @@
+export const SECURITY_ACCESS_LABELS = { signIn: 'Sign In Security', recovery: 'Wallet Recovery Security', manage: 'Manage Security Options' };
+/** Where each dropdown's setting is kept (the platform's small preference storage): checked (the default) asks for the password before the dropdown opens; 'false' opens it straight away. */
+export const securityAccessStorageKey = (key) => `meritWallet.accessRequired.${key}`;
 let listener;
-// 2026-12-04 (owner): the "Access Security Required" check box in Wallet Security. Checked (the default): opening the section asks for the password. Unchecked: it opens straight away.
-let accessRequired = true;
-export const isAccessRequired = () => accessRequired;
-export const setAccessRequired = (next) => {
-    accessRequired = next;
-};
 export function registerSecurityGate(next) {
     listener = next;
     return () => {
@@ -20,18 +17,24 @@ export function onSecuritySectionOpened(next) {
         openedListeners.delete(next);
     };
 }
-/** Resolves true when the section may open. */
+/** Opening the Wallet Security section itself is free (2026-12-05, owner): it only folds the dropdowns up. The password is asked per dropdown, by requestSecurityAccess. */
 export function requestSecurityOpen() {
+    openedListeners.forEach((notify) => notify());
+    return Promise.resolve(true);
+}
+/** Resolves true when the dropdown `key` may open: the listener (WalletSecuritySection) reads that dropdown's setting and asks for the wallet password when it is required. With no listener (no vault password to check) it opens. */
+export function requestSecurityAccess(key) {
     return new Promise((resolve) => {
-        if (!listener || !accessRequired)
+        if (!listener)
             return resolve(true);
-        listener(resolve);
-    }).then((allowed) => {
-        if (allowed)
-            openedListeners.forEach((notify) => notify());
-        return allowed;
+        listener(resolve, key);
     });
 }
+/** Run `open` once the dropdown `key` is allowed to open (after the password, when it is required). */
+export const openWhenAllowed = (key, open) => {
+    void requestSecurityAccess(key).then((allowed) => { if (allowed)
+        open(); });
+};
 // 2026-12-04 (owner): the passkey and authenticator setup pages replace the Config tab while they are up, so Config is built again when Back returns. Closing a setup page arms this for a moment so that Config comes back with Wallet Security open (no second password) and the sign-in options shown.
 let resumeUntil = 0;
 export const armSecurityResume = () => {
@@ -48,13 +51,31 @@ export function registerRecoveryOpener(next) {
     };
 }
 export const openRecoverySettings = () => recoveryOpener?.();
-// 2026-12-04: the Recovery Methods page; the "Use other recovery methods" check box opens it.
-let methodsOpener;
-export function registerMethodsOpener(next) {
-    methodsOpener = next;
+// 2026-12-04 (owner): each recovery method has its own page; the recovery file and recovery passkey check boxes open them.
+let fileOpener;
+export function registerRecoveryFileOpener(next) {
+    fileOpener = next;
     return () => {
-        if (methodsOpener === next)
-            methodsOpener = undefined;
+        if (fileOpener === next)
+            fileOpener = undefined;
     };
 }
-export const openRecoveryMethods = () => methodsOpener?.();
+export const openRecoveryFile = () => fileOpener?.();
+let passkeyRecoveryOpener;
+export function registerRecoveryPasskeyOpener(next) {
+    passkeyRecoveryOpener = next;
+    return () => {
+        if (passkeyRecoveryOpener === next)
+            passkeyRecoveryOpener = undefined;
+    };
+}
+export const openRecoveryPasskey = () => passkeyRecoveryOpener?.();
+let questionsOpener;
+export function registerRecoveryQuestionsOpener(next) {
+    questionsOpener = next;
+    return () => {
+        if (questionsOpener === next)
+            questionsOpener = undefined;
+    };
+}
+export const openRecoveryQuestions = () => questionsOpener?.();

@@ -47,11 +47,11 @@ export function createWalletSecurityApi(wallet: Wallet, activeAddress: string | 
     }
   };
   if (canPhrase && probe?.revealRecoveryCode) api.revealRecoveryCode = reveal('revealRecoveryCode');
-  const update = (pick: 'updateRecoveryCode') => async (password: string, value: string) => {
+  const update = (pick: 'updateRecoveryCode') => async (password: string | undefined, value: string) => {
     const vault = vaultOf();
     if (!vault?.[pick]) throw new Error('This wallet cannot update that item.');
     try {
-      await vault[pick]!({ kind: 'password', value: password }, value);
+      await vault[pick]!(password === undefined ? undefined : { kind: 'password', value: password }, value);
     } catch (error) {
       throw new Error(unlockErrorText(error));
     }
@@ -62,7 +62,7 @@ export function createWalletSecurityApi(wallet: Wallet, activeAddress: string | 
       const vault = vaultOf();
       const status = await vault?.recoveryStatus().catch(() => undefined);
       const types = status?.recoveryMethodTypes ?? [];
-      return { code: types.includes('recovery-code'), other: types.some((t) => t !== 'phrase' && t !== 'recovery-code') };
+      return { code: types.includes('recovery-code'), file: types.includes('recovery-file'), passkey: types.includes('passkey-prf'), questions: types.includes('personal-questions') };
     };
   }
   // 2026-12-04: Set Up Wallet Recovery (prepare shows the phrase and a generated code; enable keeps both as the recovery methods)
@@ -96,10 +96,19 @@ export function createWalletSecurityApi(wallet: Wallet, activeAddress: string | 
     };
     api.methods = {
       list: async () => (await vaultOf()!.listRecoveryMethods!()),
-      add: (password, method) => run(() => vaultOf()!.addRecoveryMethod!({ kind: 'password', value: password }, method)),
-      remove: (password, id) => run(() => vaultOf()!.removeRecoveryMethod!({ kind: 'password', value: password }, id)),
-      check: (password, method) => run(() => vaultOf()!.checkRecoveryMethod!({ kind: 'password', value: password }, method)),
+      // 2026-12-04 (owner): no password box on the recovery pages: no credential is sent, the unlocked wallet's own key is used (a password, when given, is still checked)
+      add: (password, method) => run(() => vaultOf()!.addRecoveryMethod!(password === undefined ? undefined : { kind: 'password', value: password }, method)),
+      remove: (password, id) => run(() => vaultOf()!.removeRecoveryMethod!(password === undefined ? undefined : { kind: 'password', value: password }, id)),
+      check: (password, method) => run(() => vaultOf()!.checkRecoveryMethod!(password === undefined ? undefined : { kind: 'password', value: password }, method)),
     };
+    // 2026-12-04 (owner): the OPTIONAL recovery with two methods and no seed phrase
+    if (probe.phraseFreeRecoveryMethods && probe.enablePhraseFreeRecovery && probe.disablePhraseFreeRecovery) {
+      api.phraseFree = {
+        methods: async () => (await vaultOf()!.phraseFreeRecoveryMethods!()),
+        enable: (methods) => run(() => vaultOf()!.enablePhraseFreeRecovery!(undefined, methods as never)),
+        disable: () => run(() => vaultOf()!.disablePhraseFreeRecovery!(undefined)),
+      };
+    }
   }
   if (canPhrase && probe?.updateRecoveryCode) api.updateRecoveryCode = update('updateRecoveryCode');
   return api;

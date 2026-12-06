@@ -59,6 +59,8 @@ export function parseBackupFile(file) {
         throw new VaultError('invalid_backup', 'That backup file is damaged.');
     return v;
 }
+/** 2026-12-04 (owner): the recovery changes take NO credential while the wallet is unlocked (undefined or null): the unlocked session's own key is used. A credential, when given, is still checked. */
+const optionalSecret = (credential) => (credential ? secretOf(credential, false) : undefined);
 function secretOf(credential, forNew) {
     if (credential.kind === 'biometric')
         throw new VaultError('unsupported', 'This vault opens with a password or a PIN.');
@@ -167,6 +169,16 @@ export function createLocalVaultParts(options) {
         }),
         recoverWithMethods: (methods, newPassword) => guard(() => session.recoverWithMethods(methods, secretOf({ kind: 'password', value: newPassword }, true))),
         recoveryMethods: () => session.recoveryMethods(),
+        phraseFreeRecoveryMethods: () => session.phraseFreeMethods(),
+        recoverWithoutPhrase: (methods, newPassword) => guard(() => session.recoverWithoutPhrase(methods, secretOf({ kind: 'password', value: newPassword }, true))),
+        enablePhraseFreeRecovery: (credential, methods) => guard(async () => {
+            if (methods.length !== 2)
+                throw new Error('Choose two recovery methods.');
+            const secret = optionalSecret(credential);
+            const phrase = secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret);
+            await session.enablePhraseFree(secret, { id: 'phrase', type: 'phrase', secret: phrase }, methods[0], methods[1]);
+        }),
+        disablePhraseFreeRecovery: (credential) => guard(async () => session.disablePhraseFree(optionalSecret(credential))),
         recoveryStatus: () => session.recoveryStatus(),
         prepareRecovery: (credential) => guard(async () => ({
             recoveryPhrase: await wallet.revealMnemonic(secretOf(credential, false)),
@@ -180,8 +192,8 @@ export function createLocalVaultParts(options) {
         }),
         listRecoveryMethods: () => guard(async () => (await session.recoveryMethods()).map((m) => ({ id: m.id, type: m.type }))),
         addRecoveryMethod: (credential, method) => guard(async () => {
-            const secret = secretOf(credential, false);
-            const phrase = await wallet.revealMnemonic(secret);
+            const secret = optionalSecret(credential);
+            const phrase = secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret);
             // the one-time code the wallet kept is carried over, so a new method never drops it; replacing the code itself revokes the old one
             const kept = wallet.recoveryCodeKept();
             const alsoKeep = kept && method.id !== 'recovery-code' ? [{ id: 'recovery-code', type: 'recovery-code', secret: kept }] : [];
@@ -190,11 +202,11 @@ export function createLocalVaultParts(options) {
                 await wallet.setRecoveryCode(method.secret);
         }),
         checkRecoveryMethod: (credential, method) => guard(async () => {
-            const secret = secretOf(credential, false);
-            return session.verifyRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: await wallet.revealMnemonic(secret) }, method);
+            const secret = optionalSecret(credential);
+            return session.verifyRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret) }, method);
         }),
         removeRecoveryMethod: (credential, id) => guard(async () => {
-            await session.removeRecoveryMethod(secretOf(credential, false), id);
+            await session.removeRecoveryMethod(optionalSecret(credential), id);
             if (id === 'recovery-code')
                 await wallet.clearRecoveryCode();
         }),
@@ -209,6 +221,7 @@ export function createLocalVaultParts(options) {
                 return undefined;
             }
         },
+        verifyCredential: (credential) => guard(async () => session.verifyPassword(secretOf(credential, false))),
         unlock: (credential) => guard(async () => {
             const secret = secretOf(credential, false);
             await session.unlock(secret);
@@ -256,8 +269,8 @@ export function createLocalVaultParts(options) {
             const problem = recoveryCodeProblem(code);
             if (problem)
                 throw new Error(problem);
-            const secret = secretOf(credential, false);
-            const phrase = await wallet.revealMnemonic(secret);
+            const secret = optionalSecret(credential);
+            const phrase = secret === undefined ? wallet.phraseForRecovery() : await wallet.revealMnemonic(secret);
             // 2026-12-04: the code is one extra method of the version 3 record; changing it needs only the password (the phrase is in the vault) and touches no other method
             await session.setRecoveryMethod(secret, { id: 'phrase', type: 'phrase', secret: phrase }, { id: 'recovery-code', type: 'recovery-code', secret: code }, { dropLegacy: true });
             await wallet.setRecoveryCode(code);

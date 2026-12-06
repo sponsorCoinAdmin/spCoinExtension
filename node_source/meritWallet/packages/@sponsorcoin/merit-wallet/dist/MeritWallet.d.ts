@@ -218,12 +218,22 @@ export interface MeritWalletProps {
         id: string;
         type: string;
     }>;
+    /** 2026-12-04 (owner): the OPTIONAL recovery with two methods and no seed phrase: the two methods the wallet needs and the call that recovers with them. Omitted or not turned on: the recovery screen does not offer it. */
+    phraseFreeRecovery?: {
+        methods: Array<{
+            id: string;
+            type: string;
+        }>;
+        recover: (methods: RecoveryMethodInput[], newPassword: string) => Promise<void>;
+    };
     /** Legacy phrase-only rebuild; may discard imported accounts and settings. */
     onLegacyRecoverWallet?: (phrase: string, newPassword: string) => Promise<void>;
     passwordErrorText?: string;
     /** 2026-10-14: a neutral line above the login form (the extension: a site is waiting to connect). */
     passwordNoticeText?: string;
     onPasswordSubmit?: (password: string, confirmPassword: string) => void;
+    /** 2026-12-05 (owner): checks the password WITHOUT unlocking. When given, the unlock screen asks the passkey / authenticator step only after this resolves true (a wrong password shows its error first). Omitted: the old order. */
+    onPasswordVerify?: (password: string) => Promise<boolean>;
     passwordSubmitting?: boolean;
     /**
      * 2026-10-13 (first-run wallet creation): a NEW wallet's Secret Recovery Phrase, set by the host right after the password is created. While it is set, the login page shows the shared
@@ -271,8 +281,11 @@ export interface MeritWalletProps {
     configRecoverySettingsContent?: React.ReactNode;
     /** 2026-12-04 (owner): the One-Time Recovery Code page's content (set it up, or replace it), opened from Manage Security Options. */
     configRecoveryCodeContent?: React.ReactNode;
-    /** 2026-12-04: the Recovery Methods page's content (a recovery file, passkey), opened from Manage Security Options. */
-    configRecoveryMethodsContent?: React.ReactNode;
+    /** 2026-12-04 (owner): the Recovery File or Paper Key page's content, and the Recovery Passkey page's content: each recovery method has its own page, opened from Manage Security Options. */
+    configRecoveryFileContent?: React.ReactNode;
+    configRecoveryPasskeyContent?: React.ReactNode;
+    /** 2026-12-05 (owner): the Personal Questions page's content, opened from Manage Security Options. */
+    configRecoveryQuestionsContent?: React.ReactNode;
     /** The Config tab's "Backup file" section (derived from `wallet` when its key-keeping backend can make a backup file). */
     configBackupPanelContent?: React.ReactNode;
     /** The Config tab's Test Accounts section (loads Hardhat's standard accounts into the host's store); the component draws it. Omit to hide it. */

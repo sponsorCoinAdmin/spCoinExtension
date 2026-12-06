@@ -93,6 +93,8 @@ export declare class WalletAccounts {
     rename(address: string, name: string): Promise<void>;
     /** The Secret Recovery Phrase, only after the password is checked again (MetaMask asks for it every time). */
     revealMnemonic(password: string, wallet?: number): Promise<string>;
+    /** The Secret Recovery Phrase of the first wallet WITHOUT a password check: only for re-locking a recovery record while the vault is unlocked (the owner's choice: no password box on the recovery pages). It never leaves the vault code. */
+    phraseForRecovery(): string;
     /** The one-time recovery code the wallet kept (without a password check: for re-locking a recovery record while the vault is unlocked), or undefined when it never kept one. */
     recoveryCodeKept(): string | undefined;
     clearRecoveryCode(): Promise<void>;

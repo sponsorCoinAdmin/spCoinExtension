@@ -19,6 +19,8 @@ export interface MeritPlatform {
   copyText(text: string): Promise<void>;
   /** 2026-12-04 (owner: Copy QR Code): put a picture (an SVG image, as text) on the clipboard. Omitted or refused: the caller copies text instead. */
   copyImage?(svg: string): Promise<void>;
+  /** 2026-12-04 (owner): run `task` (the browser's own passkey prompt) with the wallet's window made at least `minWidth` wide, so the browser's dialog is not cut off; the window goes back to its size and place afterwards. Omitted, or a window the browser will not resize: the task just runs. */
+  withWiderWindow?<T>(minWidth: number, task: () => Promise<T>): Promise<T>;
   /** 2026-11-27 (owner: share the debug dump from an iPhone): whether the device has a share sheet, and a call that opens it with some text (a title is optional). Both omitted: no Share button is shown. Rejects when the person cancels or the device refuses. */
   canShareText?(): boolean;
   shareText?(text: string, title?: string): Promise<void>;
@@ -61,3 +63,8 @@ export interface MeritPlatform {
 export const MeritPlatformContext = createContext<MeritPlatform>(domPlatform);
 
 export const usePlatform = (): MeritPlatform => useContext(MeritPlatformContext);
+
+/** The width the browser's passkey dialog needs (it is wider than the 380 px wallet popup). */
+export const PASSKEY_DIALOG_MIN_WIDTH = 560;
+/** Run a passkey prompt with room for the browser's dialog (the window is widened for it, then put back). */
+export const withPasskeyRoom = <T,>(platform: MeritPlatform, task: () => Promise<T>): Promise<T> => (platform.withWiderWindow ? platform.withWiderWindow(PASSKEY_DIALOG_MIN_WIDTH, task) : task());

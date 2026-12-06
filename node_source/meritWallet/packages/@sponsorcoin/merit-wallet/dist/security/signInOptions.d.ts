@@ -26,6 +26,7 @@ export interface SignInHost {
         credentialId: string;
         name: string;
         addedAt?: number;
+        kind?: 'device' | 'security-key';
     }[];
     renamePasskey?(credentialId: string, name: string): void;
     removePasskey?(credentialId: string): void;

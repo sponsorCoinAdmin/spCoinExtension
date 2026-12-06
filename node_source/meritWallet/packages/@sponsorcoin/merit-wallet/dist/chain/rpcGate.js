@@ -6,8 +6,16 @@
 //   - sharing: the same read asked twice at the same moment is sent once
 //   - retry: a read that gets 429/503 or no answer is tried again after a short wait with a random spread
 //   - sends: never queued behind reads; on no answer the transaction hash is looked up first (the node may have it), and only when it does not is the SAME signed bytes sent again (a re-send of identical bytes cannot make a second transaction)
+//   - 2026-12-06 (owner: a throttle in Config, and several wallets at once): each server has a speed (Careful 4 a second, Normal 8, Fast 25; chosen per server in the network details), a server that keeps refusing is slowed for a minute on its own, and the allowance is kept in the page's shared storage so every tab of the wallet (and the extension's pages) spends ONE allowance
 //   - a plain message instead of "Failed to fetch", and a small log (method, what, wait, tries, status) for the debug dump. The log holds no keys, no signed bytes and no addresses beyond a short prefix.
 import { keccak256 } from 'viem';
+export const RPC_SPEEDS = {
+    careful: { rate: 4, burst: 8, label: 'Careful (for free or public servers)' },
+    normal: { rate: 8, burst: 20, label: 'Normal' },
+    fast: { rate: 25, burst: 50, label: 'Fast (your own server or a paid plan)' },
+};
+const SPEED_KEY = 'merit.rpcSpeed.v1';
+const BUCKET_KEY = 'merit.rpcBucket.v1.';
 const SEND_METHODS = new Set(['eth_sendRawTransaction', 'eth_sendTransaction', 'eth_signTransaction']);
 const LOG_SIZE = 300;
 export const RPC_BUSY_MESSAGE = 'The server did not answer (it may be busy). Please try again in a moment.';
@@ -25,39 +33,84 @@ function describe(w) {
 }
 const isWire = (x) => !!x && typeof x === 'object' && typeof x.method === 'string' && x.jsonrpc !== undefined;
 export function createRpcGate(options) {
-    const rate = options.ratePerSecond ?? 8;
-    const burst = options.burst ?? 20;
     const readRetries = options.readRetries ?? 3;
     const sendRetries = options.sendRetries ?? 4;
     const now = options.now ?? (() => Date.now());
     const sleep = options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     const random = options.random ?? Math.random;
     const inner = options.fetchFn;
-    let tokens = burst;
-    let refilledAt = now();
-    let tail = Promise.resolve();
-    const refill = () => {
-        const t = now();
-        tokens = Math.min(burst, tokens + ((t - refilledAt) / 1000) * rate);
-        refilledAt = t;
+    const storage = options.storage;
+    const lock = options.withLock ?? (async (_name, fn) => fn());
+    const hostOf = (url) => { try {
+        return new URL(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url).host;
+    }
+    catch {
+        return '';
+    } };
+    const read = (key) => { try {
+        const t = storage?.getItem(key);
+        return t ? JSON.parse(t) : undefined;
+    }
+    catch {
+        return undefined;
+    } };
+    const write = (key, value) => { try {
+        storage?.setItem(key, JSON.stringify(value));
+    }
+    catch { /* storage full or blocked: the local count still holds */ } };
+    const speedOf = (host) => { const v = read(SPEED_KEY)?.[host]; return v === 'careful' || v === 'fast' ? v : 'normal'; };
+    // a server that keeps refusing (3 refusals in 10 seconds) is slowed to half for a minute; this tab only (the refusals are seen by every tab anyway)
+    const refusals = new Map();
+    const slowedUntil = new Map();
+    const settingsFor = (host) => {
+        const base = options.ratePerSecond ? { rate: options.ratePerSecond, burst: options.burst ?? 20 } : RPC_SPEEDS[speedOf(host)];
+        const slow = (slowedUntil.get(host) ?? 0) > now();
+        return { rate: slow ? Math.max(2, base.rate / 2) : base.rate, burst: base.burst, slow };
     };
-    /** One caller at a time takes a token; the others wait behind it, so the order is kept. Returns the milliseconds this call waited. */
-    const takeToken = () => {
-        const turn = tail.then(async () => {
+    const noteRefusal = (host) => {
+        const t = now();
+        const list = (refusals.get(host) ?? []).filter((x) => t - x < 10000);
+        list.push(t);
+        refusals.set(host, list);
+        if (list.length >= 3 && (slowedUntil.get(host) ?? 0) <= t) {
+            slowedUntil.set(host, t + 60000);
+            stats.slowedDowns += 1;
+        }
+    };
+    /** One caller at a time (per server) takes a token from the allowance every tab shares; the others wait behind it, so the order is kept. Returns the milliseconds this call waited. */
+    const tails = new Map();
+    const localState = new Map();
+    const spendOnce = (host) => lock('merit-rpc-' + host, () => {
+        const cfg = settingsFor(host);
+        const t = now();
+        const stored = read(BUCKET_KEY + host);
+        const st = stored && typeof stored.tokens === 'number' && typeof stored.at === 'number' ? { tokens: stored.tokens, at: stored.at } : localState.get(host) ?? { tokens: cfg.burst, at: t };
+        st.tokens = Math.min(cfg.burst, st.tokens + (Math.max(0, t - st.at) / 1000) * cfg.rate);
+        st.at = t;
+        let wait = 0;
+        if (st.tokens >= 1)
+            st.tokens -= 1;
+        else
+            wait = Math.max(5, Math.ceil(((1 - st.tokens) / cfg.rate) * 1000));
+        localState.set(host, st);
+        write(BUCKET_KEY + host, st);
+        return wait;
+    });
+    const takeToken = (host) => {
+        const turn = (tails.get(host) ?? Promise.resolve()).then(async () => {
             const began = now();
-            refill();
-            while (tokens < 1) {
-                await sleep(Math.max(5, Math.ceil(((1 - tokens) / rate) * 1000)));
-                refill();
+            for (;;) {
+                const wait = await spendOnce(host);
+                if (wait === 0)
+                    return now() - began;
+                await sleep(wait);
             }
-            tokens -= 1;
-            return now() - began;
         });
-        tail = turn.then(() => undefined, () => undefined);
+        tails.set(host, turn.then(() => undefined, () => undefined));
         return turn;
     };
     const log = [];
-    const stats = { sent: 0, retried: 0, shared: 0, failed: 0, queuedMsTotal: 0, peakPerSecond: 0, sendRechecks: 0, byMethod: {}, byResult: {} };
+    const stats = { sent: 0, retried: 0, shared: 0, failed: 0, queuedMsTotal: 0, peakPerSecond: 0, sendRechecks: 0, slowedDowns: 0, byMethod: {}, byResult: {} };
     const perSecond = new Map();
     const count = (ms) => {
         const sec = Math.floor(ms / 1000);
@@ -99,9 +152,12 @@ export function createRpcGate(options) {
         stats.sent += 1;
         try {
             const res = await inner(url, init);
+            if (res.status === 429 || res.status === 503)
+                noteRefusal(hostOf(url));
             return { status: res.status, text: await res.text() };
         }
         catch {
+            noteRefusal(hostOf(url));
             return null;
         }
     };
@@ -184,7 +240,7 @@ export function createRpcGate(options) {
             let tries = 0;
             let last = null;
             for (let n = 0; n <= readRetries; n++) {
-                waitedMs += await takeToken();
+                waitedMs += await takeToken(hostOf(url));
                 tries += 1;
                 last = await attempt(url, reqInit);
                 if (!retryable(last))
@@ -209,16 +265,42 @@ export function createRpcGate(options) {
             throw new TypeError(RPC_BUSY_MESSAGE);
         return jsonResponse(done.status, single ? withId(done.text, single.id) : done.text);
     };
-    const report = () => ({ ...stats, ratePerSecond: rate, burst, waitingNow: inFlight.size, last: log.slice(-60), totalLogged: log.length });
+    const report = () => ({ ...stats, servers: [...tails.keys()].map((h) => ({ server: h, speed: speedOf(h), ...settingsFor(h) })), waitingNow: inFlight.size, last: log.slice(-60), totalLogged: log.length });
     return { fetch: gatedFetch, report, log };
 }
-let installed;
-/** Wrap the page's fetch once. Safe to call again and where there is no window (a server render). */
-export function installRpcGate() {
-    const g = globalThis;
-    if (installed || typeof g.fetch !== 'function' || typeof window === 'undefined')
-        return;
-    installed = createRpcGate({ fetchFn: g.fetch.bind(globalThis) });
-    g.fetch = installed.fetch;
+let speedStorage;
+/** The chosen speed of a server (host name, no path), and a way to change it; every tab reads the same stored choice. */
+export function rpcSpeedFor(host) {
+    try {
+        const v = JSON.parse(speedStorage?.getItem(SPEED_KEY) || '{}')[host];
+        return v === 'careful' || v === 'fast' ? v : 'normal';
+    }
+    catch {
+        return 'normal';
+    }
 }
+export function setRpcSpeed(host, speed) {
+    try {
+        const all = JSON.parse(speedStorage?.getItem(SPEED_KEY) || '{}');
+        all[host] = speed;
+        speedStorage?.setItem(SPEED_KEY, JSON.stringify(all));
+    }
+    catch { /* storage blocked: the speed stays Normal */ }
+}
+/** The host name of an RPC address (the path can be a secret, so only the host is ever stored or shown). */
+export const rpcHostOf = (rpcUrl) => { try {
+    return new URL(rpcUrl).host;
+}
+catch {
+    return '';
+} };
+let installed;
+export const isRpcGateInstalled = () => !!installed;
+/** Called by the host adapter (platform/rpcGateDevice.ts) once it has wrapped the page's fetch. */
+export function registerRpcGate(gate, storage) {
+    installed = gate;
+    speedStorage = storage;
+}
+/** The servers the gate has sent requests to so far (host names). */
+export const rpcGateHosts = () => (installed ? installed.report().servers.map((x) => x.server).filter(Boolean) : []);
 export const rpcGateReport = () => (installed ? installed.report() : { installed: false });

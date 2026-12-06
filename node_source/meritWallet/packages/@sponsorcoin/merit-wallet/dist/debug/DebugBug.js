@@ -7,7 +7,8 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { dropdownProbe } from '../platform/dropdownProbe';
 import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
-import { installRpcGate, rpcGateReport } from '../chain/rpcGate';
+import { rpcGateReport } from '../chain/rpcGate';
+import { installRpcGate } from '../platform/rpcGateDevice';
 import { existenceStatsReport, feedCacheReport, feedPrefetchReport, pictureLoadReport, profileReadReport, installFetchWatch } from '@sponsorcoin/spcoin-exchange-engine';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import DialogPortal from '../DialogPortal';

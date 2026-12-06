@@ -28,6 +28,7 @@ import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import { getNetworkMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
+import RpcSpeedPicker from './chain/RpcSpeedPicker';
 
 // The extra fields a NetworkElement does not carry but each network's own info.json does (website, description).
 interface NetworkInfoFile {
@@ -165,6 +166,8 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
 
     return { label: f.label, value: f.value };
   });
+  // 2026-12-06 (owner: a throttle in Config): how fast the wallet may ask this network's server
+  rows.push({ label: 'Request speed', value: <RpcSpeedPicker rpcUrl={(resolvedNetwork.rpcUrl ?? '').toString()} /> });
 
   // 2026-11-09 (owner): drawn by the shared read-only screen, the twin of the Account Details screen. Network logos are already complete, self-contained circular brand marks with real transparent padding, so no navy fill behind them.
   return (

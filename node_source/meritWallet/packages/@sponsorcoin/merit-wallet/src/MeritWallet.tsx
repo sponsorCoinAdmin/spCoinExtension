@@ -176,7 +176,7 @@ import type { AuthenticationType } from './auth/authenticationType';
 import { RADIO_PANEL_GROUPS_WITH_FALLBACKS, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 import { PersistedTimeoutPicker } from './walletConfigPanelProps';
 import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/DebugBug';
-import { installRpcGate } from './chain/rpcGate';
+import { installRpcGate } from './platform/rpcGateDevice';
 
 // 2026-12-06: from the first request on, every JSON-RPC call is paced and retried by the gate (see chain/rpcGate.ts)
 installRpcGate();

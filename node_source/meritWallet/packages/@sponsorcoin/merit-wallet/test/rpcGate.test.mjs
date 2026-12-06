@@ -94,4 +94,49 @@ const ok = (result, id = 1) => new Response(JSON.stringify({ jsonrpc: '2.0', id,
   assert.equal(direct, 1);
   assert.equal(gate.report().sent, 0);
 }
+
+const memory = (seed = {}) => { const m = new Map(Object.entries(seed)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => void m.set(k, String(v)) }; };
+const finishTimes = async (opts, count, mk) => {
+  const c = clock();
+  const sentAt = [];
+  const gate = createRpcGate({ fetchFn: async (u, i) => { sentAt.push(c.now()); return ok('0x1', JSON.parse(i.body).id); }, ...c, random: () => 0.5, ...opts });
+  await Promise.all(Array.from({ length: count }, (_, n) => gate.fetch('http://rpc.test/x', post('eth_getBalance', ['0x' + n.toString(16).padStart(40, '0')], n))));
+  return { span: sentAt.at(-1) - sentAt[0], gate };
+};
+
+{ // the speeds: Careful is slower than Normal, Fast is quicker, and the choice is read from the shared storage
+  const careful = await finishTimes({ storage: memory({ 'merit.rpcSpeed.v1': JSON.stringify({ 'rpc.test': 'careful' }) }) }, 30);
+  const normal = await finishTimes({ storage: memory() }, 30);
+  const fast = await finishTimes({ storage: memory({ 'merit.rpcSpeed.v1': JSON.stringify({ 'rpc.test': 'fast' }) }) }, 60);
+  assert.ok(careful.span >= 5000, 'careful: 30 reads at 4 a second after a burst of 8 take about 5.5 seconds, took ' + careful.span);
+  assert.ok(normal.span >= 1000 && normal.span < careful.span, 'normal is quicker than careful: ' + normal.span);
+  assert.ok(fast.span < 1000, 'fast sends 60 reads in under a second: ' + fast.span);
+  assert.equal(careful.gate.report().servers[0].speed, 'careful');
+}
+
+{ // two tabs on the same storage spend ONE allowance: 80 reads between them never put more than burst + rate in one second
+  const c = clock();
+  const storage = memory();
+  const sentAt = [];
+  const mk = () => createRpcGate({ fetchFn: async (u, i) => { sentAt.push(c.now()); return ok('0x1', JSON.parse(i.body).id); }, ...c, random: () => 0.5, storage });
+  const [a, b] = [mk(), mk()];
+  const one = (g, n) => g.fetch('http://rpc.test/x', post('eth_getBalance', ['0x' + n.toString(16).padStart(40, '0')], n));
+  await Promise.all([...Array.from({ length: 40 }, (_, n) => one(a, n)), ...Array.from({ length: 40 }, (_, n) => one(b, 100 + n))]);
+  assert.equal(sentAt.length, 80);
+  const perSecond = {};
+  for (const t of sentAt) { const sec = Math.floor((t - sentAt[0]) / 1000); perSecond[sec] = (perSecond[sec] ?? 0) + 1; }
+  assert.ok(Math.max(...Object.values(perSecond)) <= 30, 'two tabs together stay under burst + rate: ' + JSON.stringify(perSecond));
+  assert.ok(sentAt.at(-1) - sentAt[0] >= 6500, 'the 80 reads were spread over the shared allowance');
+}
+
+{ // a server that keeps refusing is slowed for a minute on its own
+  const c = clock();
+  let n = 0;
+  const gate = createRpcGate({ fetchFn: async (u, i) => (n++ < 3 ? new Response('busy', { status: 503 }) : ok('0x1', JSON.parse(i.body).id)), ...c, random: () => 0.5, storage: memory() });
+  await gate.fetch('http://rpc.test/x', post('eth_chainId'));
+  const s = gate.report();
+  assert.equal(s.slowedDowns, 1);
+  assert.equal(s.servers[0].slow, true);
+  assert.equal(s.servers[0].rate, 4, 'Normal (8 a second) is halved while the server is slowed');
+}
 console.log('rpcGate: all checks passed');

@@ -21,6 +21,7 @@ import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import { getNetworkMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
+import RpcSpeedPicker from './chain/RpcSpeedPicker';
 /** A NetworkElement for a chain id straight from the registry (the default for previewing a chain other than the live one). */
 export function networkElementFromRegistry(chainId) {
     const cfg = getNetworkConfiguration(chainId);
@@ -113,6 +114,8 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
         }
         return { label: f.label, value: f.value };
     });
+    // 2026-12-06 (owner: a throttle in Config): how fast the wallet may ask this network's server
+    rows.push({ label: 'Request speed', value: _jsx(RpcSpeedPicker, { rpcUrl: (resolvedNetwork.rpcUrl ?? '').toString() }) });
     // 2026-11-09 (owner): drawn by the shared read-only screen, the twin of the Account Details screen. Network logos are already complete, self-contained circular brand marks with real transparent padding, so no navy fill behind them.
     return (_jsx(MetaDetailScreen, { screenId: "NETWORK_PANEL", logoFlag: SP_COIN_DISPLAY.NETWORK_LOGO, metaFlag: SP_COIN_DISPLAY.NETWORK_META_DATA, logoId: "NETWORK_LOGO", metaId: "NETWORK_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Network Meta", imageKind: "network", rows: rows, plainLogo: true, fitImageShape: true }));
 }

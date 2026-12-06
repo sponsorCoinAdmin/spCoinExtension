@@ -83,7 +83,7 @@ import { buildApprovalPage } from './src/TransactionConfirmOrchestrator';
 import { subscribePendingSignRequest } from './src/pendingSignRequestStore';
 import { TransferApprovalHost } from './src/TransferApprovalHost';
 import { sendNativeMerit } from './src/sendNative';
-import { createPublicClient, encodeFunctionData, http } from 'viem';
+import { createPublicClient, encodeFunctionData, http, parseAbi } from 'viem';
 import { runSpCoinReadStep } from './src/runSpCoinReadStep';
 import { buildMeritTradeExecutorContext } from './src/tradeExecutorMerit';
 import { makeFetchBalance } from './src/fetchBalance';
@@ -570,6 +570,17 @@ async function renderWallet() {
   });
   // Sponsor staking (the Rewards tab's Unstake list and the Sponsor tab's "Sponsor Staked spCoins" line): contract views are read straight from the chain's RPC, an Un-Stake
   // leg is encoded here and signed by the vault behind the confirmation screen, one transaction per leg, each waited for. One stable object so the wallet does not refetch every render.
+  // the Claim list's per-row claims (one recipient, one rate bucket, one agent of a sponsor); the first argument is always the sponsor's key
+  const ROW_CLAIM_ABI = parseAbi([
+    'function claimOnChainSponsorRewardsForRecipient(address _sponsorKey, address _recipientKey) external',
+    'function claimOnChainSponsorRewardsForRecipientRate(address _sponsorKey, address _recipientKey, uint256 _recipientRateKey) external',
+    'function claimOnChainSponsorRewardsForAgent(address _sponsorKey, address _recipientKey, uint256 _recipientRateKey, address _agentKey) external',
+  ]);
+  const ROW_CLAIM_TITLES: Record<string, string> = {
+    claimOnChainSponsorRewardsForRecipient: 'Approve Recipient Rewards Claim',
+    claimOnChainSponsorRewardsForRecipientRate: 'Approve Recipient Rate Rewards Claim',
+    claimOnChainSponsorRewardsForAgent: 'Approve Agent Rewards Claim',
+  };
   const sponsorReadParams = () => ({ contractAddress: spCoinAddress(), rpcUrl: chainRpcUrl(), accessSource: 'local' as const, readMode: 'hardhat' as const });
   const stakingHost: SponsorStakingHost = {
     contractAddress: () => spCoinAddress(),
@@ -588,6 +599,22 @@ async function renderWallet() {
       });
       const receipt = result.receipt;
       return { hash: result.transactionHash, gasUsed: receipt ? BigInt(receipt.gasUsed) : undefined, gasPrice: receipt?.gasPrice != null ? BigInt(receipt.gasPrice) : undefined };
+    },
+    // 2026-12-06 (owner: Claim on a row of the Claim list said "This wallet cannot send the claim from here yet"): the list's claim. The whole-account claims go as the Rewards tab's do; a row's claim (one recipient, rate bucket or agent) is signed by the active account behind the confirmation screen.
+    claim: async (method, accountKey, ...rest) => {
+      if (!(method in ROW_CLAIM_TITLES)) return rewardsHost.claim!(method, accountKey);
+      const from = walletSource.address;
+      if (!from) throw new Error('Select and activate an account first.');
+      const args = [accountKey, ...rest].map((value, index) => (method !== 'claimOnChainSponsorRewardsForAgent' && method !== 'claimOnChainSponsorRewardsForRecipientRate') || index !== 2 ? value : BigInt(value)) as never;
+      const context = buildMeritTradeExecutorContext({ rpcUrl: chainRpcUrl() }, { address: from, isConnected: true, chainId: activeChainId });
+      const result = await context.executor.execute({
+        to: spCoinAddress(),
+        data: encodeFunctionData({ abi: ROW_CLAIM_ABI, functionName: method as never, args }),
+        chainId: activeChainId,
+        rpcUrl: chainRpcUrl(),
+        display: { label: method, contractAddress: spCoinAddress(), title: ROW_CLAIM_TITLES[method], skipMandatoryApprovalGate: true } as never,
+      });
+      return { transactionHash: result.transactionHash };
     },
     loadProfile: async (address) => (await hydrateAccountFromAddress(address, { baseUrl })) ?? { address },
     // read when used, and the same object while the chain and the address stay the same (the staking list refetches when its identity changes)

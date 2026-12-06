@@ -13,7 +13,7 @@ import { onSecuritySectionOpened, openWhenAllowed } from './security/securityGat
 import { passkeysSupported, type PasskeyRegistration } from './security/passkey';
 import type { SignInHost, SignInOptions } from './security/signInOptions';
 import { generateTotpSecret } from './security/totp';
-import { AccessRequiredCheckbox, AuthenticatorSetupBody, HeadingWithInfo, SIGN_IN_SECURITY_INFO, muted, OptionTitle, PASSKEY_INFO, PASSWORD_INFO, PasskeySetupBody, TOTP_INFO, totpSteps } from './securitySetupParts';
+import { AuthenticatorSetupBody, HeadingWithInfo, SIGN_IN_SECURITY_INFO, muted, OptionTitle, PASSKEY_INFO, PASSWORD_INFO, PasskeySetupBody, TOTP_INFO, totpSteps } from './securitySetupParts';
 
 export { OptionTitle, PASSKEY_INFO, TOTP_INFO } from './securitySetupParts';
 
@@ -92,7 +92,6 @@ export default function SecuritySetupScreen({ enrollTotp, enrollPasskey, credent
       )}
       {!listHidden && (
         <div id="WALLET_SIGN_IN_OPTIONS" style={configSectionStyle.signInBody(!onDone)}>
-      {!onDone && <AccessRequiredCheckbox accessKey="signIn" />}
       <p style={muted}>Choose what the wallet asks for when you unlock it. A second step proves it is really you, so a password alone is not enough. Press an option's name to open it and set it up; its box says whether it is active.{onDone ? ' You can change these later in Config, Security.' : ''}</p>
 
       <OptionTitle id="WALLET_SIGN_IN_PASSWORD" title="Use password" info={PASSWORD_INFO} active={{ checked: true, disabled: true, onChange: () => undefined }} />

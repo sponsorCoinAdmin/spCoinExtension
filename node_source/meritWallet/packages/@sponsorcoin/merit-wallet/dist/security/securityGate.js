@@ -1,6 +1,7 @@
-export const SECURITY_ACCESS_LABELS = { signIn: 'Sign In Security', recovery: 'Wallet Recovery Security', manage: 'Manage Security Options' };
-/** Where each dropdown's setting is kept (the platform's small preference storage): checked (the default) asks for the password before the dropdown opens; 'false' opens it straight away. */
-export const securityAccessStorageKey = (key) => `meritWallet.accessRequired.${key}`;
+export const SECURITY_ACCESS_LABELS = { wallet: 'Wallet Security', signIn: 'Sign In Security', recovery: 'Wallet Recovery Security', manage: 'Manage Security Options' };
+/** Where the one setting is kept (the platform's small preference storage): checked (the default) asks for the password before the dropdown opens; 'false' opens it straight away. */
+// 2026-12-06 (owner): ONE "Require password to open this" check box, under Password Settings, covers all three dropdowns, so every dropdown reads the same stored value.
+export const securityAccessStorageKey = (_key) => 'meritWallet.accessRequired';
 let listener;
 export function registerSecurityGate(next) {
     listener = next;
@@ -17,10 +18,13 @@ export function onSecuritySectionOpened(next) {
         openedListeners.delete(next);
     };
 }
-/** Opening the Wallet Security section itself is free (2026-12-05, owner): it only folds the dropdowns up. The password is asked per dropdown, by requestSecurityAccess. */
+/** 2026-12-06 (owner): the one "Require password to open this" check box guards the PARENT, Wallet Security: opening that section asks for the wallet password (when the box is checked). The dropdowns inside it then open freely, and they fold themselves up each time the section opens. */
 export function requestSecurityOpen() {
-    openedListeners.forEach((notify) => notify());
-    return Promise.resolve(true);
+    return requestSecurityAccess('wallet').then((allowed) => {
+        if (allowed)
+            openedListeners.forEach((notify) => notify());
+        return allowed;
+    });
 }
 /** Resolves true when the dropdown `key` may open: the listener (WalletSecuritySection) reads that dropdown's setting and asks for the wallet password when it is required. With no listener (no vault password to check) it opens. */
 export function requestSecurityAccess(key) {
@@ -30,11 +34,8 @@ export function requestSecurityAccess(key) {
         listener(resolve, key);
     });
 }
-/** Run `open` once the dropdown `key` is allowed to open (after the password, when it is required). */
-export const openWhenAllowed = (key, open) => {
-    void requestSecurityAccess(key).then((allowed) => { if (allowed)
-        open(); });
-};
+/** Opens a dropdown inside Wallet Security. The password was asked when the section itself opened (requestSecurityOpen), so there is nothing to ask here; kept as one call so every dropdown opens the same way. */
+export const openWhenAllowed = (_key, open) => open();
 // 2026-12-04 (owner): the passkey and authenticator setup pages replace the Config tab while they are up, so Config is built again when Back returns. Closing a setup page arms this for a moment so that Config comes back with Wallet Security open (no second password) and the sign-in options shown.
 let resumeUntil = 0;
 export const armSecurityResume = () => {

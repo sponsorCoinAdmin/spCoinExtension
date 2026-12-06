@@ -10,7 +10,7 @@ export declare const muted: import("react").CSSProperties;
 export declare const box: import("react").CSSProperties;
 /** 2026-12-05 (owner): the "Access Security Required" check box of one dropdown. Checked (the default): the wallet password is asked before the dropdown opens. It sits inside the dropdown, so it can only be changed once the dropdown is open. */
 export declare function AccessRequiredCheckbox({ accessKey }: {
-    accessKey: SecurityAccessKey;
+    accessKey?: SecurityAccessKey;
 }): import("react").JSX.Element;
 /** 2026-12-04 (owner): a collapsible section heading laid out like Wallet Recovery Security: the title, the info icon at its end, then the chevron; pressing the icon shows or hides what the section is for under the row. */
 export declare function HeadingWithInfo({ id, title, info, open, onToggle }: {

@@ -128,6 +128,9 @@ const TAB_KEY_BY_PANEL_ID = Object.fromEntries(Object.entries(TAB_PANEL_IDS).map
 import { RADIO_PANEL_GROUPS_WITH_FALLBACKS, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 import { PersistedTimeoutPicker } from './walletConfigPanelProps';
 import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/DebugBug';
+import { installRpcGate } from './chain/rpcGate';
+// 2026-12-06: from the first request on, every JSON-RPC call is paced and retried by the gate (see chain/rpcGate.ts)
+installRpcGate();
 // 2026-09-21, Path A — which real id each ActiveListMode value opens.
 // Several modes share one list TYPE (sellToken/buyToken/sendToken/
 // sponsorPayToken all open the same token list) — distinguishing WHICH

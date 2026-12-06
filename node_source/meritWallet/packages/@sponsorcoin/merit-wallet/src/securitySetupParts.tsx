@@ -30,11 +30,12 @@ export const box = formKitStyle.box('12px');
 const passwordCard = formKitStyle.box('12px 0 12px 12px');
 
 /** 2026-12-05 (owner): the "Access Security Required" check box of one dropdown. Checked (the default): the wallet password is asked before the dropdown opens. It sits inside the dropdown, so it can only be changed once the dropdown is open. */
-export function AccessRequiredCheckbox({ accessKey }: { accessKey: SecurityAccessKey }) {
+export function AccessRequiredCheckbox({ accessKey = 'manage' }: { accessKey?: SecurityAccessKey }) {
   const platform = usePlatform();
   const [on, setOn] = useState(() => platform.storage.get(securityAccessStorageKey(accessKey)) !== 'false');
   return (
-    <label id={`WALLET_ACCESS_REQUIRED_${accessKey}`} style={configSectionStyle.accessRequiredRow}>
+    <label id={`WALLET_ACCESS_REQUIRED_${accessKey}`} style={configSectionStyle.accessRequiredRowEnd}>
+      Require password to open this
       <input
         type="checkbox"
         checked={on}
@@ -44,7 +45,6 @@ export function AccessRequiredCheckbox({ accessKey }: { accessKey: SecurityAcces
           platform.storage.set(securityAccessStorageKey(accessKey), String(event.target.checked));
         }}
       />
-      Require password to open this
     </label>
   );
 }
@@ -419,6 +419,7 @@ function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passke
 export function PasswordRows({ onOpenSetup }: { onOpenSetup(which: SecuritySetupKind): void }) {
   return (
     <div id="WALLET_PASSWORD_ROWS" style={configSectionStyle.passwordRows}>
+      <AccessRequiredCheckbox />
       <button type="button" id="WALLET_MANAGE_PASSWORD" onClick={() => openWhenAllowed('manage', () => onOpenSetup('password'))} style={configSectionStyle.manageRow}><span style={configSectionStyle.revealGroupTitle}>Password Settings ›</span></button>
     </div>
   );
@@ -436,7 +437,6 @@ export function ManageSecurityOptions({ host, onOpenSetup, showRecovery = false,
       <HeadingWithInfo id="WALLET_MANAGE_SECURITY_INFO" title="Manage Security Options" info={MANAGE_SECURITY_INFO} open={shown} onToggle={() => (shown ? setShown(false) : openWhenAllowed('manage', () => setShown(true)))} />
       {shown && (
         <div style={configSectionStyle.manageGroup}>
-          <AccessRequiredCheckbox accessKey="manage" />
           <p id="WALLET_MANAGE_PROTOCOLS_HEADING" style={formKitStyle.muted}>Available Security Protocols</p>
           {showRecovery && (
             <button type="button" id="WALLET_MANAGE_RECOVERY" onClick={() => onOpenSetup('recovery')} style={configSectionStyle.manageRow}><span style={formKitStyle.heading}>Seed Phrase Recovery Settings ›</span></button>

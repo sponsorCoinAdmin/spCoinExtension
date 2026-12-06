@@ -16,7 +16,7 @@ import { createRecoveryCode, recoveryCodeProblem } from './vault/vaultCrypto';
 import { useCopyFeedback } from './platform/useCopyFeedback';
 import { SmallYellowButton } from '@sponsorcoin/spcoin-panels';
 import PasswordPromptDialog from './PasswordPromptDialog';
-import { AccessRequiredCheckbox, OptionTitle } from './securitySetupParts';
+import { OptionTitle } from './securitySetupParts';
 import PersonalQuestionsPanel from './PersonalQuestionsPanel';
 import RecoveryMethodsPanel, { KeyQr, type RecoveryMethodsApi } from './RecoveryMethodsPanel';
 import { usePlatform } from './platform/platform';
@@ -427,7 +427,6 @@ export default function WalletSecuritySection({ api, view = 'status', host }: { 
       {infoShown && <p id="WALLET_RECOVERY_INFO_TEXT" style={formKitStyle.muted}>{RECOVERY_PHRASE_INFO}</p>}
       {bodyShown && (
         <div id="WALLET_RECOVERY_OPTIONS" style={configSectionStyle.manageGroup}>
-          <AccessRequiredCheckbox accessKey="recovery" />
           {api.recoveryStatus && (
             <>
               <OptionTitle id="WALLET_RECOVERY_CODE" title="Use one-time recovery code" info={RECOVERY_CODE_INFO} active={{ checked: status.code, disabled: status.code, onChange: (on) => { if (on) openRecoverySettings(); } }} />

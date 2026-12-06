@@ -76,6 +76,7 @@ export type { LoginState, LoginRequestKind, LoginRequirement, ValidateLoginInput
 export type { WalletSessionPhase, WalletPasswordMode, WalletSessionStatus, WalletSessionAdapter, WalletSessionState, PasswordSubmitResult, WalletSessionController } from './session/walletSession';
 export { useWalletSession } from './session/walletSessionReact';
 export type { UseWalletSessionResult } from './session/walletSessionReact';
+export { createRpcGate, installRpcGate, rpcGateReport, RPC_BUSY_MESSAGE, type RpcGateOptions, type RpcGateEntry } from './chain/rpcGate';
 export { readContractDirect, toRunScriptShape, createDirectReadStep } from './chain/directReads';
 export { SPOIN_STAKE_ABI } from './chain/spCoinStakeAbi';
 export type { DirectReadParams, DirectReadStepParams } from './chain/directReads';

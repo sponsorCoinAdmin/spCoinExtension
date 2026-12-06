@@ -74,6 +74,7 @@ import {
   useSellTokenContract,
   useBuyTokenContract,
   useSendTokenContract,
+  useTradeTokenTabSync,
   useActiveListPanelParams,
   useUniBuyTokenContract,
   useSlippage,
@@ -1417,6 +1418,8 @@ function MeritWalletInner({
   const activeChild = useActiveListPanelChild();
   // 2026-11-29 (owner): the callers a list returns its pick to are registered here, once, so an open list still has its caller after a page refresh (listReceivers.ts in the engine)
   useRegisterListReceivers();
+  // 2026-12-06 (owner): keeps each tab's token pair in activeTokens (swapSell / swapBuy / sponsorSell). It ran only in the web app's own wrapper, so the framed wallet (:3101) and the extension never filled those fields.
+  useTradeTokenTabSync();
   // The wallet's own list overlays are not radio members: the tab stays the main overlay while one is open, and the list the person just opened must show.
   // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says it is open): the selection slot is not state about what is on screen, it is the picker destination. It counts only while the list's own panel,
   // ASSET_SELECT_LIST_PANEL, is visible. Without this, a tab switch (which no longer clears the slot) left the account list drawn over the Swap tab.

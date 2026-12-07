@@ -91,6 +91,9 @@ const describe = (n) => n.why === 'unpublished' ? `${n.name}@${n.version} is not
 
 // a checkout without the node_source folders cannot publish anything, so the gate has nothing to decide there
 if (!Object.keys(scanSources(root)).length) { console.log('npm gate: no node_source folders here, nothing to check or publish.'); process.exit(0); }
+// 2026-12-07: the CI_NPM build installs every package FROM npm (scripts/packageSource.cjs npm all --ci already refused any version that is not published), so the pinned node_source copies are not what is built and
+// comparing them with the published files would only report line-ending and README noise. The workflow sets SKIP_NPM_GATE=1 for that build; a PC build never does.
+if (process.env.SKIP_NPM_GATE === '1' && inCi) { console.log('npm gate: skipped (CI_NPM installs from npm; every version was verified published).'); process.exit(0); }
 const { npmNames, needs, closure } = plan();
 if (!npmNames.length) { console.log('npm gate: every package is on SOURCE, nothing to check or publish.'); process.exit(0); }
 if (!needs.length) { console.log(`npm gate: ${closure.length} package(s) on npm are published and match the source. Nothing to publish.`); process.exit(0); }

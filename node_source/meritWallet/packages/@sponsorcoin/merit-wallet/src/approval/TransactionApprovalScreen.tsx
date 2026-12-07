@@ -118,7 +118,7 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
   const accounts = looked?.slice(0, view.accounts?.length ?? 0);
   const lookedPills = looked?.slice(view.accounts?.length ?? 0);
   const { exchangeContext } = useExchangeContext();
-  const spCoinAddress = exchangeContext?.settings?.spCoinContract?.address;
+  const spCoinAddress = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress?.address;
   const contractIsSpCoin = !!view.contractAddress && ((!!spCoinAddress && view.contractAddress.toLowerCase() === String(spCoinAddress).toLowerCase()) || /^claimOnChain/.test(view.method ?? ''));
   const chainId = typeof view.chainId === 'number' ? view.chainId : undefined;
   const cfg = chainId !== undefined ? getNetworkConfiguration(chainId) : undefined;

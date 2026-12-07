@@ -38,14 +38,14 @@ if (command === 'status') {
   console.log(`${pad('package', 40)} ${pad('declared', 9)} ${pad('installed', 10)} version (source version)`);
   for (const r of rows) console.log(`${pad(r.name, 40)} ${pad(r.declared.toUpperCase(), 9)} ${pad(r.installed.toUpperCase(), 10)} ${r.installedVersion || '-'} (${r.sourceVersion || 'no source'})${r.drift ? '   <- the dependency line disagrees with packageSources: run sync' : ''}`);
 } else if (command === 'sync') {
-  const result = sync(root, { install: !noInstall, lock: !ci });
+  const result = sync(root, { install: !noInstall, lock: !ci, verifyPublished: ci });
   if (result.refused) { console.error(result.refused); process.exit(1); }
   if (!result.changed.length) console.log('Nothing to sync: every line matches the packageSources block.');
   for (const c of result.changed) console.log(`${c.name}: ${c.from}  ->  ${c.to}`);
   if (result.changed.length) console.log(noInstall ? 'package.json edited, no install run.' : 'Installed. Restart the dev server to apply.');
 } else if (command === 'source' || command === 'npm') {
   if (!names.length) { console.error(`usage: packageSource ${command} <package ...|all>`); process.exit(2); }
-  const result = apply(root, command, names, { install: !noInstall, lock: !ci });
+  const result = apply(root, command, names, { install: !noInstall, lock: !ci, verifyPublished: ci });
   if (asJson) { console.log(JSON.stringify({ ok: !result.refused, message: result.refused ?? '', changed: result.changed, group: result.group ?? [], rows: status(root) })); process.exit(result.refused ? 1 : 0); }
   if (result.refused) { console.error(result.refused); process.exit(1); }
   if (!result.changed.length) console.log('Nothing to change: already set that way.');

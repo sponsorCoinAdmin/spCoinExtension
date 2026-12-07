@@ -132,7 +132,7 @@ function sync(root, options = {}) {
   const changed = [];
   for (const r of drifted) {
     if (!sources[r.name]) return { changed: [], refused: `${r.name} has no folder under node_source, so it cannot be switched.` };
-    if (r.declared === 'npm' && !npmView(`${r.name}@${sources[r.name].version}`)) return { changed: [], refused: `${r.name}@${sources[r.name].version} is not published on npm yet (publish it first), so it cannot be switched to npm.` };
+    if (options.verifyPublished && r.declared === 'npm' && !npmView(`${r.name}@${sources[r.name].version}`)) return { changed: [], refused: `${r.name}@${sources[r.name].version} is not published on npm yet (publish it first), so it cannot be switched to npm.` };
   }
   for (const r of drifted) {
     const next = lineFor(sources, r.name, r.declared);
@@ -155,6 +155,7 @@ function sync(root, options = {}) {
   return { changed, installOutput, group: drifted.map((r) => r.name) };
 }
 
+// 2026-12-07 (owner: a tree click must be instant): the registry is asked only when options.verifyPublished is set (the CI override). Clicks and syncNPM never ask here; npmSync.cjs checks and publishes later, and only for packages set to npm.
 function npmView(spec) {
   const r = cp.spawnSync('npm', ['view', spec, 'version', '--prefer-online'], { shell: true, encoding: 'utf8' });
   return r.status === 0 && r.stdout.trim() !== '';
@@ -176,7 +177,7 @@ function apply(root, mode, names, options = {}) {
   const targets = group(root, wanted, mode);
   for (const n of targets) {
     if (!sources[n]) return { changed: [], refused: `${n} has no folder under node_source, so it cannot be switched.` };
-    if (mode === 'npm' && !npmView(`${n}@${sources[n].version}`)) return { changed: [], refused: `${n}@${sources[n].version} is not published on npm yet (publish it first), so it cannot be switched to npm.` };
+    if (options.verifyPublished && mode === 'npm' && !npmView(`${n}@${sources[n].version}`)) return { changed: [], refused: `${n}@${sources[n].version} is not published on npm yet (publish it first), so it cannot be switched to npm.` };
   }
   const file = path.join(root, 'package.json');
   const raw = fs.readFileSync(file, 'utf8');

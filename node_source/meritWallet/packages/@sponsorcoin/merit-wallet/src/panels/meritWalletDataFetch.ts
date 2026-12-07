@@ -201,6 +201,8 @@ export async function fetchAccountGroups(
     if (error instanceof FeedFetchError && error.status === 404) {
       return undefined;
     }
+    // 2026-12-06 (owner: the extension's error page): a host that does not use the hosted app (the extension) refuses an unbundled feed at once, by design, and the fallback below is the designed handling: not a fault, so not logged.
+    if (error instanceof FeedFetchError && error.status === 0 && /is not bundled/.test(error.message)) return undefined;
     reportFeedError('account list (falling back to sample data)', error);
     return undefined;
   }
@@ -335,6 +337,8 @@ export async function buildTokenRows(
     // fetchAccountGroups above — lets MeritWallet's own `tokenRows ??
     // SAMPLE_TOKEN_ROWS` fallback kick in instead of rendering a real
     // lookup that partially failed.
+    // 2026-12-06 (owner: the extension's error page): a host that does not use the hosted app (the extension) refuses an unbundled feed at once, by design, and the fallback below is the designed handling: not a fault, so not logged.
+    if (error instanceof FeedFetchError && error.status === 0 && /is not bundled/.test(error.message)) return undefined;
     reportFeedError('token list (falling back to sample data)', error);
     return undefined;
   }

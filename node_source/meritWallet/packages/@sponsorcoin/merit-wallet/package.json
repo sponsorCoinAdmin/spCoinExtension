@@ -1,6 +1,6 @@
 {
   "name": "@sponsorcoin/merit-wallet",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Merit Wallet: the one universal wallet component shared by the web app, the browser extension and (later) the phone apps. Each host supplies only a small adapter.",
   "type": "module",
   "main": "./dist/index.js",

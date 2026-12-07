@@ -43,6 +43,26 @@ const changedFiles = (name, version, dir) => {
   const r = run('npm', ['diff', `--diff=${name}@${version}`, '--diff=.', '--diff-name-only'], dir);
   return (r.stdout || '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('npm ') && l !== 'package.json');
 };
+/**
+ * The @sponsorcoin dependency ranges the package would be published with (a `file:` link becomes ^<that package's source version>) against the ranges of the published copy.
+ * 2026-12-07: spcoin-hooks@0.0.1 was published depending on spcoin-common ^0.0.2 (exactly 0.0.2 for a 0.0.x version); with spcoin-common 0.0.3 beside it npm would install a SECOND, nested copy of common. The files were identical, so a files-only comparison did not see it.
+ */
+const dependencyDifferences = (name, src, sources) => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(src.dir, 'package.json'), 'utf8'));
+  const r = run('npm', ['view', `${name}@${src.version}`, '--json', '--prefer-online'], root);
+  let remote = {};
+  try { remote = r.stdout.trim() ? JSON.parse(r.stdout) : {}; } catch { return []; }
+  const out = [];
+  for (const key of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const [dep, spec] of Object.entries(manifest[key] || {})) {
+      if (!dep.startsWith('@sponsorcoin/')) continue;
+      const wanted = String(spec).startsWith('file:') ? (sources[dep] ? '^' + sources[dep].version : null) : String(spec);
+      const publishedSpec = remote?.[key]?.[dep];
+      if (wanted && publishedSpec !== wanted) out.push(`${dep}: published ${publishedSpec ?? '(none)'}, would be ${wanted}`);
+    }
+  }
+  return out;
+};
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 function plan() {
@@ -57,12 +77,15 @@ function plan() {
     if (!src) { needs.push({ name, why: 'noSource', detail: 'has no folder under node_source, so it cannot be published from here' }); continue; }
     if (!published(name, src.version)) { needs.push({ name, version: src.version, dir: src.dir, why: 'unpublished' }); continue; }
     const files = changedFiles(name, src.version, src.dir);
-    if (files.length) needs.push({ name, version: src.version, dir: src.dir, why: 'changed', files });
+    if (files.length) { needs.push({ name, version: src.version, dir: src.dir, why: 'changed', files }); continue; }
+    const depDiffs = dependencyDifferences(name, src, sources);
+    if (depDiffs.length) needs.push({ name, version: src.version, dir: src.dir, why: 'changed', files: depDiffs, depsOnly: true });
   }
   return { npmNames, needs, closure };
 }
 
 const describe = (n) => n.why === 'unpublished' ? `${n.name}@${n.version} is not on npm yet`
+  : n.why === 'changed' && n.depsOnly ? `${n.name}@${n.version} is on npm with different dependency ranges (${n.files.slice(0, 3).join('; ')}): bump its version`
   : n.why === 'changed' ? `${n.name}@${n.version} is on npm but the source differs (${n.files.length} file${n.files.length === 1 ? '' : 's'}, e.g. ${n.files.slice(0, 3).join(', ')}): bump its version`
   : `${n.name} ${n.detail}`;
 

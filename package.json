@@ -1,11 +1,24 @@
 {
   "name": "spcoin-extension",
   "version": "0.0.1",
+  "packageSources": {
+    "@sponsorcoin/merit-connect": "source",
+    "@sponsorcoin/merit-wallet": "source",
+    "@sponsorcoin/spcoin-access-modules": "source",
+    "@sponsorcoin/spcoin-common": "source",
+    "@sponsorcoin/spcoin-data": "source",
+    "@sponsorcoin/spcoin-exchange-engine": "source",
+    "@sponsorcoin/spcoin-feeds": "source",
+    "@sponsorcoin/spcoin-lib": "source",
+    "@sponsorcoin/spcoin-onchain": "source",
+    "@sponsorcoin/spcoin-panels": "source"
+  },
   "private": true,
   "type": "module",
   "description": "Merit Wallet browser extension for the spCoin app.",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/npmSync.cjs --check",
     "build": "vite build",
     "lint": "node scripts/check-no-ethers.mjs",
     "test": "node test/metamaskRelay.test.mjs && node test/webAppRelay.test.mjs",

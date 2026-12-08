@@ -24,4 +24,4 @@ export declare function approveSpender(data?: string): string | undefined;
  * Wraps an executor's execute so the swap itself (label `swapLabel`) and the spending approval sent before it ('Uniswap V3 Approve') carry the swap's display: the title, the tokens and amounts, the router's name, and for the
  * approval the router as the Contract (read from the approve call) and the swap call that follows, so its Method names the whole flow ("ERC20 Approve → Uniswap V3 (exactInputSingle)").
  */
-export declare function withSwapApprovalDisplay<F extends (req: any) => Promise<any>>(inner: F, swapLabel: string, confirm: SwapConfirmCopy, swapMethodOverride?: string): F;
+export declare function withSwapApprovalDisplay<F extends (req: any) => Promise<any>>(inner: F, swapLabel: string, confirm: SwapConfirmCopy, swapMethodOverride?: string, approveLabel?: string): F;

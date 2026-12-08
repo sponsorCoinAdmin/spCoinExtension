@@ -25,8 +25,9 @@ export function swapConfirmCopy(request: any, minReceived: string): SwapConfirmC
     message: request?.swapMethod === 'deposit' || request?.swapMethod === 'withdraw' ? 'Exchanged 1:1, no pool and no price impact' : request?.swapMethod === 'exactOutputSingle' ? `Maximum paid ${minReceived}` : `Minimum received ${minReceived}`,
     amount: request?.amount as { label: string; value: string } | undefined,
     tokens: ((request?.tokens ?? []) as any[]).map((tk) => ({ label: tk.label, symbol: tk.token?.symbol, name: tk.token?.name, address: tk.token?.address, logoURL: tk.token?.logoURL, detail: tk.detail })),
-    contractSymbol: request?.swapMethod === 'deposit' || request?.swapMethod === 'withdraw' ? request?.contractSymbol ?? CONTRACT_SYMBOL : CONTRACT_SYMBOL,
-    contractName: request?.swapMethod === 'deposit' || request?.swapMethod === 'withdraw' ? request?.contractName ?? CONTRACT_NAME : CONTRACT_NAME,
+    // the contract the request names (a wrap's wrapped token, the 1inch or Zero X router); a Uniswap swap names none and keeps the router's
+    contractSymbol: request?.contractSymbol ?? CONTRACT_SYMBOL,
+    contractName: request?.contractName ?? CONTRACT_NAME,
   };
 }
 
@@ -48,12 +49,12 @@ interface ExecutorRequest {
  * Wraps an executor's execute so the swap itself (label `swapLabel`) and the spending approval sent before it ('Uniswap V3 Approve') carry the swap's display: the title, the tokens and amounts, the router's name, and for the
  * approval the router as the Contract (read from the approve call) and the swap call that follows, so its Method names the whole flow ("ERC20 Approve → Uniswap V3 (exactInputSingle)").
  */
-export function withSwapApprovalDisplay<F extends (req: any) => Promise<any>>(inner: F, swapLabel: string, confirm: SwapConfirmCopy, swapMethodOverride?: string): F {
+export function withSwapApprovalDisplay<F extends (req: any) => Promise<any>>(inner: F, swapLabel: string, confirm: SwapConfirmCopy, swapMethodOverride?: string, approveLabel: string = APPROVE_LABEL): F {
   const swapMethod = swapMethodOverride ?? (swapLabel === MULTI_HOP_LABEL ? 'exactInput' : 'exactInputSingle');
   return ((req: ExecutorRequest) => {
     const label = req.display?.label;
-    if (label !== swapLabel && label !== APPROVE_LABEL) return inner(req);
-    const isApprove = label === APPROVE_LABEL;
+    if (label !== swapLabel && label !== approveLabel) return inner(req);
+    const isApprove = label === approveLabel;
     return inner({
       ...req,
       display: {

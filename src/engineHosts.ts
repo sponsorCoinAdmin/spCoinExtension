@@ -11,6 +11,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { createPublicClient, formatUnits, http, type Abi } from 'viem';
 import { createQuoteClient, swapConfirmCopy, withSwapApprovalDisplay } from '@sponsorcoin/merit-wallet';
 import { executeOneInchSwap } from '@sponsorcoin/spcoin-trading-engines/oneInch';
+import { executeZeroXSwap } from '@sponsorcoin/spcoin-trading-engines/zeroX';
 import type { PriceRequestParams } from '@sponsorcoin/spcoin-common/context';
 import {
   decodeSpCoinErrorFromError,
@@ -29,6 +30,7 @@ import {
   useUniswapV3CombinedQuote,
   type SponsorQuote,
   type UseSwapFunctionsParams,
+  fetchEngineJson,
 } from '@sponsorcoin/spcoin-exchange-engine';
 import { rpcUrlForChain } from './chainRpc';
 import { buildMeritTradeExecutorContext } from './tradeExecutorMerit';
@@ -104,6 +106,24 @@ function confirmCopy(request: any, minReceived: string) {
   return swapConfirmCopy(request, minReceived);
 }
 
+/**
+ * An aggregator swap (1inch, Zero X): the unlocked vault signs behind the approval screen, whose copy (the least received / most paid, the contract, the tokens) comes from the request the shared flow handed the signer.
+ * One wrapper for both engines; `swapLabel` / `approveLabel` are the display labels their executors send, which the wrapper recognises.
+ */
+async function runAggregatorSwap(params: any, swapLabel: string, approveLabel: string, exec: (context: ReturnType<typeof buildMeritTradeExecutorContext>) => Promise<any>) {
+  const request = params.signer as any;
+  const from = String(request?.activeAccountAddress ?? params.recipient);
+  const context = buildMeritTradeExecutorContext({ rpcUrl: params.rpcUrl }, { address: from, isConnected: Boolean(from), chainId: params.chainId });
+  const buy = (request?.tokens ?? []).find((tk: any) => String(tk.label).startsWith('Receive'))?.token;
+  const sell = (request?.tokens ?? []).find((tk: any) => String(tk.label).startsWith('Sell'))?.token;
+  // an exact-out swap names the most it may cost (in the sell token); the others name the least they return
+  const limit = params.amountInMaximum !== undefined
+    ? `${formatUnits(params.amountInMaximum, sell?.decimals ?? 18)} ${sell?.symbol ?? ''}`.trim()
+    : `${formatUnits(params.minOut ?? 0n, buy?.decimals ?? 18)} ${buy?.symbol ?? ''}`.trim();
+  context.executor.execute = withSwapApprovalDisplay(context.executor.execute.bind(context.executor), swapLabel, confirmCopy(request, limit), request?.swapMethod && request.swapMethod !== 'exactOutputSingle' ? request.swapMethod : 'swap', approveLabel);
+  return exec(context);
+}
+
 /** The Uniswap row's swap I/O: the signer is the request itself (the vault signs locally behind the confirmation screen, see tradeExecutorMerit.ts); the executors are the extension's. */
 function useExtensionUniswapSwapIo() {
   return {
@@ -126,15 +146,9 @@ function useExtensionUniswapSwapIo() {
       });
       return { transactionHash: result.transactionHash, receipt: result.receipt, approvalSubmitted: !!(result as any).approvalSubmitted };
     },
-    // 2026-12-07 (1inch): exact in through the 1inch router, signed by the unlocked vault behind the approval screen
-    executeOneInch: async (params: any) => {
-      const request = params.signer as any;
-      const from = String(request?.activeAccountAddress ?? params.recipient);
-      const context = buildMeritTradeExecutorContext({ rpcUrl: params.rpcUrl }, { address: from, isConnected: Boolean(from), chainId: params.chainId });
-      const buy = (request?.tokens ?? []).find((tk: any) => String(tk.label).startsWith('Receive'))?.token;
-      context.executor.execute = withSwapApprovalDisplay(context.executor.execute.bind(context.executor), '1inch Swap', confirmCopy(request, `${buy?.symbol ?? ''}`.trim()));
-      return executeOneInchSwap({ chainId: params.chainId, tokenIn: params.tokenIn, tokenOut: params.tokenOut, amountIn: params.amountIn, slippageBps: params.slippageBps, recipient: params.recipient, context, rpcUrl: params.rpcUrl, io: params.io, display: params.display });
-    },
+    // 2026-12-07 (1inch) / 2026-12-08 (Zero X): the aggregators' swaps, signed by the unlocked vault behind the approval screen (one wrapper, below)
+    executeOneInch: (params: any) => runAggregatorSwap(params, '1inch Swap', '1inch Approve', (context) => executeOneInchSwap({ chainId: params.chainId, tokenIn: params.tokenIn, tokenOut: params.tokenOut, amountIn: params.amountIn, slippageBps: params.slippageBps, recipient: params.recipient, context, rpcUrl: params.rpcUrl, io: params.io, display: params.display })),
+    executeZeroX: (params: any) => runAggregatorSwap(params, 'Zero X Swap', 'Zero X Approve', (context) => executeZeroXSwap({ chainId: params.chainId, quoteChainId: params.quoteChainId, tokenIn: params.tokenIn, tokenOut: params.tokenOut, amountIn: params.amountIn, amountOut: params.amountOut, slippageBps: params.slippageBps, taker: params.recipient, context, rpcUrl: params.rpcUrl, io: params.io })),
     executeMultiHop: async () => {
       throw new Error('Multi-hop swaps are not available in the extension yet.');
     },
@@ -165,10 +179,7 @@ async function hostedEngineJson(path: string, query: Record<string, string>, opt
   const stored = (await chrome.storage.local.get(QUOTE_URL_KEY))[QUOTE_URL_KEY];
   const baseUrl = typeof stored === 'string' ? stored.trim().replace(/[/]$/, '') : '';
   if (!baseUrl) throw new Error('no quote service configured');
-  const res = await fetch(`${baseUrl}${path}?${new URLSearchParams(query).toString()}`, { signal: AbortSignal.timeout(opts?.timeoutMs ?? 15000) });
-  const body = await res.json().catch(() => undefined);
-  if (!res.ok) throw new Error(`1inch ${path}: ${(body as { description?: string; message?: string } | undefined)?.description ?? (body as { message?: string } | undefined)?.message ?? res.status}`);
-  return body;
+  return fetchEngineJson(baseUrl, path, query, opts);
 }
 
 let registered = false;

@@ -4,8 +4,9 @@
 // executeUniswapV3Swap.ts with the vault authenticator in place of the extension's worker: a swap's approve and swap transactions go to the vault's approval queue (the approval page asks first), then the vault signs and broadcasts, and this waits for the block.
 // Without it the Swap button reports "This app has not registered a signer for Uniswap swaps."
 import { createPublicClient, formatUnits, http } from 'viem';
-import { decodeSpCoinErrorFromError, executeMultiHopUniswapV3Swap as executeMultiHopPortable, executeUniswapV3Swap as executeSwapPortable, executeUniswapV3SwapExactOut as executeSwapExactOutPortable, setApiProviderHook, setQuoteService, setSwapFunctionsHook, setUniswapSwapIoHook, useActiveSpCoinAddress, useBuyTokenContract, useExchangeContext, useSwapFunctions, useUniswapV3CombinedQuote, setSpCoinReadStep, httpRunSpCoinReadStep, } from '@sponsorcoin/spcoin-exchange-engine';
+import { decodeSpCoinErrorFromError, executeMultiHopUniswapV3Swap as executeMultiHopPortable, executeUniswapV3Swap as executeSwapPortable, executeUniswapV3SwapExactOut as executeSwapExactOutPortable, setApiProviderHook, setQuoteService, setSwapFunctionsHook, setUniswapSwapIoHook, useActiveSpCoinAddress, useBuyTokenContract, useExchangeContext, useSwapFunctions, useUniswapV3CombinedQuote, setSpCoinReadStep, httpRunSpCoinReadStep, fetchEngineJson, } from '@sponsorcoin/spcoin-exchange-engine';
 import { executeOneInchSwap as executeOneInchPortable } from '@sponsorcoin/spcoin-trading-engines/oneInch';
+import { executeZeroXSwap as executeZeroXPortable } from '@sponsorcoin/spcoin-trading-engines/zeroX';
 import { useConnectMode } from '@sponsorcoin/spcoin-panels';
 import { createDirectReadStep } from '../chain/directReads';
 import { SPOIN_STAKE_ABI } from '../chain/spCoinStakeAbi';
@@ -101,7 +102,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
     }
     function useVaultUniswapSwapIo() {
         // one confirmation + execution path for a one-step and a two-step (through the wrapped native token) swap; only the router call differs. The swap and the spending approval before it reach the approval screen with the display every Merit wallet uses (approval/swapApprovalDisplay.ts)
-        const runSwap = async (p, label, exec) => {
+        const runSwap = async (p, label, exec, engine) => {
             const request = p.signer;
             const buy = (request?.tokens ?? []).find((tk) => String(tk.label).startsWith('Receive'))?.token;
             // an Exact Out swap (p.amountInMaximum) names the most it may cost, in the sell token; the others name the least they return
@@ -109,7 +110,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
             const minReceived = p.amountInMaximum !== undefined ? `${formatUnits(p.amountInMaximum, sell?.decimals ?? 18)} ${sell?.symbol ?? ''}`.trim() : `${formatUnits(p.amountOutMinimum, buy?.decimals ?? 18)} ${buy?.symbol ?? ''}`.trim();
             const from = String(request?.activeAccountAddress ?? p.recipient);
             const executor = createTradeExecutor(authenticator, from, p.rpcUrl, io);
-            executor.execute = withSwapApprovalDisplay(executor.execute.bind(executor), label, swapConfirmCopy(request, minReceived), p.amountInMaximum !== undefined ? 'exactOutputSingle' : undefined);
+            executor.execute = withSwapApprovalDisplay(executor.execute.bind(executor), label, swapConfirmCopy(request, minReceived), engine?.method ?? (p.amountInMaximum !== undefined ? 'exactOutputSingle' : undefined), engine?.approveLabel);
             const context = { account: { address: from, isConnected: Boolean(from), chainId: p.chainId }, executor };
             const result = await exec(context);
             return { transactionHash: result.transactionHash, receipt: result.receipt, approvalSubmitted: !!result.approvalSubmitted };
@@ -120,7 +121,9 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
             executeSingle: (p) => runSwap(p, 'Uniswap V3 Swap', (context) => executeSwapPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, fee: p.fee, context, rpcUrl: p.rpcUrl })),
             executeSingleExactOut: (p) => runSwap(p, 'Uniswap V3 Swap', (context) => executeSwapExactOutPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountOut: p.amountOut, amountInMaximum: p.amountInMaximum, recipient: p.recipient, fee: p.fee, context, rpcUrl: p.rpcUrl })),
             // 2026-12-07 (1inch): exact in through the 1inch router; the approval screen names the 1inch router and the swap method
-            executeOneInch: (p) => runSwap({ ...p, amountOutMinimum: p.minOut ?? 0n }, '1inch Swap', (context) => executeOneInchPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, slippageBps: p.slippageBps, recipient: p.recipient, context, rpcUrl: p.rpcUrl, io: p.io, display: p.display })),
+            executeOneInch: (p) => runSwap({ ...p, amountOutMinimum: p.minOut ?? 0n }, '1inch Swap', (context) => executeOneInchPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, slippageBps: p.slippageBps, recipient: p.recipient, context, rpcUrl: p.rpcUrl, io: p.io, display: p.display }), { approveLabel: '1inch Approve', method: 'swap' }),
+            // 2026-12-08 (Zero X): exact in or exact out through the 0x AllowanceHolder; the approval screen names the least received / most paid, as for the other swaps
+            executeZeroX: (p) => runSwap({ ...p, amountOutMinimum: p.minOut }, 'Zero X Swap', (context) => executeZeroXPortable({ chainId: p.chainId, quoteChainId: p.quoteChainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOut: p.amountOut, slippageBps: p.slippageBps, taker: p.recipient, context, rpcUrl: p.rpcUrl, io: p.io }), { approveLabel: 'Zero X Approve', method: 'exec' }),
             executeMultiHop: (p) => runSwap(p, 'Uniswap V3 Multi-hop Swap', (context) => executeMultiHopPortable({ chainId: p.chainId, tokenIn: p.tokenIn, through: p.through, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, feeIn: p.feeIn, context, rpcUrl: p.rpcUrl })),
             invalidateBalanceQueries: () => undefined,
         };
@@ -138,13 +141,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
     } };
     setQuoteService({
         getPrice: async () => undefined,
-        getEngineJson: async (path, query, opts) => {
-            const res = await fetch(`${engineBase()}${path}?${new URLSearchParams(query).toString()}`, { signal: AbortSignal.timeout(opts?.timeoutMs ?? 15000) });
-            const body = await res.json().catch(() => undefined);
-            if (!res.ok)
-                throw new Error(`1inch ${path}: ${body?.description ?? body?.message ?? res.status}`);
-            return body;
-        },
+        getEngineJson: (path, query, opts) => fetchEngineJson(engineBase(), path, query, opts),
         serverLabel: 'no quote service',
     });
 }

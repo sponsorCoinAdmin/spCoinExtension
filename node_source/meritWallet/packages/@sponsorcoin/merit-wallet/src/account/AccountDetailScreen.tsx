@@ -16,6 +16,7 @@ import AccountFormPanel from './form/AccountFormPanel';
 import DetailScreenLayout from './DetailScreenLayout';
 import AccountPrivateKeyRow, { HeldPrivateKeyRow } from './AccountPrivateKeyRow';
 import RemoveAccountPanel from './RemoveAccountPanel';
+import AgentTradingSection from './AgentTradingSection';
 import type { AccountSource } from './accountSource';
 
 export interface AccountDetailHost {
@@ -168,6 +169,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
           />
           <SponsoredAmountLine account={account} />
           <StakedAmountReceivedLine account={account} />
+          <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} />
         </>
       )}
     />

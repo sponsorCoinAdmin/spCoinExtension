@@ -4,7 +4,7 @@
 // executeUniswapV3Swap.ts with the vault authenticator in place of the extension's worker: a swap's approve and swap transactions go to the vault's approval queue (the approval page asks first), then the vault signs and broadcasts, and this waits for the block.
 // Without it the Swap button reports "This app has not registered a signer for Uniswap swaps."
 import { createPublicClient, formatUnits, http } from 'viem';
-import { decodeSpCoinErrorFromError, executeMultiHopUniswapV3Swap as executeMultiHopPortable, executeUniswapV3Swap as executeSwapPortable, setApiProviderHook, setQuoteService, setSwapFunctionsHook, setUniswapSwapIoHook, useActiveSpCoinAddress, useBuyTokenContract, useExchangeContext, useSwapFunctions, useUniswapV3CombinedQuote, setSpCoinReadStep, httpRunSpCoinReadStep, } from '@sponsorcoin/spcoin-exchange-engine';
+import { decodeSpCoinErrorFromError, executeMultiHopUniswapV3Swap as executeMultiHopPortable, executeUniswapV3Swap as executeSwapPortable, executeUniswapV3SwapExactOut as executeSwapExactOutPortable, setApiProviderHook, setQuoteService, setSwapFunctionsHook, setUniswapSwapIoHook, useActiveSpCoinAddress, useBuyTokenContract, useExchangeContext, useSwapFunctions, useUniswapV3CombinedQuote, setSpCoinReadStep, httpRunSpCoinReadStep, } from '@sponsorcoin/spcoin-exchange-engine';
 import { useConnectMode } from '@sponsorcoin/spcoin-panels';
 import { createDirectReadStep } from '../chain/directReads';
 import { SPOIN_STAKE_ABI } from '../chain/spCoinStakeAbi';
@@ -103,10 +103,12 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
         const runSwap = async (p, label, exec) => {
             const request = p.signer;
             const buy = (request?.tokens ?? []).find((tk) => String(tk.label).startsWith('Receive'))?.token;
-            const minReceived = `${formatUnits(p.amountOutMinimum, buy?.decimals ?? 18)} ${buy?.symbol ?? ''}`.trim();
+            // an Exact Out swap (p.amountInMaximum) names the most it may cost, in the sell token; the others name the least they return
+            const sell = (request?.tokens ?? []).find((tk) => String(tk.label).startsWith('Sell'))?.token;
+            const minReceived = p.amountInMaximum !== undefined ? `${formatUnits(p.amountInMaximum, sell?.decimals ?? 18)} ${sell?.symbol ?? ''}`.trim() : `${formatUnits(p.amountOutMinimum, buy?.decimals ?? 18)} ${buy?.symbol ?? ''}`.trim();
             const from = String(request?.activeAccountAddress ?? p.recipient);
             const executor = createTradeExecutor(authenticator, from, p.rpcUrl, io);
-            executor.execute = withSwapApprovalDisplay(executor.execute.bind(executor), label, swapConfirmCopy(request, minReceived));
+            executor.execute = withSwapApprovalDisplay(executor.execute.bind(executor), label, swapConfirmCopy(request, minReceived), p.amountInMaximum !== undefined ? 'exactOutputSingle' : undefined);
             const context = { account: { address: from, isConnected: Boolean(from), chainId: p.chainId }, executor };
             const result = await exec(context);
             return { transactionHash: result.transactionHash, receipt: result.receipt, approvalSubmitted: !!result.approvalSubmitted };
@@ -115,6 +117,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
             // the signer is the request itself: the vault signs behind the approval page
             getSigner: async (request) => request,
             executeSingle: (p) => runSwap(p, 'Uniswap V3 Swap', (context) => executeSwapPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, fee: p.fee, context, rpcUrl: p.rpcUrl })),
+            executeSingleExactOut: (p) => runSwap(p, 'Uniswap V3 Swap', (context) => executeSwapExactOutPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountOut: p.amountOut, amountInMaximum: p.amountInMaximum, recipient: p.recipient, fee: p.fee, context, rpcUrl: p.rpcUrl })),
             executeMultiHop: (p) => runSwap(p, 'Uniswap V3 Multi-hop Swap', (context) => executeMultiHopPortable({ chainId: p.chainId, tokenIn: p.tokenIn, through: p.through, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, feeIn: p.feeIn, context, rpcUrl: p.rpcUrl })),
             invalidateBalanceQueries: () => undefined,
         };

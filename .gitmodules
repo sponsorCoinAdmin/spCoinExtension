@@ -25,3 +25,6 @@
 [submodule "node_source/spCoinData/packages/@sponsorcoin/spcoin-data"]
 	path = node_source/spCoinData/packages/@sponsorcoin/spcoin-data
 	url = https://github.com/sponsorCoinAdmin/spcoin-data.git
+[submodule "node_source/tradingEngines/packages/@sponsorcoin/spcoin-trading-engines"]
+	path = node_source/tradingEngines/packages/@sponsorcoin/spcoin-trading-engines
+	url = https://github.com/sponsorCoinAdmin/tradingEngines.git

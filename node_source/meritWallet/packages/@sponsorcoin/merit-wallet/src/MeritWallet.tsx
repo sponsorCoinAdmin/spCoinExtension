@@ -40,7 +40,7 @@ import WalletImage from './WalletImage';
 import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
-import { PlatformCopyProvider, AccountRoleSourceContext } from '@sponsorcoin/spcoin-panels';
+import { PlatformCopyProvider, AccountRoleSourceContext, planSwapDirection, swapArrowAvailable } from '@sponsorcoin/spcoin-panels';
 import { MouseScrollProvider, useWheelScroll } from './display/mouseScroll';
 import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleControl, OwnDisplayScale, useMetaTableScale, metaTableScaleControl, usePanelSizeScale, panelSizeScaleControl, PANEL_SCALE_MIN, PANEL_SCALE_MAX, useMessagePanelsScale, messagePanelsScaleControl, MESSAGE_SCALE_MIN, MESSAGE_SCALE_MAX, useMouseScrollScale, mouseScrollScaleControl, TABLE_SCALE_MIN, TABLE_SCALE_MAX, META_SCALE_MIN, META_SCALE_MAX, FRAME_BASE_FACTOR } from './display/walletFrameScale';
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
@@ -1165,7 +1165,23 @@ function MeritWalletInner({
   const sellVisible = usePanelVisible(SP_COIN_DISPLAY.SELL_SELECT_PANEL);
   const zeroXVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL);
   const uniPanelVisible = usePanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL);
-  const swapArrowVisible = usePanelVisible(SP_COIN_DISPLAY.SWAP_ARROW_BUTTON);
+  const swapArrowPanelVisible = usePanelVisible(SP_COIN_DISPLAY.SWAP_ARROW_BUTTON);
+  // 2026-12-07 (owner's swap rule, shared with the web app through planSwapDirection in spcoin-panels): the arrow exchanges the sell address with the visible buy panel(s); with both open and different addresses it is hidden.
+  const swapArrowVisible = swapArrowPanelVisible && swapArrowAvailable(zeroXVisible, uniPanelVisible, buyTokenContract as any, uniBuyTokenContract as any);
+  const swapDebug = useRef<Record<string, unknown>>({ clicks: 0 });
+  const handleSwapDirection = useCallback(() => {
+    const plan = planSwapDirection({ sell: sellTokenContract as any, zeroXBuy: buyTokenContract as any, uniBuy: uniBuyTokenContract as any, zeroXVisible, uniVisible: uniPanelVisible });
+    // the ladybug dump's swapArrow section: what the last click saw and did
+    swapDebug.current = { clicks: Number(swapDebug.current.clicks ?? 0) + 1, at: new Date().toISOString(), swapped: plan.swap, sellBefore: String((sellTokenContract as any)?.address ?? ''), zeroXBuyBefore: String((buyTokenContract as any)?.address ?? ''), uniBuyBefore: String((uniBuyTokenContract as any)?.address ?? ''), sellAfter: String((plan.nextSell as any)?.address ?? ''), zeroXTakesPart: plan.zeroXTakesPart, uniTakesPart: plan.uniTakesPart };
+    if (!plan.swap) return;
+    setSellTokenContract(plan.nextSell as any);
+    if (plan.zeroXTakesPart) setBuyTokenContract(plan.nextZeroXBuy as any);
+    if (plan.uniTakesPart) setUniBuyTokenContract(plan.nextUniBuy as any);
+  }, [sellTokenContract, buyTokenContract, uniBuyTokenContract, zeroXVisible, uniPanelVisible, setSellTokenContract, setBuyTokenContract, setUniBuyTokenContract]);
+  useEffect(() => {
+    meritDebug.setSection('swapArrow', () => ({ arrowPanelVisible: swapArrowPanelVisible, arrowShown: swapArrowVisible, zeroXBuyPanelVisible: zeroXVisible, uniBuyPanelVisible: uniPanelVisible, sell: String((sellTokenContract as any)?.address ?? ''), zeroXBuy: String((buyTokenContract as any)?.address ?? ''), uniBuy: String((uniBuyTokenContract as any)?.address ?? ''), lastClick: swapDebug.current }));
+    return () => meritDebug.setSection('swapArrow', undefined);
+  }, [swapArrowPanelVisible, swapArrowVisible, zeroXVisible, uniPanelVisible, sellTokenContract, buyTokenContract, uniBuyTokenContract]);
   // 2026-09-29 — manageRadioPanels' own doc comment (MeritWalletProps)
   // explains why this needs to be conditional: a host that already runs
   // this same hook (the web app's RadioOverlayPanelHost.tsx) must not get
@@ -2404,6 +2420,7 @@ function MeritWalletInner({
           sellVisible,
           buyVisible: zeroXVisible,
           arrowVisible: swapArrowVisible,
+          onSwapDirection: handleSwapDirection,
           // ConfigSlippagePanel is already fully self-gating (checks its
           // own usePanelVisible(ZERO_X_CONFIG_SLIPPAGE_PANEL) internally, renders
           // null when hidden) — no extra visibility check needed here.

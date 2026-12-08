@@ -170,7 +170,8 @@ export function useMeritApprovalMessagePanel(host?: ApprovalHost): void {
     shownRef.current = true;
     setErrorMessage({
       errCode: 0,
-      msg: `${request.title ?? `Approve ${request.label}`}\nReview this transaction before it is signed.`,
+      // 2026-12-07 (owner: "the method should be in the receipt"): a swap names the contract and the method it will call, as its receipt does ("Contract:" / "Method:"), including when this card is shown for the password
+      msg: `${request.title ?? `Approve ${request.label}`}\nReview this transaction before it is signed.${request.swapMethod ? `\n\nContract: ${[request.contractSymbol, request.contractName].filter(Boolean).join(' · ')}${request.contractAddress ? ` ${request.contractAddress}` : ''}\nMethod: ${request.contractSymbol ? `${request.contractSymbol} (${request.swapMethod})` : request.swapMethod}` : ''}`,
       source: SOURCE,
       status: STATUS.INFO,
       accounts: request.accounts,

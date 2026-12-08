@@ -11,7 +11,8 @@
     "@sponsorcoin/spcoin-feeds": "source",
     "@sponsorcoin/spcoin-lib": "source",
     "@sponsorcoin/spcoin-onchain": "source",
-    "@sponsorcoin/spcoin-panels": "source"
+    "@sponsorcoin/spcoin-panels": "source",
+    "@sponsorcoin/spcoin-trading-engines": "source"
   },
   "private": true,
   "type": "module",
@@ -41,6 +42,7 @@
     "@sponsorcoin/spcoin-lib": "file:node_source/spCoinLib/packages/@sponsorcoin/spcoin-lib",
     "@sponsorcoin/spcoin-onchain": "file:./node_source/spCoinOnChain/packages/@sponsorcoin/spcoin-onchain",
     "@sponsorcoin/spcoin-panels": "file:./node_source/spCoinPanels/packages/@sponsorcoin/spcoin-panels",
+    "@sponsorcoin/spcoin-trading-engines": "file:./node_source/tradingEngines/packages/@sponsorcoin/spcoin-trading-engines",
     "@tanstack/react-query": "^5.104.0",
     "buffer": "^6.0.3",
     "ethers": "^6.17.0",

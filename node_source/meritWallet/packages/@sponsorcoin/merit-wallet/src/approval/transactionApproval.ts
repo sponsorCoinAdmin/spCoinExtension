@@ -77,6 +77,7 @@ const METHODS: Record<string, string> = {
   '0x095ea7b3': 'ERC20 Approve',
   '0xa9059cbb': 'ERC20 Transfer',
   '0x04e45aaf': 'exactInputSingle',
+  '0x5023b4df': 'exactOutputSingle',
   '0x414bf389': 'exactInputSingle',
   '0xb858183f': 'exactInput',
   '0xc04b8d59': 'exactInput',

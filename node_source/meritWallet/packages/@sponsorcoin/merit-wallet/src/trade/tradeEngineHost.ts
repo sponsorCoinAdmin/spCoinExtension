@@ -26,6 +26,7 @@ import {
   setSpCoinReadStep,
   httpRunSpCoinReadStep,
 } from '@sponsorcoin/spcoin-exchange-engine';
+import { executeOneInchSwap as executeOneInchPortable } from '@sponsorcoin/spcoin-trading-engines/oneInch';
 import { useConnectMode } from '@sponsorcoin/spcoin-panels';
 import { createDirectReadStep } from '../chain/directReads';
 import { SPOIN_STAKE_ABI } from '../chain/spCoinStakeAbi';
@@ -160,6 +161,8 @@ export function registerTradeEngineHosts(authenticator: Authenticator, rpcOf: (c
       getSigner: async (request: unknown) => request,
       executeSingle: (p: any) => runSwap(p, 'Uniswap V3 Swap', (context) => executeSwapPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, fee: p.fee, context, rpcUrl: p.rpcUrl })),
       executeSingleExactOut: (p: any) => runSwap(p, 'Uniswap V3 Swap', (context) => executeSwapExactOutPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountOut: p.amountOut, amountInMaximum: p.amountInMaximum, recipient: p.recipient, fee: p.fee, context, rpcUrl: p.rpcUrl })),
+      // 2026-12-07 (1inch): exact in through the 1inch router; the approval screen names the 1inch router and the swap method
+      executeOneInch: (p: any) => runSwap({ ...p, amountOutMinimum: p.minOut ?? 0n }, '1inch Swap', (context) => executeOneInchPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, slippageBps: p.slippageBps, recipient: p.recipient, context, rpcUrl: p.rpcUrl, io: p.io, display: p.display })),
       executeMultiHop: (p: any) => runSwap(p, 'Uniswap V3 Multi-hop Swap', (context) => executeMultiHopPortable({ chainId: p.chainId, tokenIn: p.tokenIn, through: p.through, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, feeIn: p.feeIn, context, rpcUrl: p.rpcUrl })),
       invalidateBalanceQueries: () => undefined,
     };
@@ -169,5 +172,16 @@ export function registerTradeEngineHosts(authenticator: Authenticator, rpcOf: (c
   setUniswapSwapIoHook(useVaultUniswapSwapIo as never);
   // no hosted trading provider and no 0x price service: the on-chain Uniswap price still runs
   setApiProviderHook(() => undefined);
-  setQuoteService({ getPrice: async () => undefined, serverLabel: 'no quote service' } as never);
+  // 2026-12-07 (1inch): the 1inch proxy routes (they hold the API key) live on the hosted app; the base comes from the same setting the extension uses (localStorage swapQuoteBaseUrl), same origin when unset
+  const engineBase = () => { try { return (globalThis.localStorage?.getItem('swapQuoteBaseUrl') ?? '').trim().replace(/[/]$/, ''); } catch { return ''; } };
+  setQuoteService({
+    getPrice: async () => undefined,
+    getEngineJson: async (path: string, query: Record<string, string>, opts?: { timeoutMs?: number }) => {
+      const res = await fetch(`${engineBase()}${path}?${new URLSearchParams(query).toString()}`, { signal: AbortSignal.timeout(opts?.timeoutMs ?? 15000) });
+      const body = await res.json().catch(() => undefined);
+      if (!res.ok) throw new Error(`1inch ${path}: ${(body as { description?: string; message?: string } | undefined)?.description ?? (body as { message?: string } | undefined)?.message ?? res.status}`);
+      return body;
+    },
+    serverLabel: 'no quote service',
+  } as never);
 }

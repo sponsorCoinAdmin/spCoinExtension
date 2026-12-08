@@ -91,7 +91,7 @@ import {
   maxInputSz,
   TYPING_GRACE_MS,
 } from '@sponsorcoin/spcoin-exchange-engine';
-import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
+import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import type { Wallet } from './wallet/wallet';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
@@ -1165,6 +1165,7 @@ function MeritWalletInner({
   const sellVisible = usePanelVisible(SP_COIN_DISPLAY.SELL_SELECT_PANEL);
   const zeroXVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL);
   const uniPanelVisible = usePanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL);
+  const oneInchPanelVisible = usePanelVisible(SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL);
   const swapArrowPanelVisible = usePanelVisible(SP_COIN_DISPLAY.SWAP_ARROW_BUTTON);
   // 2026-12-07 (owner's swap rule, shared with the web app through planSwapDirection in spcoin-panels): the arrow exchanges the sell address with the visible buy panel(s); with both open and different addresses it is hidden.
   const swapArrowVisible = swapArrowPanelVisible && swapArrowAvailable(zeroXVisible, uniPanelVisible, buyTokenContract as any, uniBuyTokenContract as any);
@@ -2444,7 +2445,7 @@ function MeritWalletInner({
           // together with its panel-tree node.)
           // The trade button and the Uniswap section are the shared engine-path screens, the same in every app (docs/design/spcoinPackagesDesign.txt 8.5.12).
           zeroXTradeButtonContent: React.createElement(ConnectedTradeButton, { host: tradeHost }),
-          buySuffixContent: React.createElement(UniSelectPanelWithSwap),
+          buySuffixContent: React.createElement(React.Fragment, null, React.createElement(UniSelectPanelWithSwap), React.createElement(OneInchSelectPanel)),
         })
       : activeTab === 'SEND'
         ? React.createElement(SendTabPanel, {
@@ -2551,6 +2552,10 @@ function MeritWalletInner({
                   setRealPanelVisible(SP_COIN_DISPLAY.UNI_RECIPIENT_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
                   setRealPanelVisible(SP_COIN_DISPLAY.UNI_SPONSOR_CONNECT_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
                   onConfigUniswapEngineChange?.(checked);
+                },
+                oneInchEngineVisible: oneInchPanelVisible,
+                onOneInchEngineChange: (checked: boolean) => {
+                  for (const panel of [SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_TRADE_BUTTON, SP_COIN_DISPLAY.ONE_INCH_RECIPIENT_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_SPONSOR_CONNECT_TRADE_BUTTON]) setRealPanelVisible(panel, checked, 'WalletConfig:oneInchEngine');
                 },
                 zeroXEngineVisible: zeroXVisible,
                 on0xEngineChange: (checked: boolean) => {

@@ -9,7 +9,8 @@
 //   chain clients    viem clients over the chain's RPC from the network registry (the app chain, and any chain by id)
 import { useMemo, useSyncExternalStore } from 'react';
 import { createPublicClient, formatUnits, http, type Abi } from 'viem';
-import { createQuoteClient, swapConfirmCopy } from '@sponsorcoin/merit-wallet';
+import { createQuoteClient, swapConfirmCopy, withSwapApprovalDisplay } from '@sponsorcoin/merit-wallet';
+import { executeOneInchSwap } from '@sponsorcoin/spcoin-trading-engines/oneInch';
 import type { PriceRequestParams } from '@sponsorcoin/spcoin-common/context';
 import {
   decodeSpCoinErrorFromError,
@@ -125,6 +126,15 @@ function useExtensionUniswapSwapIo() {
       });
       return { transactionHash: result.transactionHash, receipt: result.receipt, approvalSubmitted: !!(result as any).approvalSubmitted };
     },
+    // 2026-12-07 (1inch): exact in through the 1inch router, signed by the unlocked vault behind the approval screen
+    executeOneInch: async (params: any) => {
+      const request = params.signer as any;
+      const from = String(request?.activeAccountAddress ?? params.recipient);
+      const context = buildMeritTradeExecutorContext({ rpcUrl: params.rpcUrl }, { address: from, isConnected: Boolean(from), chainId: params.chainId });
+      const buy = (request?.tokens ?? []).find((tk: any) => String(tk.label).startsWith('Receive'))?.token;
+      context.executor.execute = withSwapApprovalDisplay(context.executor.execute.bind(context.executor), '1inch Swap', confirmCopy(request, `${buy?.symbol ?? ''}`.trim()));
+      return executeOneInchSwap({ chainId: params.chainId, tokenIn: params.tokenIn, tokenOut: params.tokenOut, amountIn: params.amountIn, slippageBps: params.slippageBps, recipient: params.recipient, context, rpcUrl: params.rpcUrl, io: params.io, display: params.display });
+    },
     executeMultiHop: async () => {
       throw new Error('Multi-hop swaps are not available in the extension yet.');
     },
@@ -150,6 +160,17 @@ async function hostedZeroXPrice(params: PriceRequestParams): Promise<unknown> {
   });
 }
 
+/** 2026-12-07 (1inch): the engine's proxy routes (/api/1Inch/*) on the same hosted service; they hold the API key. Without a configured service there is no 1inch quote. */
+async function hostedEngineJson(path: string, query: Record<string, string>, opts?: { timeoutMs?: number }): Promise<unknown> {
+  const stored = (await chrome.storage.local.get(QUOTE_URL_KEY))[QUOTE_URL_KEY];
+  const baseUrl = typeof stored === 'string' ? stored.trim().replace(/[/]$/, '') : '';
+  if (!baseUrl) throw new Error('no quote service configured');
+  const res = await fetch(`${baseUrl}${path}?${new URLSearchParams(query).toString()}`, { signal: AbortSignal.timeout(opts?.timeoutMs ?? 15000) });
+  const body = await res.json().catch(() => undefined);
+  if (!res.ok) throw new Error(`1inch ${path}: ${(body as { description?: string; message?: string } | undefined)?.description ?? (body as { message?: string } | undefined)?.message ?? res.status}`);
+  return body;
+}
+
 let registered = false;
 /** Called once at boot (sidepanel.ts), before the first render. */
 export function registerExtensionEngineHosts(): void {
@@ -161,5 +182,5 @@ export function registerExtensionEngineHosts(): void {
   setApiProviderHook(() => undefined);
   setAppPublicClientHook(useExtensionAppPublicClient as never);
   setChainPublicClientHook(useExtensionChainPublicClient as never);
-  setQuoteService({ getPrice: hostedZeroXPrice, serverLabel: 'the hosted quote service' });
+  setQuoteService({ getPrice: hostedZeroXPrice, getEngineJson: hostedEngineJson, serverLabel: 'the hosted quote service' });
 }

@@ -77,10 +77,13 @@ import {
   useTradeTokenTabSync,
   useActiveListPanelParams,
   useUniBuyTokenContract,
+  useEngineBuyTokenContract,
   useSlippage,
   useTradeDirection,
   useSellAmount,
   useBuyAmount,
+  announceTargetEngine,
+  useYieldDirectionToOtherTarget,
   activeListPanelStore,
   type WalletListSelectionSlot,
   panelTreeTrace,
@@ -1062,6 +1065,7 @@ function MeritWalletInner({
   const [sendTokenContract, setSendTokenContract] = useSendTokenContract();
   // the wallet's Swap tab quotes through Uniswap, whose buy token is its own (the 0x buy token above is a different context): it is the sell picker's peer
   const [uniBuyTokenContract, setUniBuyTokenContract] = useUniBuyTokenContract();
+  const [oneInchBuyTokenContract, setOneInchBuyTokenContract] = useEngineBuyTokenContract('oneInch', 'MeritWallet:swapDirection');
   const activeListParams = useActiveListPanelParams();
   const { data: slippage, setBps: setSlippageBps } = useSlippage('zeroX');
   // 2026-10-05, ZERO_X_BUY_SELECT_PANEL parity (live report: the web
@@ -1079,7 +1083,7 @@ function MeritWalletInner({
   // same row. useSlippage() always resolves (its own default is
   // { bps: 200, percentage: 2, percentageString: '2.00%' }), so
   // percentageString needs no fallback.
-  const [tradeDirection] = useTradeDirection();
+  const [tradeDirection, setTradeDirection] = useTradeDirection();
   const slippageCogVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_CONFIG_SLIPPAGE_PANEL);
   const handleSlippageCog = useCallback(() => {
     if (slippageCogVisible) {
@@ -1168,17 +1172,18 @@ function MeritWalletInner({
   const oneInchPanelVisible = usePanelVisible(SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL);
   const swapArrowPanelVisible = usePanelVisible(SP_COIN_DISPLAY.SWAP_ARROW_BUTTON);
   // 2026-12-07 (owner's swap rule, shared with the web app through planSwapDirection in spcoin-panels): the arrow exchanges the sell address with the visible buy panel(s); with both open and different addresses it is hidden.
-  const swapArrowVisible = swapArrowPanelVisible && swapArrowAvailable(zeroXVisible, uniPanelVisible, buyTokenContract as any, uniBuyTokenContract as any);
+  const swapArrowVisible = swapArrowPanelVisible && swapArrowAvailable(zeroXVisible, uniPanelVisible, buyTokenContract as any, uniBuyTokenContract as any, oneInchPanelVisible, oneInchBuyTokenContract as any);
   const swapDebug = useRef<Record<string, unknown>>({ clicks: 0 });
   const handleSwapDirection = useCallback(() => {
-    const plan = planSwapDirection({ sell: sellTokenContract as any, zeroXBuy: buyTokenContract as any, uniBuy: uniBuyTokenContract as any, zeroXVisible, uniVisible: uniPanelVisible });
+    const plan = planSwapDirection({ sell: sellTokenContract as any, zeroXBuy: buyTokenContract as any, uniBuy: uniBuyTokenContract as any, zeroXVisible, uniVisible: uniPanelVisible, oneInchBuy: oneInchBuyTokenContract as any, oneInchVisible: oneInchPanelVisible });
     // the ladybug dump's swapArrow section: what the last click saw and did
     swapDebug.current = { clicks: Number(swapDebug.current.clicks ?? 0) + 1, at: new Date().toISOString(), swapped: plan.swap, sellBefore: String((sellTokenContract as any)?.address ?? ''), zeroXBuyBefore: String((buyTokenContract as any)?.address ?? ''), uniBuyBefore: String((uniBuyTokenContract as any)?.address ?? ''), sellAfter: String((plan.nextSell as any)?.address ?? ''), zeroXTakesPart: plan.zeroXTakesPart, uniTakesPart: plan.uniTakesPart };
     if (!plan.swap) return;
     setSellTokenContract(plan.nextSell as any);
     if (plan.zeroXTakesPart) setBuyTokenContract(plan.nextZeroXBuy as any);
     if (plan.uniTakesPart) setUniBuyTokenContract(plan.nextUniBuy as any);
-  }, [sellTokenContract, buyTokenContract, uniBuyTokenContract, zeroXVisible, uniPanelVisible, setSellTokenContract, setBuyTokenContract, setUniBuyTokenContract]);
+    if (plan.oneInchTakesPart) setOneInchBuyTokenContract(plan.nextOneInchBuy as any);
+  }, [sellTokenContract, buyTokenContract, uniBuyTokenContract, oneInchBuyTokenContract, zeroXVisible, uniPanelVisible, oneInchPanelVisible, setSellTokenContract, setBuyTokenContract, setUniBuyTokenContract, setOneInchBuyTokenContract]);
   useEffect(() => {
     meritDebug.setSection('swapArrow', () => ({ arrowPanelVisible: swapArrowPanelVisible, arrowShown: swapArrowVisible, zeroXBuyPanelVisible: zeroXVisible, uniBuyPanelVisible: uniPanelVisible, sell: String((sellTokenContract as any)?.address ?? ''), zeroXBuy: String((buyTokenContract as any)?.address ?? ''), uniBuy: String((uniBuyTokenContract as any)?.address ?? ''), lastClick: swapDebug.current }));
     return () => meritDebug.setSection('swapArrow', undefined);
@@ -1817,17 +1822,29 @@ function MeritWalletInner({
   const buyDecimals = buyTokenContract?.decimals ?? 18;
   const sellTypingUntilRef = useRef(0);
   const buyTypingUntilRef = useRef(0);
+
+  // one typed target at a time: another engine's typed amount sizes the pay side now
+  useYieldDirectionToOtherTarget();
   const setSellAmount = (text: string) => {
     sellTypingUntilRef.current = Date.now() + TYPING_GRACE_MS;
+    announceTargetEngine('sell', undefined, text);
     setSellAmountText(text);
     const parsed = parseDecimalAmount(text, sellDecimals);
-    if (parsed !== undefined) setSellAmountContext(parsed);
+    if (parsed !== undefined) {
+      // 2026-12-08 (owner: typing a Zero X receive amount changed nothing): a typed pay amount sizes the receive side (exact in), a typed receive amount sizes the pay side (0x exact out); the shared rows (BuySelectPanelLayoutContainer) always set this, the wallet's own handlers did not
+      if (tradeDirection !== TRADE_DIRECTION.SELL_EXACT_OUT) setTradeDirection(TRADE_DIRECTION.SELL_EXACT_OUT);
+      setSellAmountContext(parsed);
+    }
   };
   const setBuyAmount = (text: string) => {
     buyTypingUntilRef.current = Date.now() + TYPING_GRACE_MS;
+    announceTargetEngine('zeroX', sellAmountContext, text);
     setBuyAmountText(text);
     const parsed = parseDecimalAmount(text, buyDecimals);
-    if (parsed !== undefined) setBuyAmountContext(parsed);
+    if (parsed !== undefined) {
+      if (tradeDirection !== TRADE_DIRECTION.BUY_EXACT_IN) setTradeDirection(TRADE_DIRECTION.BUY_EXACT_IN);
+      setBuyAmountContext(parsed);
+    }
   };
 
   // 2026-10-27 (owner report, live screenshot — Trace Log showed
@@ -2445,7 +2462,7 @@ function MeritWalletInner({
           // together with its panel-tree node.)
           // The trade button and the Uniswap section are the shared engine-path screens, the same in every app (docs/design/spcoinPackagesDesign.txt 8.5.12).
           zeroXTradeButtonContent: React.createElement(ConnectedTradeButton, { host: tradeHost }),
-          buySuffixContent: React.createElement(React.Fragment, null, React.createElement(UniSelectPanelWithSwap), React.createElement(OneInchSelectPanel)),
+          uniContent: React.createElement(UniSelectPanelWithSwap), buySuffixContent: React.createElement(OneInchSelectPanel),
         })
       : activeTab === 'SEND'
         ? React.createElement(SendTabPanel, {

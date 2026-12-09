@@ -25,7 +25,7 @@ if (m === 'v1Names') server = swap(server, '&swapFeeRecipient=${config.recipient
 if (m === 'noCap') server = swap(server, 'rate > MAX_RATE || ', '');
 if (m === 'noRecipientCheck') server = swap(server, ' || !ADDRESS.test(recipient)', '');
 if (m === 'screenRate') panel = swap(panel, 'feeAmount?: string;', 'feeAmount?: string;\n  feeRate?: number;');
-if (m === 'routeOwnFee') route = swap(route, '${affiliateFeeQuery(new URLSearchParams(query))}', '&feeRecipient=x&AFFILIATE_FEE=0');
+if (m === 'routeOwnFee') route = swap(route, '${affiliateFeeQuery(new URLSearchParams(query), zeroXFeeConfig(agent))}', '&feeRecipient=x&AFFILIATE_FEE=0');
 
 // the server module, compiled and run
 const ts = createRequire(import.meta.url)('typescript');
@@ -51,7 +51,7 @@ await test('a configured fee becomes 0x v2 swap fee parameters in basis points o
   assert.equal(affiliateFeeQuery(new URLSearchParams('buyToken=0xB'), undefined), '');
 });
 await test('the route takes the fee from that one module and from nowhere else', () => {
-  assert.match(route, /\$\{affiliateFeeQuery\(new URLSearchParams\(query\)\)\}/);
+  assert.match(route, /\$\{affiliateFeeQuery\(new URLSearchParams\(query\), zeroXFeeConfig\(agent\)\)\}/);
   assert.doesNotMatch(route, /AFFILIATE_FEE|FEE_RECIPIENT/);
 });
 await test('the screens disclose the fee the quote reports as charged and carry no rate of their own', () => {

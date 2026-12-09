@@ -11,8 +11,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const req = createRequire(import.meta.url);
 const ts = req('typescript');
-const load = (file, mutate = (s) => s) => {
-  const src = mutate(fs.readFileSync(path.join(HERE, '..', 'src', 'rewards', file), 'utf8'));
+// 2026-12-09: withRoleFlags moved into the exchange engine (src/sponsor/accountTypes.ts); the wallet's accountRoleFlags.ts only re-exports it, and the engine package is ESM-only, so this test loads the engine's own source.
+const ENGINE_SPONSOR = path.join(HERE, '..', '..', '..', '..', '..', 'spCoinExchangeEngine', 'packages', '@sponsorcoin', 'spcoin-exchange-engine', 'src', 'sponsor');
+const load = (file, mutate = (s) => s, dir = path.join(HERE, '..', 'src', 'rewards')) => {
+  const src = mutate(fs.readFileSync(path.join(dir, file), 'utf8'));
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const m = { exports: {} };
   new Function('require', 'module', 'exports', js)(req, m, m.exports);
@@ -25,7 +27,7 @@ const { createChainClock, readChainTimestamp } = load('chainClock.ts', (s) => {
   if (M === 'backwards') return s.replace('Math.max(0, Math.floor((elapsedMs() - anchor.atMs) / 1000))', 'Math.floor((anchor.atMs - elapsedMs()) / 1000)');
   return s;
 });
-const { withRoleFlags } = load('accountRoleFlags.ts', (s) => (M === 'flagSwap' ? s.replace('isSponsor: recipients > 0', 'isSponsor: sponsors > 0') : s));
+const { withRoleFlags } = load('accountTypes.ts', (s) => (M === 'flagSwap' ? s.replace('isSponsor: recipients > 0', 'isSponsor: sponsors > 0') : s), ENGINE_SPONSOR);
 
 let n = 0;
 const test = async (name, fn) => {

@@ -43,7 +43,7 @@ await test("the component draws the confirm popup and Cancel reaches the host's 
 });
 await test('the Swap tab draws the shared trade button and the shared Uniswap section; there is no swapHost and no host trade node', () => {
   assert.match(wallet, /zeroXTradeButtonContent: React\.createElement\(ConnectedTradeButton, \{ host: tradeHost \}\),/);
-  assert.match(wallet, /buySuffixContent: React\.createElement\(UniSelectPanelWithSwap\),/);
+  assert.match(wallet, /uniContent: React\.createElement\(UniSelectPanelWithSwap\),/);
   assert.match(trade, /<ExchangeButtonController isLoadingPrice=\{isLoading\}/);
   assert.doesNotMatch(wallet, /\n  swapHost\?:/);
   assert.doesNotMatch(wallet, /\n  zeroXTradeButtonContent\?: React\.ReactNode;/);

@@ -25,12 +25,13 @@ const test = (name, fn) => { try { fn(); results.push(['PASS', name]); } catch (
 
 const UNI = [SP.UNI_BUY_SELECT_PANEL, SP.UNI_RECIPIENT_SELECT_PANEL];
 const ZX = [SP.ZERO_X_BUY_SELECT_PANEL, SP.ZERO_X_RECIPIENT_SELECT_PANEL];
+const ONE = [SP.ONE_INCH_BUY_SELECT_PANEL, SP.ONE_INCH_RECIPIENT_SELECT_PANEL];
 
-test('the linked groups are the two engines: buy row with recipient row', () => {
-  assert.deepEqual(LINKED_PANEL_GROUPS.map((g) => g.map(Number)), [UNI.map(Number), ZX.map(Number)]);
+test('the linked groups are the three engines: buy row with recipient row', () => {
+  assert.deepEqual(LINKED_PANEL_GROUPS.map((g) => g.map(Number)), [UNI.map(Number), ZX.map(Number), ONE.map(Number)]);
 });
 
-for (const [engine, [buy, recipient]] of [['Uniswap', UNI], ['0X', ZX]]) {
+for (const [engine, [buy, recipient]] of [['Uniswap', UNI], ['0X', ZX], ['1inch', ONE]]) {
   const both = (v) => ({ [buy]: v, [recipient]: v });
   test(`${engine}: turning the buy panel off turns the recipient panel off (and the check box with it)`, () => {
     const out = write(ctxWith(both(true)), { [buy]: false });

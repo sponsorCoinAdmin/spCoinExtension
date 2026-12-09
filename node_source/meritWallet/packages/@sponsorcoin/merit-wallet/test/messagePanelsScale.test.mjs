@@ -45,7 +45,7 @@ test('the wallet puts the slider in the Config panel and provides the size to ev
 test('the MESSAGE_PANEL (errors, notices, transaction approvals and receipts) is zoomed to the size, and can be pinched', () => {
   const box = message.slice(message.indexOf('id="MESSAGE_PANEL"'), message.indexOf('id="MESSAGE_PANEL"') + 500);
   assert.match(box, /ref=\{pinchMessage\.ref\}/);
-  assert.match(box, /style=\{mergeStyle\(tableDataScaleZoomStyle\(messageScale\), pinchMessage\.style\)\}/);
+  assert.match(box, /mergeStyle\(tableDataScaleZoomStyle\(messageScale\), pinchMessage\.style\)/);
   assert.match(message, /const messageScale = useMessagePanelsScale\(\);/);
   assert.match(message, /const pinchMessage = usePinchMessagePanels\(\);/);
   // the hooks run before the component can return early

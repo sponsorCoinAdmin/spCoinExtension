@@ -5,7 +5,6 @@ export interface DetailAvatarProps {
     logoPreviewSrc: string;
     previewAlt?: string;
     /** The class of the picture's box (default: the navy box); a network logo is drawn without a fill. */
-    previewBoxClass?: string;
     connected: boolean;
     isEditMode: boolean;
     inputLocked: boolean;
@@ -18,6 +17,10 @@ export interface DetailAvatarProps {
     hideUpload?: boolean;
     /** The second button of the row ("Account Meta"): a toggle; omitted = the upload button alone. */
     toggleLabel?: string;
+    /** A ready-made button drawn in the second place instead of the toggle. */
+    actionButton?: React.ReactNode;
+    compactButton?: boolean;
+    compactStyle?: React.CSSProperties;
     /** Which section of the wallet's image cache the picture comes from; omitted: the URL is shown as it is. */
     imageKind?: CachedImageKind;
     /** The picture's box takes the picture's own width-to-height proportion instead of a square. */
@@ -41,4 +44,4 @@ export interface DetailImageBlockProps extends DetailAvatarProps {
     /** Anything that changes the room for the picture (it is measured again when this changes). */
     resizeSignal: unknown;
 }
-export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt, previewBoxClass, connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, hideUpload, toggleLabel, imageKind, fitImageShape, imageBuffer, toggleOn, onToggle, }: DetailImageBlockProps): React.JSX.Element;
+export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt, connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, hideUpload, toggleLabel, actionButton, compactButton, compactStyle, imageKind, fitImageShape, imageBuffer, toggleOn, onToggle, sectionBottomBuffer, resizeSignal, }: DetailImageBlockProps): React.JSX.Element;

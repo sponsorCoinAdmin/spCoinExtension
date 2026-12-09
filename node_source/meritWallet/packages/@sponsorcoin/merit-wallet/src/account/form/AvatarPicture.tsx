@@ -5,12 +5,11 @@
 'use client';
 
 import React from 'react';
-import { avatarPanelClass, avatarPictureCropStyle } from '@sponsorcoin/spcoin-common/styles';
+import { avatarControlsStyle, avatarPictureCropStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ANONYMOUS_ACCOUNT_AVATAR_URL } from '@sponsorcoin/spcoin-feeds/accounts';
 import type { ImageContentBox } from './imageContentBox';
 
 export interface AvatarPictureProps {
-  boxClass: string;
   boxStyle: React.CSSProperties;
   /** Is there a picture to show? (the URL below may be an image-cache answer that is not there yet) */
   hasImage: boolean;
@@ -23,9 +22,9 @@ export interface AvatarPictureProps {
   cropAspect?: number;
 }
 
-export default function AvatarPicture({ boxClass, boxStyle, hasImage, src, alt, onLoad, crop, cropAspect }: AvatarPictureProps) {
+export default function AvatarPicture({ boxStyle, hasImage, src, alt, onLoad, crop, cropAspect }: AvatarPictureProps) {
   return (
-    <div className={boxClass} style={cropAspect ? avatarPictureCropStyle.box(boxStyle) : boxStyle}>
+    <div style={cropAspect ? avatarPictureCropStyle.box({ ...avatarControlsStyle.previewBox, ...boxStyle }) : { ...avatarControlsStyle.previewBox, ...boxStyle }}>
       {(() => {
         const shownSrc = hasImage ? src : ANONYMOUS_ACCOUNT_AVATAR_URL;
         const shownAlt = hasImage ? alt : 'No picture';
@@ -33,7 +32,7 @@ export default function AvatarPicture({ boxClass, boxStyle, hasImage, src, alt, 
         const shown = crop ?? (cropAspect ? { x0: 0, y0: 0, x1: 1, y1: 1 } : undefined);
         return shown
           ? <div style={avatarPictureCropStyle.viewport(cropAspect)}><img src={shownSrc} onLoad={onLoad} alt={shownAlt} style={avatarPictureCropStyle.image(shown)} /></div>
-          : <img src={shownSrc} onLoad={onLoad} alt={shownAlt} className={avatarPanelClass.previewImage} />;
+          : <img src={shownSrc} onLoad={onLoad} alt={shownAlt} style={avatarControlsStyle.previewImage} />;
       })()}
     </div>
   );

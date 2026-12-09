@@ -22,7 +22,7 @@
 
 'use client';
 
-import { infoPanelClass, metaTableScaleStyle, walletPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { infoPanelStyle, metaTableScaleStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useState } from 'react';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
@@ -84,7 +84,8 @@ export default function MeritInfoPanelReal({
             href={f.value}
             target="_blank"
             rel="noopener noreferrer"
-            className={infoPanelClass.link}
+            className={WALLET_CLASS.link}
+            style={infoPanelStyle.link}
           >
             {f.value}
           </a>
@@ -99,13 +100,13 @@ export default function MeritInfoPanelReal({
     rows.push({
       label: 'Description',
       value: (
-        <div className={infoPanelClass.column}>
-          {info?.description ? <p className={infoPanelClass.paragraph}>{info.description}</p> : null}
+        <div style={infoPanelStyle.column}>
+          {info?.description ? <p style={infoPanelStyle.paragraph}>{info.description}</p> : null}
           {tabs.length ? (
-            <ul className={infoPanelClass.list}>
+            <ul style={infoPanelStyle.list}>
               {tabs.map((tab) => (
                 <li key={tab.key}>
-                  <span className={infoPanelClass.term}>{String(tab.key).toUpperCase()}:</span>{' '}
+                  <span style={infoPanelStyle.term}>{String(tab.key).toUpperCase()}:</span>{' '}
                   {tab.detail}
                 </li>
               ))}
@@ -122,11 +123,7 @@ export default function MeritInfoPanelReal({
         rows={rows}
         logoURL={`${baseUrl}${STATIC_MERIT_BADGE_ICON_URL}`}
         logoAlt="Merit Wallet"
-        logoRoundedClassName={walletPartClass.infoLogo.rounded}
-        logoBackgroundClassName={walletPartClass.infoLogo.background}
-        logoContainerClassName={walletPartClass.infoLogo.container}
-        logoContainerSizeClassName={walletPartClass.infoLogo.containerSize}
-        logoSizeClassName={walletPartClass.infoLogo.size}
+        logoVariant="info"
       />
     </div>
   );

@@ -8,8 +8,8 @@
 // the token hooks and panel-tree hooks from @sponsorcoin/spcoin-exchange-engine. The web app's debug traces were dropped on the move.
 'use client';
 
-import { panelPartClass } from '@sponsorcoin/spcoin-common/styles';
-import { tokenRowClass, tokenRowStyle } from '@sponsorcoin/spcoin-common/styles';
+import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
+import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
@@ -139,9 +139,9 @@ export default function TokenPanel(_props: { onClose?: () => void }) {
   if (!tokenContract) {
     return (
       <div id="TOKEN_PANEL">
-        <div className={tokenRowClass.empty} style={tokenRowStyle.text}>
-          <p className={tokenRowClass.emptyTitle}>No token contract selected.</p>
-          <p className={tokenRowClass.emptyText}>Select a token to view its details.</p>
+        <div style={mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text)}>
+          <p style={tokenRowPartStyle.emptyTitle}>No token contract selected.</p>
+          <p style={tokenRowPartStyle.emptyText}>Select a token to view its details.</p>
         </div>
       </div>
     );
@@ -153,7 +153,7 @@ export default function TokenPanel(_props: { onClose?: () => void }) {
 
   return (
     <>
-      {isPreviewMode && <div id="TOKEN_META_DATA_PREVIEW" className={panelPartClass.hidden} aria-hidden="true" />}
+      {isPreviewMode && <div id="TOKEN_META_DATA_PREVIEW" style={panelPartsStyle.hidden} aria-hidden="true" />}
       {/* 2026-11-09 (owner): drawn by the shared read-only screen, the twin of the Account Details screen (scalable image, "Token Meta" toggle, same table and spacing). TOKEN_LOGO and TOKEN_META_DATA stay two independent flags, as before. */}
       <MetaDetailScreen
         screenId="TOKEN_PANEL"

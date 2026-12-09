@@ -8,8 +8,8 @@
 // the token hooks and panel-tree hooks from @sponsorcoin/spcoin-exchange-engine. The web app's debug traces were dropped on the move.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { panelPartClass } from '@sponsorcoin/spcoin-common/styles';
-import { tokenRowClass, tokenRowStyle } from '@sponsorcoin/spcoin-common/styles';
+import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
+import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { defaultStaticImage, panelTreeOpenSourceStore, panelTreeTrace, useBuyTokenContract, useExchangeContext, usePanelTree, usePanelTreeOpenSource, usePanelVisible, usePreviewTokenContract, usePreviewTokenSource, useSellTokenContract, } from '@sponsorcoin/spcoin-exchange-engine';
@@ -121,10 +121,10 @@ export default function TokenPanel(_props) {
     if (!vTokenPanel || tokenListCoversThisPanel)
         return null;
     if (!tokenContract) {
-        return (_jsx("div", { id: "TOKEN_PANEL", children: _jsxs("div", { className: tokenRowClass.empty, style: tokenRowStyle.text, children: [_jsx("p", { className: tokenRowClass.emptyTitle, children: "No token contract selected." }), _jsx("p", { className: tokenRowClass.emptyText, children: "Select a token to view its details." })] }) }));
+        return (_jsx("div", { id: "TOKEN_PANEL", children: _jsxs("div", { style: mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text), children: [_jsx("p", { style: tokenRowPartStyle.emptyTitle, children: "No token contract selected." }), _jsx("p", { style: tokenRowPartStyle.emptyText, children: "Select a token to view its details." })] }) }));
     }
     const resolvedContract = displayContract ?? tokenContract;
     const logoURL = (resolvedContract.logoURL ?? '').toString().trim();
     const name = (resolvedContract.name ?? '').toString().trim();
-    return (_jsxs(_Fragment, { children: [isPreviewMode && _jsx("div", { id: "TOKEN_META_DATA_PREVIEW", className: panelPartClass.hidden, "aria-hidden": "true" }), _jsx(MetaDetailScreen, { screenId: "TOKEN_PANEL", logoFlag: SP_COIN_DISPLAY.TOKEN_LOGO, metaFlag: SP_COIN_DISPLAY.TOKEN_META_DATA, logoId: "TOKEN_LOGO", metaId: "TOKEN_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Token Meta", imageKind: "token", rows: tokenDetailRows(resolvedContract) })] }));
+    return (_jsxs(_Fragment, { children: [isPreviewMode && _jsx("div", { id: "TOKEN_META_DATA_PREVIEW", style: panelPartsStyle.hidden, "aria-hidden": "true" }), _jsx(MetaDetailScreen, { screenId: "TOKEN_PANEL", logoFlag: SP_COIN_DISPLAY.TOKEN_LOGO, metaFlag: SP_COIN_DISPLAY.TOKEN_META_DATA, logoId: "TOKEN_LOGO", metaId: "TOKEN_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Token Meta", imageKind: "token", rows: tokenDetailRows(resolvedContract) })] }));
 }

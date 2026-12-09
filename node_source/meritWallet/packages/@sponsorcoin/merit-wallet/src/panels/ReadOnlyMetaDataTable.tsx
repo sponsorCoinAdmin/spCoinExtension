@@ -7,8 +7,7 @@
 'use client';
 
 import React from 'react';
-import { msTableTw } from '@sponsorcoin/spcoin-panels';
-import { metaTableClass } from '@sponsorcoin/spcoin-common/styles';
+import { metaTableStyle } from '@sponsorcoin/spcoin-common/styles';
 import { LoadableImage } from '@sponsorcoin/spcoin-panels';
 
 
@@ -23,12 +22,8 @@ export interface ReadOnlyMetaDataTableProps {
   logoAlt?: string;
   logoVisible?: boolean;
   id?: string;
-  className?: string;
-  logoBackgroundClassName?: string;
-  logoContainerClassName?: string;
-  logoRoundedClassName?: string;
-  logoContainerSizeClassName?: string;
-  logoSizeClassName?: string;
+  /** 'default' = the framed square logo card; 'info' = the full-width badge of the Merit info panel. */
+  logoVariant?: 'default' | 'info';
 }
 
 export default function ReadOnlyMetaDataTable({
@@ -37,35 +32,30 @@ export default function ReadOnlyMetaDataTable({
   logoAlt = '',
   logoVisible = true,
   id,
-  className = '',
-  logoBackgroundClassName = metaTableClass.logoBackground,
-  logoContainerClassName = metaTableClass.logoContainer,
-  logoRoundedClassName = metaTableClass.logoRounded,
-  logoContainerSizeClassName = metaTableClass.logoContainerSize,
-  logoSizeClassName = metaTableClass.logoSize,
+  logoVariant = 'default',
 }: ReadOnlyMetaDataTableProps) {
   const logoShown = logoVisible && !!logoURL;
   // 2026-11-09 (owner: no unnecessary wrappers): the table is ONE element; with no logo above it, it is all there is (the id and the class go on it)
   const table = (
-    <div id={logoShown ? undefined : id} className={metaTableClass.table(metaTableClass.grid, logoShown ? '' : className)}>
-      <div className={metaTableClass.contents}>
-        <div className={metaTableClass.headCell(msTableTw.theadRow, metaTableClass.th, true)}>
+    <div id={logoShown ? undefined : id} style={metaTableStyle.table}>
+      <div style={metaTableStyle.contents}>
+        <div style={metaTableStyle.head}>
           Field Name
         </div>
-        <div className={metaTableClass.headCell(msTableTw.theadRow, metaTableClass.th, false)}>
+        <div style={metaTableStyle.head}>
           Value
         </div>
       </div>
 
       {rows.map(({ label, value }, index) => {
-        const zebra = index % 2 === 0 ? metaTableClass.zebraA : metaTableClass.zebraB;
+        const zebra = index % 2 === 0 ? 'a' : 'b';
         const isLast = index === rows.length - 1;
         return (
-          <div className={metaTableClass.contents} key={label}>
-            <div className={metaTableClass.labelCell(zebra, metaTableClass.cell, isLast)}>
+          <div style={metaTableStyle.contents} key={label}>
+            <div style={metaTableStyle.label(zebra, isLast)}>
               {label}
             </div>
-            <div className={metaTableClass.valueCell(zebra, metaTableClass.cell, isLast)}>
+            <div style={metaTableStyle.value(zebra, isLast)}>
               {value}
             </div>
           </div>
@@ -75,12 +65,12 @@ export default function ReadOnlyMetaDataTable({
   );
   if (!logoShown) return table;
   return (
-    <div id={id} className={metaTableClass.root(className)}>
-      <div className={metaTableClass.logoBox(logoContainerSizeClassName, logoContainerClassName)}>
+    <div id={id} style={metaTableStyle.root}>
+      <div style={metaTableStyle.logoBox(logoVariant)}>
         <LoadableImage
           src={logoURL}
           alt={logoAlt}
-          className={metaTableClass.logoImage(logoSizeClassName, logoRoundedClassName, logoBackgroundClassName)}
+          style={metaTableStyle.logoImage(logoVariant)}
         />
       </div>
       {table}

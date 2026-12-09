@@ -21,7 +21,7 @@
 // hydrateActiveAccount.ts/accountsFeed.ts already established.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { infoPanelClass, metaTableScaleStyle, walletPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { infoPanelStyle, metaTableScaleStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useState } from 'react';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
@@ -61,7 +61,7 @@ export default function MeritInfoPanelReal({ panelId = SP_COIN_DISPLAY.MERIT_INF
         if (f.kind === 'url') {
             return {
                 label: f.label,
-                value: (_jsx("a", { href: f.value, target: "_blank", rel: "noopener noreferrer", className: infoPanelClass.link, children: f.value })),
+                value: (_jsx("a", { href: f.value, target: "_blank", rel: "noopener noreferrer", className: WALLET_CLASS.link, style: infoPanelStyle.link, children: f.value })),
             };
         }
         return { label: f.label, value: f.value };
@@ -69,8 +69,8 @@ export default function MeritInfoPanelReal({ panelId = SP_COIN_DISPLAY.MERIT_INF
     if (info?.description || tabs.length) {
         rows.push({
             label: 'Description',
-            value: (_jsxs("div", { className: infoPanelClass.column, children: [info?.description ? _jsx("p", { className: infoPanelClass.paragraph, children: info.description }) : null, tabs.length ? (_jsx("ul", { className: infoPanelClass.list, children: tabs.map((tab) => (_jsxs("li", { children: [_jsxs("span", { className: infoPanelClass.term, children: [String(tab.key).toUpperCase(), ":"] }), ' ', tab.detail] }, tab.key))) })) : null] })),
+            value: (_jsxs("div", { style: infoPanelStyle.column, children: [info?.description ? _jsx("p", { style: infoPanelStyle.paragraph, children: info.description }) : null, tabs.length ? (_jsx("ul", { style: infoPanelStyle.list, children: tabs.map((tab) => (_jsxs("li", { children: [_jsxs("span", { style: infoPanelStyle.term, children: [String(tab.key).toUpperCase(), ":"] }), ' ', tab.detail] }, tab.key))) })) : null] })),
         });
     }
-    return (_jsx("div", { id: "MERIT_INFO_PANEL", ref: pinch.ref, style: metaTableScaleStyle.apply(tableScale, pinch.style), children: _jsx(ReadOnlyMetaDataTable, { rows: rows, logoURL: `${baseUrl}${STATIC_MERIT_BADGE_ICON_URL}`, logoAlt: "Merit Wallet", logoRoundedClassName: walletPartClass.infoLogo.rounded, logoBackgroundClassName: walletPartClass.infoLogo.background, logoContainerClassName: walletPartClass.infoLogo.container, logoContainerSizeClassName: walletPartClass.infoLogo.containerSize, logoSizeClassName: walletPartClass.infoLogo.size }) }));
+    return (_jsx("div", { id: "MERIT_INFO_PANEL", ref: pinch.ref, style: metaTableScaleStyle.apply(tableScale, pinch.style), children: _jsx(ReadOnlyMetaDataTable, { rows: rows, logoURL: `${baseUrl}${STATIC_MERIT_BADGE_ICON_URL}`, logoAlt: "Merit Wallet", logoVariant: "info" }) }));
 }

@@ -5,7 +5,7 @@
 // The row itself never talks to a server: how a key is revealed (the web app's keystore route, the extension's vault) is the host's function.
 'use client';
 
-import { accountFormClass, privateKeyRowClass, removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, privateKeyRowStyle, removeAccountStyle, type TableZebra } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useState } from 'react';
 import PasswordPromptDialog from '../PasswordPromptDialog';
 import { useCopyFeedback } from '../platform/useCopyFeedback';
@@ -21,11 +21,11 @@ export class PasswordRequiredError extends Error {
 export const isPasswordRequired = (error: unknown): boolean => error instanceof PasswordRequiredError || (error as { name?: unknown } | undefined)?.name === 'PasswordRequiredError';
 
 /** 2026-11-08 (owner, removeAccountPlan.txt X7): an account another wallet holds has no key here; the row says who holds it instead of offering a reveal. */
-export function HeldPrivateKeyRow({ heldBy, zebra, cell }: { heldBy: string; zebra: string; cell: string }) {
+export function HeldPrivateKeyRow({ heldBy, zebra }: { heldBy: string; zebra: TableZebra }) {
   return (
-    <div className={accountFormClass.contents}>
-      <div className={accountFormClass.labelCell(zebra, cell)}>Private Key</div>
-      <div className={accountFormClass.valueCell(zebra, cell)}>
+    <div style={accountTableStyle.contents}>
+      <div style={accountTableStyle.label(zebra)}>Private Key</div>
+      <div style={accountTableStyle.value(zebra)}>
         <span style={removeAccountStyle.heldBy}>Held by {heldBy}</span>
       </div>
     </div>
@@ -39,14 +39,12 @@ export default function AccountPrivateKeyRow({
   reveal,
   idPrefix = '',
   zebra,
-  cell,
 }: {
   address: string;
   /** The host's reveal: with no password it may succeed from an approved cached one, else it throws PasswordRequiredError; a wrong password throws a readable Error. */
   reveal(address: string, password?: string): Promise<string>;
   idPrefix?: string;
-  zebra: string;
-  cell: string;
+  zebra: TableZebra;
 }) {
   const [mode, setMode] = useState<Mode>('masked');
   const [key, setKey] = useState('');
@@ -80,30 +78,30 @@ export default function AccountPrivateKeyRow({
 
   return (
     <>
-      <div className={accountFormClass.contents}>
-        <div className={accountFormClass.labelCell(zebra, cell)}>Private Key</div>
-        <div className={accountFormClass.valueCell(zebra, cell)}>
+      <div style={accountTableStyle.contents}>
+        <div style={accountTableStyle.label(zebra)}>Private Key</div>
+        <div style={accountTableStyle.value(zebra)}>
           {mode === 'revealed' ? (
             <>
-              <div className={accountFormClass.inputLine}>
-                <input id={`${idPrefix}privateKey`} type="text" readOnly value={key} title="Click to hide" onClick={hide} className={privateKeyRowClass.revealedInput} />
-                <button type="button" onClick={copy} title="Copy private key" className={privateKeyRowClass.copy}>
+              <div style={accountTableStyle.inputLine}>
+                <input id={`${idPrefix}privateKey`} type="text" readOnly value={key} title="Click to hide" onClick={hide} style={privateKeyRowStyle.revealedInput} />
+                <button type="button" onClick={copy} title="Copy private key" style={privateKeyRowStyle.copy}>
                   {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <div className={privateKeyRowClass.footerRow}>
-                <p className={privateKeyRowClass.warn}>Keep this private.</p>
-                <button type="button" onClick={hide} className={privateKeyRowClass.hide}>Hide</button>
+              <div style={privateKeyRowStyle.footerRow}>
+                <p style={privateKeyRowStyle.warn}>Keep this private.</p>
+                <button type="button" onClick={hide} style={privateKeyRowStyle.hide}>Hide</button>
               </div>
             </>
           ) : trying ? (
-            <span className={privateKeyRowClass.loading}>Loading…</span>
+            <span style={privateKeyRowStyle.loading}>Loading…</span>
           ) : (
             <>
-              <button type="button" onClick={() => void attempt()} title="Click to reveal — password required" className={privateKeyRowClass.reveal}>
+              <button type="button" onClick={() => void attempt()} title="Click to reveal — password required" style={privateKeyRowStyle.reveal}>
                 ***...***
               </button>
-              {error && <p className={privateKeyRowClass.error}>{error}</p>}
+              {error && <p style={privateKeyRowStyle.error}>{error}</p>}
             </>
           )}
         </div>

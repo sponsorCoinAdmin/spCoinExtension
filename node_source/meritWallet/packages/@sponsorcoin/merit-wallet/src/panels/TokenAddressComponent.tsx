@@ -22,7 +22,7 @@
 
 'use client';
 
-import { tokenAddressClass } from '@sponsorcoin/spcoin-common/styles';
+import { tokenAddressStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import React, { useState } from 'react';
 import { useCopyFeedback } from '../platform/useCopyFeedback';
 import { Copy, Check, ChevronDown } from 'lucide-react';
@@ -65,12 +65,12 @@ export default function TokenAddressComponent({
     <>
       {/* Collapsible header — mirrors ActiveWalletPanel style */}
       {headerVisible && (
-        <div className={tokenAddressClass.header}>
-          <span className={tokenAddressClass.headerTitle}>
+        <div style={tokenAddressStyle.header}>
+          <span style={tokenAddressStyle.headerTitle}>
             {blockchainName ? `${blockchainName} Network` : 'Network'}
           </span>
           {(symbol || name) && (
-            <span className={tokenAddressClass.headerSub}>
+            <span style={tokenAddressStyle.headerSub}>
               {symbol}{name ? `: ${name}` : ''}
             </span>
           )}
@@ -78,13 +78,13 @@ export default function TokenAddressComponent({
       )}
 
       {/* Address row — mirrors ActiveAccount style */}
-      <div className={tokenAddressClass.row}>
-        <div className={tokenAddressClass.iconBox}>
+      <div style={tokenAddressStyle.row}>
+        <div style={tokenAddressStyle.iconBox}>
           {icon}
         </div>
-        <div className={tokenAddressClass.pill}>
+        <div style={tokenAddressStyle.pill}>
           <span
-            className={tokenAddressClass.address}
+            style={tokenAddressStyle.address}
             title={headerVisible ? 'Hide token info' : 'Show token info'}
             onClick={() => setHeaderVisible((v) => !v)}
           >
@@ -93,11 +93,12 @@ export default function TokenAddressComponent({
           <button
             type="button"
             onClick={onSelectClick}
-            className={tokenAddressClass.selectButton}
+            className={WALLET_CLASS.hoverBg}
+            style={tokenAddressStyle.selectButton}
             aria-label={tokenListVisible ? 'Close token list' : 'Select token'}
           >
             <ChevronDown
-              className={tokenAddressClass.chevron(tokenListVisible)}
+              style={tokenAddressStyle.chevron(tokenListVisible)}
             />
           </button>
         </div>
@@ -105,13 +106,14 @@ export default function TokenAddressComponent({
           type="button"
           onClick={handleCopy}
           disabled={!address}
-          className={tokenAddressClass.copyButton}
+          className={WALLET_CLASS.hoverBg}
+          style={tokenAddressStyle.copyButton(!address)}
           aria-label="Copy token contract address"
           title="Copy token contract address"
         >
           {copied
-            ? <Check className={tokenAddressClass.copied} />
-            : <Copy className={tokenAddressClass.copy} />
+            ? <Check style={tokenAddressStyle.copied} />
+            : <Copy style={tokenAddressStyle.copy} />
           }
         </button>
       </div>

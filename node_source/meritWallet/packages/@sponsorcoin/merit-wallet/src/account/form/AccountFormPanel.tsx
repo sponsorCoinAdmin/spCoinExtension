@@ -4,12 +4,12 @@
 // the extension show one editor. What only the web app has comes in through slots: the role chips, the Private Key row (one-time key or click-to-reveal with a password step-up), the Connect button and the modal that row opens.
 'use client';
 
-import { accountFormClass } from '@sponsorcoin/spcoin-common/styles';
-import React, { useState, useCallback } from 'react';
+import { accountTableStyle, ensureWalletPlaceholderCss, copyHover, WALLET_PLACEHOLDER_CLASS } from '@sponsorcoin/spcoin-common/styles';
+import React, { useState, useCallback, useEffect } from 'react';
+import AccountSaveButton from './AccountSaveButton';
 import { usePlatform } from '../../platform/platform';
 import { useCopyFeedback } from '../../platform/useCopyFeedback';
 import { Check } from 'lucide-react';
-import { msTableTw } from '@sponsorcoin/spcoin-panels';
 import type {
   AccountFormData,
   AccountFormErrors,
@@ -24,9 +24,6 @@ import CopyIcon from './CopyIcon';
 
 
 interface Props {
-  panelMarginClass: string;
-  accountPanelBorderClass: string;
-  contentWidthClass?: string;
   idPrefix?: string;
   formHeading?: string;
   topRowContent?: React.ReactNode;
@@ -36,7 +33,7 @@ interface Props {
   /** The host's role chips (RoleTableComponent in the web app), shown on the right of the "Value" header. */
   roleTable?: React.ReactNode;
   /** The host's Private Key row (the web app's reveal / one-time-key row), rendered as table cells; it is given the zebra and cell classes of this table. Optional: the extension shows none. */
-  privateKeyRow?: (classes: { zebra: string; cell: string }) => React.ReactNode;
+  privateKeyRow?: (row: { zebra: 'a' | 'b' }) => React.ReactNode;
   /** The host's Connect button, shown instead of the Save / Revert buttons while not connected. */
   connectButton?: React.ReactNode;
   /** Anything the host needs after the table (the web app's password modal for the private key). */
@@ -63,16 +60,21 @@ interface Props {
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onFieldBlur: (field: AccountFormField) => void;
   onRevert: () => void;
+  /** The Save / Edit button is drawn elsewhere (the account detail screen puts it in the picture's button row). */
+  hideSaveButton?: boolean;
+  /** 2026-12-08 (owner): rows drawn at the top of the table, above the grey Field Name / Value header (the account screen's "Display Account Meta Data" title and role boxes). */
+  aboveHeader?: React.ReactNode;
+  /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
+  hideFields?: boolean;
+  /** 2026-12-09 (owner): more table rows drawn right under the Revert Changes row (the account screen's agent data). */
+  belowButtons?: React.ReactNode;
+  /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
+  footerInTable?: boolean;
   /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
   revertLabel?: string;
-  /** 2026-11-16 (owner rules): the Register as Recipient / Register as Agent boxes. Omitted = no rows (the Add New Account screen). */
-  registry?: { recipients: boolean; agents: boolean; onChange(role: 'recipients' | 'agents', checked: boolean): void };
 }
 
 export default function CreateAccountFormPanel({
-  panelMarginClass,
-  accountPanelBorderClass,
-  contentWidthClass = 'max-w-[56rem]',
   idPrefix = '',
   formHeading = 'Account Meta Data',
   topRowContent,
@@ -94,7 +96,6 @@ export default function CreateAccountFormPanel({
   isEditMode,
   submitLabel,
   hasUnsavedChanges,
-  canCreateMissingAccount,
   disableSubmit,
   disableRevert,
   isRevertNoop,
@@ -105,7 +106,11 @@ export default function CreateAccountFormPanel({
   onFieldBlur,
   onRevert,
   revertLabel = 'Revert Changes',
-  registry,
+  hideSaveButton = false,
+  aboveHeader,
+  hideFields = false,
+  belowButtons,
+  footerInTable = false,
 }: Props) {
   const [hoveredInput, setHoveredInput] = useState<string | null>(null);
   const [hoveringLinkTextField, setHoveringLinkTextField] = useState<
@@ -125,22 +130,14 @@ export default function CreateAccountFormPanel({
     copy(value, fieldName);
   }, [copy]);
 
-  const th = accountFormClass.th;
-  const cell = accountFormClass.cell;
-  const requiredInputClasses = accountFormClass.requiredInput;
-  const optionalInputClasses = accountFormClass.optionalInput;
-  const zebraA = accountFormClass.zebraA;
-  const zebraB = accountFormClass.zebraB;
-  const tableGrid = accountFormClass.tableGridRow;
+  useEffect(() => { ensureWalletPlaceholderCss(); }, []);
+  const zebraA = 'a' as const;
+  const zebraB = 'b' as const;
   const disconnectedInputMessage =
     'Connection Required and input is prohibited until connection is established.';
   const disconnectedMetaMaskMessage = 'MetaMask Connection Required';
-  const errorValueClasses = errorValueDisplay ? accountFormClass.errorValue : '';
-  const loadingFieldClasses = accountFormClass.loadingField;
   const lockedInputMessage = isLoading ? loadingInputMessage : disconnectedInputMessage;
-  const noChangesToUpdate = submitLabel !== 'Publish Account' && !hasUnsavedChanges;
-  const getLoadingClassesForField = (fieldName: string): string =>
-    isLoading && hoveredInput === fieldName ? loadingFieldClasses : '';
+  const isLoadingField = (fieldName: string): boolean => isLoading && hoveredInput === fieldName;
   const fieldId = (fieldName: string) => `${idPrefix}${fieldName}`;
 
   const formFieldRows: {
@@ -157,33 +154,32 @@ export default function CreateAccountFormPanel({
   const content = (
     <>
       {formHeading || topRowContent ? (
-        <div className={accountFormClass.headingBox(contentWidthClass)}>
+        <div style={accountTableStyle.headingBox}>
           {formHeading ? (
-            <div className={accountFormClass.headingGrid}>
-              <div className={accountFormClass.headingSpacer}>
-                Address
-              </div>
-              <h2 className={accountFormClass.heading}>
+            <div style={accountTableStyle.headingGrid}>
+              <h2 style={accountTableStyle.heading}>
                 {formHeading}
               </h2>
             </div>
           ) : null}
-          {topRowContent ? <div className={accountFormClass.topRow(!!formHeading)}>{topRowContent}</div> : null}
+          {topRowContent ? <div style={accountTableStyle.topRow(!!formHeading)}>{topRowContent}</div> : null}
         </div>
       ) : null}
-        <div className={accountFormClass.table(tableGrid, { footer: !!footer, bare })} data-account-form-ready={isLoading ? 'false' : 'true'}>
-          <div className={accountFormClass.contents}>
-            <div className={accountFormClass.headCellName(msTableTw.theadRow, th)}>Field Name</div>
-            <div className={accountFormClass.headCellValue(msTableTw.theadRow, th)}>
+        <div style={accountTableStyle.table({ footer: !!footer, bare })} data-account-form-ready={isLoading ? 'false' : 'true'}>
+          {aboveHeader}
+          <div style={accountTableStyle.fieldsWrap(hideFields)}>
+          <div style={accountTableStyle.contents}>
+            <div style={accountTableStyle.headName}>Field Name</div>
+            <div style={accountTableStyle.headValue}>
               <span>Value</span>
               {roleTable}
             </div>
           </div>
 
-          <div className={accountFormClass.contents}>
-            <div className={accountFormClass.labelCell(zebraA, cell)}>Address</div>
-            <div className={accountFormClass.valueCell(zebraA, cell)}>
-              <div className={accountFormClass.inputLine}>
+          <div style={accountTableStyle.contents}>
+            <div style={accountTableStyle.label(zebraA)}>Address</div>
+            <div style={accountTableStyle.value(zebraA)}>
+              <div style={accountTableStyle.inputLine}>
                 <input
                   id={fieldId('publicKey')}
                   type="text"
@@ -204,7 +200,8 @@ export default function CreateAccountFormPanel({
                       ? `Required for Code Account Operations | Error: ${errors.publicKey}`
                       : 'Required for Code Account Operations'
                   }
-                  className={accountFormClass.input({ base: requiredInputClasses, disconnected: !connected, valueError: errorValueClasses, error: !!errors.publicKey, loading: getLoadingClassesForField('publicKey') })}
+                  className={WALLET_PLACEHOLDER_CLASS.required}
+                  style={accountTableStyle.input({ disconnected: !connected, valueError: errorValueDisplay, error: !!errors.publicKey, loading: isLoadingField('publicKey') })}
                   onChange={onPublicKeyChange}
                   onBlur={onPublicKeyBlur}
                   onMouseEnter={() => setHoveredInput('publicKey')}
@@ -215,29 +212,30 @@ export default function CreateAccountFormPanel({
                     type="button"
                     onClick={handleCopyAddress}
                     title="Copy address"
-                    className={accountFormClass.copyButton}
+                    style={accountTableStyle.copyButton}
+                    {...copyHover}
                   >
-                    {copiedField === 'address' ? <Check className={accountFormClass.copiedIcon} /> : <CopyIcon />}
+                    {copiedField === 'address' ? <Check style={accountTableStyle.copiedIcon} /> : <CopyIcon />}
                   </button>
                 ) : null}
               </div>
               {errors.publicKey ? (
-                <p className={accountFormClass.errorText}>{errors.publicKey}</p>
+                <p style={accountTableStyle.errorText}>{errors.publicKey}</p>
               ) : null}
             </div>
           </div>
 
-          {privateKeyRow ? privateKeyRow({ zebra: zebraB, cell }) : null}
+          {privateKeyRow ? privateKeyRow({ zebra: zebraB }) : null}
 
           {formFieldRows.map(({ label, name, labelTitle }, index) => (
-            <div className={accountFormClass.contents} key={name}>
+            <div style={accountTableStyle.contents} key={name}>
               <div
-                className={accountFormClass.labelCell((index + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA, cell)}
+                style={accountTableStyle.label((index + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA)}
                 title={labelTitle}
               >
                 {label}
               </div>
-              <div className={accountFormClass.valueCell((index + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA, cell)}>
+              <div style={accountTableStyle.value((index + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA)}>
                 {(() => {
                   const key = name;
                   const href = toPreviewHref(key, String(formData[key] ?? ''));
@@ -256,7 +254,7 @@ export default function CreateAccountFormPanel({
 
                   return (
                     <>
-                      <div className={accountFormClass.inputLine}>
+                      <div style={accountTableStyle.inputLine}>
                         <input
                           id={fieldId(name)}
                           name={name}
@@ -266,7 +264,8 @@ export default function CreateAccountFormPanel({
                           readOnly={inputLocked}
                           placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : 'Optional'}
                           title={composedTitle}
-                          className={accountFormClass.input({ base: optionalInputClasses, valueError: errorValueClasses, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: getLoadingClassesForField(name) })}
+                          className={WALLET_PLACEHOLDER_CLASS.optional}
+                          style={accountTableStyle.input({ valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) })}
                           onClick={(e) => {
                             if (!href || inputLocked) return;
                             const clickedOnText = shouldOpenLinkFromInputClick(
@@ -315,14 +314,15 @@ export default function CreateAccountFormPanel({
                             type="button"
                             title={`Copy ${label}`}
                             onClick={() => handleCopyField(name, fieldValue)}
-                            className={accountFormClass.copyButton}
+                            style={accountTableStyle.copyButton}
+                    {...copyHover}
                           >
-                            {copiedField === name ? <Check className={accountFormClass.copiedIcon} /> : <CopyIcon />}
+                            {copiedField === name ? <Check style={accountTableStyle.copiedIcon} /> : <CopyIcon />}
                           </button>
                         ) : null}
                       </div>
                       {fieldError ? (
-                        <p className={accountFormClass.errorText}>{fieldError}</p>
+                        <p style={accountTableStyle.errorText}>{fieldError}</p>
                       ) : null}
                     </>
                   );
@@ -331,9 +331,9 @@ export default function CreateAccountFormPanel({
             </div>
           ))}
 
-          <div className={accountFormClass.descriptionCell(zebraB, cell)}>
-            <div className={accountFormClass.descriptionLabel}>Description:</div>
-            <div className={accountFormClass.descriptionBox}>
+          <div style={accountTableStyle.descriptionRow(zebraB)}>
+            <div style={accountTableStyle.descriptionLabel}>Description:</div>
+            <div style={accountTableStyle.descriptionBox}>
               <textarea
                 id={fieldId('description')}
                 name="description"
@@ -344,104 +344,58 @@ export default function CreateAccountFormPanel({
                 rows={1}
                 placeholder={hoveredInput === 'description' ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS.description : 'Optional'}
                 title={formData.description && errors.description ? `Account Description | Error: ${errors.description}` : 'Account Description'}
-                className={accountFormClass.input({ base: optionalInputClasses, valueError: errorValueClasses, tail: accountFormClass.descriptionInputTail, error: !!errors.description, loading: getLoadingClassesForField('description') })}
+                className={WALLET_PLACEHOLDER_CLASS.optional}
+                style={accountTableStyle.input({ valueError: errorValueDisplay, tail: true, error: !!errors.description, loading: isLoadingField('description') })}
                 onMouseEnter={() => setHoveredInput('description')}
                 onMouseLeave={() => setHoveredInput(null)}
                 onBlur={() => onFieldBlur('description')}
               />
               {errors.description ? (
-                <p className={accountFormClass.errorText}>{errors.description}</p>
+                <p style={accountTableStyle.errorText}>{errors.description}</p>
               ) : null}
             </div>
           </div>
 
-          {registry ? (
-            <div className={accountFormClass.contents}>
-              <div className={accountFormClass.registryRow((formFieldRows.length + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA, cell)}>
-                {([
-                  { role: 'recipients' as const, label: 'Register as Recipient', checked: registry.recipients, title: 'List this account in the shared Recipients registry. Unchecked, it is removed from that file.' },
-                  { role: 'agents' as const, label: 'Register as Agent', checked: registry.agents, title: 'List this account in the shared Agents registry. Unchecked, it is removed from that file.' },
-                ]).map(({ role, label, checked, title }) => (
-                  <label key={role} className={accountFormClass.registryItem} title={title} htmlFor={fieldId(`register-${role}`)}>
-                    <span>{label}</span>
-                    <input
-                      type="checkbox"
-                      id={fieldId(`register-${role}`)}
-                      className={accountFormClass.registryBox}
-                      checked={connected && checked}
-                      disabled={!connected || isLoading}
-                      onChange={(e) => registry.onChange(role, e.target.checked)}
-                    />
-                  </label>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <div className={accountFormClass.contents}>
-            <div className={accountFormClass.buttonRowOuter}>
-              {!connected ? (
-                connectButton ?? null
-              ) : (
-                <div className={accountFormClass.buttonRow}>
-                  <button
-                    type={!isEditMode ? 'button' : 'submit'}
-                    aria-disabled={disableSubmit}
-                    className={accountFormClass.saveButton({ noChangesToUpdate, isEditMode, hoverCreate: hoverTarget === 'createAccount', disableSubmit, hasUnsavedChanges, canCreateMissingAccount })}
-                    title={
-                      submitLabel === 'Publish Account'
-                        ? undefined
-                        : !hasUnsavedChanges
-                        ? submitLabel === 'Edit Account'
-                          ? 'No changes to Edit'
-                          : 'No changes to Update'
-                        : submitLabel
-                    }
-                    disabled={disableSubmit}
-                    onMouseEnter={() => {
-                      setHoverTarget('createAccount');
-                    }}
-                    onMouseLeave={() => {
-                      setHoverTarget(null);
-                    }}
-                  >
-                    {isSaving ? 'Saving...' : submitLabel}
-                  </button>
-                  <button
-                    type="button"
-                    aria-disabled={disableRevert}
-                    className={accountFormClass.revertButton({ isRevertNoop, isEditMode, hoverRevert: hoverTarget === 'revertChanges', disableRevert, hasUnsavedChanges })}
-                    title={
-                      disableRevert || !hasUnsavedChanges
-                        ? 'No changes to revert'
-                        : 'Revert all pending changes'
-                    }
-                    disabled={disableRevert}
-                    onClick={() => {
-                      if (isRevertNoop) return;
-                      onRevert();
-                    }}
-                    onMouseEnter={() => {
-                      setHoverTarget('revertChanges');
-                    }}
-                    onMouseLeave={() => {
-                      setHoverTarget(null);
-                    }}
-                  >
-                    {revertLabel}
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
+
+          {belowButtons}
+          {!connected ? (
+            <div style={accountTableStyle.buttonRowOuter(!!belowButtons, false)}>{connectButton ?? null}</div>
+          ) : (
+            <div style={accountTableStyle.buttonRowOuter(!!belowButtons)}>
+              {hideSaveButton ? null : (
+                <AccountSaveButton submitLabel={submitLabel} isEditMode={isEditMode} isSaving={isSaving} hasUnsavedChanges={hasUnsavedChanges} disableSubmit={disableSubmit} />
+              )}
+              <button
+                type="button"
+                aria-disabled={disableRevert}
+                style={accountTableStyle.button({ state: hoverTarget === 'revertChanges' ? 'go' : isRevertNoop ? 'noChange' : isEditMode && disableRevert ? 'blocked' : 'idle' })}
+                title={
+                  disableRevert || !hasUnsavedChanges
+                    ? 'No changes to revert'
+                    : 'Revert all pending changes'
+                }
+                disabled={disableRevert}
+                onClick={() => {
+                  if (isRevertNoop) return;
+                  onRevert();
+                }}
+                onMouseEnter={() => {
+                  setHoverTarget('revertChanges');
+                }}
+                onMouseLeave={() => {
+                  setHoverTarget(null);
+                }}
+              >
+                {revertLabel}
+              </button>
+            </div>
+          )}
+          {footerInTable ? footer : null}
         </div>
 
-      {footer}
+      {footerInTable ? null : footer}
     </>
   );
-  return bare ? content : (
-    <section className={accountFormClass.section(panelMarginClass, accountPanelBorderClass)}>
-      {content}
-    </section>
-  );
+  return content;
 }

@@ -2670,7 +2670,7 @@ function MeritWalletInner({
       ? ({ ...listedActive, name: activeAccountName || listedActive.name, symbol: activeAccountSymbol || listedActive.symbol, iconSrc: activeAccountLogoURL || listedActive.iconSrc, icon: listedActive.icon ?? hostActiveEntry.icon } as typeof listedActive)
       : listedActive ?? hostActiveEntry;
   const rolesContract = rewardsHost?.contractAddress() ?? '';
-  const accountRoleSource = React.useMemo(() => ({ chainId: appChainId, contract: rolesContract }), [appChainId, rolesContract]);
+  const accountRoleSource = React.useMemo(() => ({ chainId: appChainId, contract: rolesContract, live: rewardsHost ? { rpcUrl: rewardsHost.rpcUrl, accessSource: rewardsHost.accessSource, readMode: rewardsHost.readMode } : undefined }), [appChainId, rolesContract, rewardsHost]);
   const accountRoles = useAccountRoles(activeAccountEntry?.address, appChainId, rewardsHost?.contractAddress(), rewardsHost ? { rpcUrl: rewardsHost.rpcUrl, accessSource: rewardsHost.accessSource, readMode: rewardsHost.readMode } : undefined);
   activeProfileRef.current = activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined;
   // 2026-11-29 (owner: the Settings section): with no saved setting, two defaults are filled from the network the page is on: the sell token is the native token, the buy token is the active spCoin. Everything else stays empty until it is set in Settings. A saved default is never overwritten, so this does nothing once they are there.

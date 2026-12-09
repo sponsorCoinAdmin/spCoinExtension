@@ -1,12 +1,12 @@
 // File: src/account/AgentTradingSection.tsx
 // 2026-12-08 (owner): the agent account's trading record on the Account Details screen: its Zero X and 1inch API keys, the account that receives the fee on trades made through it, and the fee rate of each engine (a slider from 0 to 1%, the slippage panel's own look).
-// An "Agent" checkbox opens it: a section of its own that starts closed (open when the account already has agent settings saved). Unchecking only hides it; saved settings stay. Every part of it is optional: whatever is left empty, a trade through this agent uses the platform's key and fee.
+// The "Register as Agent" checkbox of the account table opens it (2026-12-08). Unchecking only hides it; saved settings stay. Every part of it is optional: whatever is left empty, a trade through this agent uses the platform's key and fee.
 // Saving is signed by the agent account itself (the account service refuses anyone else); a key is never shown back, only whether one is saved.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AGENT_FEE_MAX_RATE, AGENT_FEE_STEP } from '@sponsorcoin/spcoin-common/agent';
-import { agentTradingClass, configSlippagePanelClass } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, agentRowsStyle, ensureWalletPlaceholderCss, WALLET_PLACEHOLDER_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { loadAgentView, saveAgentRecord } from '@sponsorcoin/spcoin-exchange-engine';
 const ENGINES = [{ id: 'zeroX', label: 'Zero X' }, { id: 'oneInch', label: '1inch' }];
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -19,25 +19,21 @@ const emptyDraft = (view) => ({
     key: { zeroX: '', oneInch: '' },
     clearKey: { zeroX: false, oneInch: false },
 });
-export default function AgentTradingSection({ address, editable, signIn, activeAddress }) {
+export default function AgentTradingSection({ address, editable, signIn, activeAddress, open, apiRef, onPendingChange }) {
     const [view, setView] = useState(undefined);
     const [draft, setDraft] = useState(() => emptyDraft());
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
-    const [open, setOpen] = useState(false);
     useEffect(() => {
         let cancelled = false;
         setView(undefined);
         setDraft(emptyDraft());
         setMessage('');
-        setOpen(false);
         void loadAgentView(address).then((loaded) => {
             if (cancelled)
                 return;
             setView(loaded);
             setDraft(emptyDraft(loaded));
-            if (loaded && (loaded.hasZeroXKey || loaded.hasOneInchKey || loaded.zeroXFeeRate || loaded.oneInchFeeRate || loaded.zeroXDepositAccount || loaded.oneInchDepositAccount))
-                setOpen(true);
         });
         return () => { cancelled = true; };
     }, [address]);
@@ -74,17 +70,42 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
             setView(saved);
             setDraft(emptyDraft(saved));
             setMessage('Saved.');
+            return true;
         }
         catch (err) {
             setMessage(err instanceof Error ? err.message : 'Could not save the agent record.');
+            return false;
         }
         finally {
             setSaving(false);
         }
     };
-    return (_jsxs("div", { className: agentTradingClass.section, id: "agent-trading-section", children: [_jsxs("label", { className: agentTradingClass.header, title: "Optional: this account's own API keys, fee accounts and fee rates for trades made through it", htmlFor: "agent-trading-checkbox", children: [_jsxs("span", { children: ["Agent ", _jsx("span", { className: agentTradingClass.optional, children: "(optional trading settings)" })] }), _jsx("input", { type: "checkbox", id: "agent-trading-checkbox", className: agentTradingClass.checkbox, checked: open, onChange: (e) => setOpen(e.target.checked) })] }), open ? _jsxs(_Fragment, { children: [_jsx("div", { className: agentTradingClass.note, children: "Everything here is optional. Anything left empty uses the platform's key and fee." }), ENGINES.map(({ id, label }) => {
-                        const hasKey = id === 'zeroX' ? view?.hasZeroXKey : view?.hasOneInchKey;
-                        const err = depositError(id);
-                        return (_jsxs("div", { className: "flex flex-col gap-[6px]", children: [_jsx("div", { className: agentTradingClass.engine, children: label }), _jsxs("div", { className: agentTradingClass.keyRow, children: [_jsx("input", { type: "password", autoComplete: "off", spellCheck: false, disabled: !editable || saving || draft.clearKey[id], value: draft.key[id], onChange: (e) => setDraft({ ...draft, key: { ...draft.key, [id]: e.target.value } }), placeholder: hasKey ? `${label} API key saved (type to replace)` : `${label} API key`, title: `${label} API key: kept on the server, never shown again`, className: agentTradingClass.input }), hasKey && editable ? (_jsx("button", { type: "button", className: agentTradingClass.clear, disabled: saving, onClick: () => setDraft({ ...draft, key: { ...draft.key, [id]: '' }, clearKey: { ...draft.clearKey, [id]: !draft.clearKey[id] } }), children: draft.clearKey[id] ? 'Keep' : 'Clear' })) : null] }), _jsx("input", { type: "text", spellCheck: false, disabled: !editable || saving, value: draft.deposit[id], onChange: (e) => setDraft({ ...draft, deposit: { ...draft.deposit, [id]: e.target.value } }), placeholder: `${label} deposit account (receives the fee)`, title: `The account that receives the ${label} fee on trades made through this agent`, className: err ? agentTradingClass.inputError : agentTradingClass.input }), err ? _jsx("div", { className: agentTradingClass.error, children: err }) : null, _jsxs("div", { className: configSlippagePanelClass.divCONFIGSLIPPAGEPANEL, children: [_jsx("input", { type: "range", title: `${label} fee on trades made through this agent`, className: configSlippagePanelClass.input, min: 0, max: MAX_BPS, step: STEP_BPS, disabled: !editable || saving, value: draft.feeBps[id], onChange: (e) => setDraft({ ...draft, feeBps: { ...draft.feeBps, [id]: Number(e.target.value) } }) }), _jsx("div", { className: configSlippagePanelClass.div }), _jsxs("div", { className: configSlippagePanelClass.div2, children: ["Fee:", _jsx("div", { children: percent(draft.feeBps[id]) })] })] })] }, id));
-                    }), _jsxs("div", { className: agentTradingClass.note, children: ["The fee is the most an agent charges on a trade made through it, up to ", percent(MAX_BPS), ". It is shown to the trader before they confirm. Saving is signed by this account."] }), editable ? _jsx("button", { type: "button", className: agentTradingClass.save, disabled: !changed || invalid || saving, onClick: () => void save(), children: saving ? 'Saving...' : 'Save Agent Trading' }) : null, message ? _jsx("div", { className: message === 'Saved.' ? agentTradingClass.note : agentTradingClass.error, children: message }) : null] }) : null] }));
+    const pending = open && changed && !invalid;
+    const saveRef = React.useRef(save);
+    saveRef.current = save;
+    useEffect(() => {
+        if (apiRef)
+            apiRef.current = open ? { pending, invalid: open && changed && invalid, save: () => saveRef.current() } : null;
+        onPendingChange?.(pending);
+        return () => { if (apiRef)
+            apiRef.current = null; };
+    });
+    if (!open)
+        return null;
+    // 2026-12-09 (owner): the agent data is drawn as more rows of the account table (same label / value cells, alternating row colours), under the Revert Changes row. Every row is a grid child of that table, so each cell has its own colour.
+    ensureWalletPlaceholderCss();
+    let rowNo = 0;
+    const row = (key, label, value) => {
+        const zebra = (rowNo++ % 2 === 0 ? 'a' : 'b');
+        return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: label }), _jsx("div", { style: accountTableStyle.value(zebra), children: value })] }, key));
+    };
+    const wide = (key, content) => {
+        const zebra = (rowNo++ % 2 === 0 ? 'a' : 'b');
+        return _jsx("div", { style: accountTableStyle.wideRow(zebra), children: content }, key);
+    };
+    return (_jsxs("div", { style: accountTableStyle.contents, id: "agent-trading-section", children: [wide('note', _jsx("div", { style: agentRowsStyle.note, children: "Everything here is optional. Anything left empty uses the platform's key and fee." })), ENGINES.map(({ id, label }) => {
+                const hasKey = id === 'zeroX' ? view?.hasZeroXKey : view?.hasOneInchKey;
+                const err = depositError(id);
+                return (_jsxs(React.Fragment, { children: [row(`${id}-key`, `${label} API Key`, (_jsxs("div", { style: agentRowsStyle.keyRow, children: [_jsx("input", { type: "password", autoComplete: "off", spellCheck: false, disabled: !editable || saving || draft.clearKey[id], value: draft.key[id], onChange: (e) => setDraft({ ...draft, key: { ...draft.key, [id]: e.target.value } }), placeholder: hasKey ? 'Saved (type to replace)' : 'Optional', title: `${label} API key: kept on the server, never shown again`, className: WALLET_PLACEHOLDER_CLASS.muted, style: agentRowsStyle.input(false) }), hasKey && editable ? (_jsx("button", { type: "button", style: agentRowsStyle.clear, disabled: saving, onClick: () => setDraft({ ...draft, key: { ...draft.key, [id]: '' }, clearKey: { ...draft.clearKey, [id]: !draft.clearKey[id] } }), children: draft.clearKey[id] ? 'Keep' : 'Clear' })) : null] }))), row(`${id}-deposit`, `${label} Deposit`, (_jsxs(_Fragment, { children: [_jsx("input", { type: "text", spellCheck: false, disabled: !editable || saving, value: draft.deposit[id], onChange: (e) => setDraft({ ...draft, deposit: { ...draft.deposit, [id]: e.target.value } }), placeholder: "Account that receives the fee", title: `The account that receives the ${label} fee on trades made through this agent`, className: WALLET_PLACEHOLDER_CLASS.muted, style: agentRowsStyle.input(!!err) }), err ? _jsx("div", { style: agentRowsStyle.error, children: err }) : null] }))), row(`${id}-fee`, `${label} Fee`, (_jsxs("div", { style: agentRowsStyle.slider, children: [_jsx("input", { type: "range", title: `${label} fee on trades made through this agent`, style: agentRowsStyle.sliderInput, min: 0, max: MAX_BPS, step: STEP_BPS, disabled: !editable || saving, value: draft.feeBps[id], onChange: (e) => setDraft({ ...draft, feeBps: { ...draft.feeBps, [id]: Number(e.target.value) } }) }), _jsx("div", { style: agentRowsStyle.sliderGap }), _jsxs("div", { style: agentRowsStyle.sliderFee, children: ["Fee:", _jsx("div", { children: percent(draft.feeBps[id]) })] })] })))] }, id));
+            }), wide('fee-note', _jsxs("div", { style: agentRowsStyle.note, children: ["The fee is the most an agent charges on a trade made through it, up to ", percent(MAX_BPS), ". It is shown to the trader before they confirm. Saving is signed by this account."] })), message ? wide('message', _jsx("div", { style: message === 'Saved.' ? agentRowsStyle.note : agentRowsStyle.error, children: message })) : null] }));
 }

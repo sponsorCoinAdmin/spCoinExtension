@@ -24,7 +24,7 @@
 
 'use client';
 
-import { menuTabStyle, panelPartClass, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { menuTabStyle, WALLET_CLASS, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import { usePinchDisplay } from '@sponsorcoin/spcoin-panels';
 import React, { useRef, useState } from 'react';
 
@@ -176,7 +176,7 @@ export function TabRow({
       <style>{menuTabStyle.hideScrollbarRule}</style>
       <div
         ref={rowRef}
-        className={panelPartClass.menuTabRow}
+        className={WALLET_CLASS.menuTabRow}
         style={menuTabStyle.row}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

@@ -6,7 +6,6 @@
 'use client';
 
 import { useRef } from 'react';
-import { avatarPanelClass } from '@sponsorcoin/spcoin-common/styles';
 import type { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import DetailScreenLayout from './DetailScreenLayout';
 import type { CachedImageKind } from '../refresh/refreshReact';
@@ -27,7 +26,6 @@ export interface MetaDetailScreenProps {
   /** The image cache section the logo comes from. */
   imageKind: CachedImageKind;
   /** Draw the image without the navy box (a network logo is a complete round brand mark). */
-  plainLogo?: boolean;
   /** The id of the screen's own element (NETWORK_PANEL, TOKEN_PANEL): there is no box around the screen to carry it. */
   screenId?: string;
   /** The image's box follows the image's own proportions (a wide logo has no empty bands above and below it). */
@@ -41,7 +39,7 @@ export interface MetaDetailScreenProps {
 
 const noop = () => undefined;
 
-export default function MetaDetailScreen({ logoFlag, metaFlag, logoId, metaId, logoSrc, logoAlt, toggleLabel, rows, plainLogo, fitImageShape, imageKind, screenId, tBuffer, bBuffer, rBuffer, lBuffer }: MetaDetailScreenProps) {
+export default function MetaDetailScreen({ logoFlag, metaFlag, logoId, metaId, logoSrc, logoAlt, toggleLabel, rows, fitImageShape, imageKind, screenId, tBuffer, bBuffer, rBuffer, lBuffer }: MetaDetailScreenProps) {
   // the avatar panel wants a file input ref; nothing is uploaded here
   const fileInputRef = useRef<HTMLInputElement>(null);
   return (
@@ -60,7 +58,6 @@ export default function MetaDetailScreen({ logoFlag, metaFlag, logoId, metaId, l
       avatar={{
         logoPreviewSrc: logoSrc,
         previewAlt: logoAlt,
-        previewBoxClass: plainLogo ? avatarPanelClass.previewBoxPlain : undefined,
         connected: true,
         isEditMode: false,
         inputLocked: true,

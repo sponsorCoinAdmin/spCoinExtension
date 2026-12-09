@@ -172,12 +172,16 @@ export function useAvatarPreviewSize(
           current === availableSectionHeight ? current : availableSectionHeight,
         );
       }
-      const availableWidth = Math.min(rect.width, maxPreviewSize) - previewSizeBuffer;
+      // 2026-12-08: the wallet frame scales itself with CSS zoom (display size / browser-zoom compensation). Measured rects are then in screen pixels while the size we return is applied in the element's own (zoomed) CSS pixels,
+      // so every measurement is divided by the zoom the section sits under (its screen width over its own layout width); 1 when nothing is zoomed.
+      const ownWidth = (section as HTMLElement).offsetWidth;
+      const zoom = ownWidth > 0 && sectionRect.width > 0 ? sectionRect.width / ownWidth : 1;
+      const availableWidth = Math.min(rect.width / zoom, maxPreviewSize) - previewSizeBuffer;
       const availableHeight =
-        (availableSectionHeight > 0 ? availableSectionHeight : sectionRect.height) -
+        ((availableSectionHeight > 0 ? availableSectionHeight : sectionRect.height) -
         headingHeight -
         selectedRowHeight -
-        controlsRect.height -
+        controlsRect.height) / zoom -
         (previewControlGapBuffer ?? (hasSelectedRow ? 0 : 16)) -
         previewHeightBuffer;
       const effectiveMinPreviewSize =

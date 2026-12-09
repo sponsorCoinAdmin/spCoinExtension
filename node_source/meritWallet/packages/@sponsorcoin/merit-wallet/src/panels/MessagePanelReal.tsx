@@ -22,9 +22,9 @@ import type { ErrorMessage, MessageAccountEntry, MessageTokenEntry } from '@spon
 import { MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
 import { usePanelVisible, usePanelTree, getPanelOpenLog, describePanelOpen, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { errorPanelDisplayStore } from './errorPanelDisplayStore';
-import { MESSAGE_STATUS_STYLES, classifyMessageStatus, SmallYellowButton, TokenLogo, useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
+import { classifyMessageStatus, SmallYellowButton, TokenLogo, useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import MessageDetailsSection from './MessageDetailsSection';
-import { messagePanelClass, tableDataScaleZoomStyle, mergeStyle, walletPartClass, transactionConfirmPanelStyle, messageContractLogoStyle, removeAccountStyle, dialogStyle, acknowledgeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { messagePanelStyle, mergeStyles, tableDataScaleZoomStyle, mergeStyle, transactionConfirmPanelStyle, messageContractLogoStyle, removeAccountStyle, dialogStyle, acknowledgeStyle } from '@sponsorcoin/spcoin-common/styles';
 import AcknowledgeDialog from './AcknowledgeDialog';
 import { scheduleClipboardClear } from './clipboardClear';
 import { Eye, EyeOff } from 'lucide-react';
@@ -57,7 +57,7 @@ function MessageText({ text, chainId }: { text: string; chainId: number }) {
 function CollapsibleSection({ heading, items, wrap, defaultOpen }: { heading: string; items: string[]; wrap: boolean; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen);
   return (
-    <div className={messagePanelClass.block}>
+    <div style={messagePanelStyle.block}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -67,7 +67,7 @@ function CollapsibleSection({ heading, items, wrap, defaultOpen }: { heading: st
         <span aria-hidden="true">{open ? '▾' : '▸'}</span> {heading}
       </button>
       {open && (
-        <ul className={messagePanelClass.text(wrap)} style={collapsibleSectionStyle.list}>
+        <ul style={mergeStyles(messagePanelStyle.text(wrap), collapsibleSectionStyle.list)}>
           {items.map((item, i) => <li key={i} style={collapsibleSectionStyle.item}>{item}</li>)}
         </ul>
       )}
@@ -221,7 +221,7 @@ function ApprovalDecisionRow({ pendingApproval, light = false }: { pendingApprov
       .finally(() => setKeyBusy(false));
   };
   return (
-    <div className={messagePanelClass.block}>
+    <div style={messagePanelStyle.block}>
       {asking && (
         <AcknowledgeDialog
           ack={asking}
@@ -375,22 +375,20 @@ export default function MessagePanelReal({
     markerIndex >= 0 ? bodyText.slice(markerIndex + MESSAGE_ACCOUNTS_MARKER.length).replace(/^\n+/, '') : '';
 
   const hasSource = Boolean(errorMessage?.source);
-  const styles = MESSAGE_STATUS_STYLES[kind];
 
   return (
-    <div className={messagePanelClass.outer}>
+    <div style={messagePanelStyle.outer}>
       <div
         id="MESSAGE_PANEL"
         ref={pinchMessage.ref}
-        style={mergeStyle(tableDataScaleZoomStyle(messageScale), pinchMessage.style)}
-        className={messagePanelClass.box(isUnsupportedNetworkError, styles.border, styles.bg, styles.text)}
+        style={mergeStyles(messagePanelStyle.box(isUnsupportedNetworkError, kind), mergeStyle(tableDataScaleZoomStyle(messageScale), pinchMessage.style))}
         role={kind === 'error' ? 'alert' : 'status'}
         aria-live={kind === 'error' ? 'assertive' : 'polite'}
       >
-        <div className={messagePanelClass.titleRow}>
+        <div style={messagePanelStyle.titleRow}>
           {/* a message with its own heading shows it in the wallet's PANEL_TITLE, not here */}
-          <h3 className={messagePanelClass.title}>{kind !== 'warning' && !errorMessage?.title ? title : ''}</h3>
-          <div className={messagePanelClass.buttons}>
+          <h3 style={messagePanelStyle.title}>{kind !== 'warning' && !errorMessage?.title ? title : ''}</h3>
+          <div style={messagePanelStyle.buttons}>
             <SmallYellowButton
               title="Copy message"
               onClick={async () => {
@@ -422,17 +420,17 @@ export default function MessagePanelReal({
           </div>
         </div>
 
-        <div ref={bodyRef} className={messagePanelClass.body}>
+        <div ref={bodyRef} style={messagePanelStyle.body}>
         {bodyHead && (
-        <div className={messagePanelClass.block}>
-          <p className={messagePanelClass.text(wrap, isUnsupportedNetworkError ? walletPartClass.unsupportedTop : '')}>
+        <div style={messagePanelStyle.block}>
+          <p style={messagePanelStyle.text(wrap, isUnsupportedNetworkError)}>
             <MessageText text={bodyHead} chainId={appChainId} />
           </p>
         </div>
         )}
 
         {errorMessage?.installUrl && (
-          <div className={messagePanelClass.block}>
+          <div style={messagePanelStyle.block}>
             <SmallYellowButton title={errorMessage.installLabel ?? 'Install'} onClick={() => platform.openUrl(errorMessage.installUrl!)}>
               {errorMessage.installLabel ?? 'Install'}
             </SmallYellowButton>
@@ -447,8 +445,8 @@ export default function MessagePanelReal({
 
         {/* 2026-11-11 (owner: the account comes first, then the words): text after the account rows is shown before the decision controls, which close the message */}
         {bodyTail && (
-          <div className={messagePanelClass.block}>
-            <p className={messagePanelClass.text(wrap)}>
+          <div style={messagePanelStyle.block}>
+            <p style={messagePanelStyle.text(wrap)}>
               {bodyTail}
             </p>
           </div>
@@ -457,10 +455,10 @@ export default function MessagePanelReal({
         {pendingApproval && <ApprovalDecisionRow pendingApproval={pendingApproval} light={kind === 'warning'} />}
 
         {hasSource && (
-          <div className={messagePanelClass.source}>
+          <div style={messagePanelStyle.source}>
             {errorMessage?.source && (
               <div>
-                <span className={messagePanelClass.sourceLabel}>Source:</span> {errorMessage.source}
+                <span style={messagePanelStyle.sourceLabel}>Source:</span> {errorMessage.source}
               </div>
             )}
           </div>

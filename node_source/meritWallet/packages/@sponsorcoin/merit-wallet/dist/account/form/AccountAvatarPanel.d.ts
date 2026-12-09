@@ -1,8 +1,8 @@
 import React from 'react';
 import type { ReactNode } from 'react';
 interface Props {
-    panelMarginClass: string;
-    avatarPanelBorderClass: string;
+    /** A red outline round the panel, to see its edges while laying a page out. */
+    showAllBorders?: boolean;
     avatarHeading: string;
     logoPreviewSrc: string;
     connected: boolean;
@@ -21,7 +21,6 @@ interface Props {
     minPreviewSize?: number;
     maxPreviewSize?: number;
     minControlWidth?: number;
-    uploadControlTextClassName?: string;
     previewSizeBuffer?: number;
     previewHeightBuffer?: number;
     previewControlGapBuffer?: number;
@@ -38,5 +37,5 @@ interface Props {
         append(label: string, payload: unknown): void;
     };
 }
-export default function AccountAvatarPanel({ trace, panelMarginClass, avatarPanelBorderClass, avatarHeading, logoPreviewSrc, connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, acceptedInput, logoFileInputRef, onFileChange, showImage, showButton, headingContent, selectedRowContent, minPreviewSize, maxPreviewSize, uploadControlTextClassName, previewSizeBuffer, previewHeightBuffer, previewControlGapBuffer, sectionBottomBuffer, lockSectionHeight, overflowMinPreviewSize, traceSizingLabel, fillParentHeight, sizingBoundarySelector, resizeSignal, }: Props): React.JSX.Element;
+export default function AccountAvatarPanel({ trace, showAllBorders, avatarHeading, logoPreviewSrc, connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, acceptedInput, logoFileInputRef, onFileChange, showImage, showButton, headingContent, selectedRowContent, minPreviewSize, maxPreviewSize, previewSizeBuffer, previewHeightBuffer, previewControlGapBuffer, sectionBottomBuffer, lockSectionHeight, overflowMinPreviewSize, traceSizingLabel, fillParentHeight, sizingBoundarySelector, resizeSignal, }: Props): React.JSX.Element;
 export {};

@@ -55,7 +55,7 @@ await test('a reveal is tried without a password first; the dialog opens only wh
 });
 await test('the revealed key hides again on a click and with the Hide button', () => {
   assert.match(row, /title="Click to hide" onClick=\{hide\}/);
-  assert.match(row, /onClick=\{hide\} className=\{privateKeyRowClass\.hide\}>Hide/);
+  assert.match(row, /onClick=\{hide\} style=\{privateKeyRowStyle\.hide\}>Hide/);
 });
 
 await test('the password dialog has no <form> and no submit button: inside the account form a native submit reloaded the extension page and could run the profile save', () => {
@@ -74,23 +74,25 @@ await test('2026-11-09 (owner): ONE base layout (DetailScreenLayout) draws every
   assert.match(meta, /<DetailScreenLayout\s/);
   for (const text of [screen, meta]) assert.doesNotMatch(text, /<AccountAvatarPanel|<DetailImageBlock|accountBody\(|id="ACTIVE_ACCOUNT_BODY"/, 'the layout is not copied into a screen');
   // the layout owns the body, the two flagged blocks and the toggle; the picture block is DetailImageBlock
-  assert.match(layout, /id="ACTIVE_ACCOUNT_BODY" className=\{walletPartClass\.accountBody\(activeBody\)\}/);
+  assert.match(layout, /id="ACTIVE_ACCOUNT_BODY" style=\{accountScreenStyle\.body\(activeBody, !!tightGap\)\}/);
   assert.match(layout, /usePanelVisible\(logoFlag\)/);
   assert.match(layout, /usePanelVisible\(metaFlag\)/);
   assert.match(layout, /onToggle=\{\(\) => setPanelVisible\(metaFlag, !metaVisible, toggleTrace\)\}/);
   assert.match(layout, /<DetailImageBlock\s+id=\{logoId\}/);
   assert.doesNotMatch(layout, /import .*AccountAvatarPanel|<AccountAvatarPanel/);
   // the shared limits live in the block
-  // 2026-11-24 (owner): the detail screens' picture panel is as wide as the screen gives it (2px at each side) and scrolls, so the block no longer sizes itself through useAvatarPreviewSize
-  assert.doesNotMatch(blockSrc(), /useAvatarPreviewSize\(/);
+  // 2026-12-08 (owner): the picture and its button row must fit the parent, so the block sizes itself through useAvatarPreviewSize (it was dropped 2026-11-24 and the picture overflowed)
+  assert.match(blockSrc(), /useAvatarPreviewSize\(/);
+  assert.match(blockSrc(), /Not to be removed, Required for Image Scalling/);
+  assert.match(hookSrc(), /const zoom = /);
 });
 
 await test('2026-11-09 (owner: no unnecessary wrappers): from the screen to the picture there is the screen (the <form> itself when it submits), the body, the logo block, the picture box, the picture: no section, column, stage, controls or button-wrap boxes', () => {
   const layout = read(PKG, 'src', 'account', 'DetailScreenLayout.tsx');
-  assert.match(layout, /<form id=\{screenId\} onSubmit=\{onSubmit\} className=\{accountDetailClass\.screen\}>\s+\{body\}/);
-  assert.doesNotMatch(layout, /accountDetailClass\.form/);
+  assert.match(layout, /<form id=\{screenId\} onSubmit=\{onSubmit\} style=\{accountScreenStyle\.screen\}>\s+\{body\}/);
+  assert.doesNotMatch(layout, /accountScreenStyle\.form/);
   const block = blockSrc();
-  assert.match(block, /<div id=\{id\} className=\{last \? accountDetailClass\.imageBlockLast : accountDetailClass\.imageBlock\}>[\s\S]*?<AvatarPicture/);
+  assert.match(block, /<div id=\{id\} ref={blockRef} style=\{accountScreenStyle\.imageBlock\(last\)\}>[\s\S]*?<AvatarPicture/);
   assert.match(block, /<AvatarControls\s/);
   assert.match(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /<AvatarPicture\s[\s\S]*<AvatarControls\s/, 'the avatar panel draws the same two pieces: the button row exists once');
   assert.doesNotMatch(block, /avatarPanelClass\.(section|column|stage|controls)\b/);
@@ -98,25 +100,34 @@ await test('2026-11-09 (owner: no unnecessary wrappers): from the screen to the 
   assert.doesNotMatch(block, /<section/);
   // the avatar panel (the web's Edit / Create Account pages) keeps its structure and its own sizing
   const panel = read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx');
-  assert.match(panel, /avatarPanelClass\.column\(fillParentHeight\)/);
-  assert.match(panel, /ref=\{previewStageRef\} className=\{avatarPanelClass\.stage\}/);
+  assert.match(panel, /avatarPanelStyle\.column\(fillParentHeight\)/);
+  assert.match(panel, /ref=\{previewStageRef\} style=\{avatarPanelStyle\.stage\}/);
 });
 
 await test('2026-11-09 (owner): the top yellow button is split; the second half is "Account Meta" for an account (a toggle of the role\'s meta flag), "Token Meta" and "Network Meta" for the read-only screens', () => {
-  assert.match(screen, /toggleLabel: 'Account Meta'/);
+  assert.doesNotMatch(screen, /actionButton:|ChevronUp|setTableOpen/);
+  assert.doesNotMatch(screen, /toggleLabel: 'Account Meta'/);
+  assert.match(screen, /metaOpen/);
+  assert.match(screen, /aboveHeader=\{[\s\S]*?<AccountRolesRow/);
+  assert.match(screen, /belowButtons=\{<AgentTradingSection/);
+  assert.doesNotMatch(screen, /SponsoredAmountLine|StakedAmountReceivedLine/);
+  assert.doesNotMatch(read(PKG, 'src', 'account', 'AgentTradingSection.tsx'), /agentTradingClass.save/);
+  assert.match(screen, /onSubmit=\{submitAll\}/);
+  assert.match(screen, /footerInTable/);
+  assert.doesNotMatch(screen, /hideSaveButton/);
+  assert.doesNotMatch(screen, /registry=\{\{/);
   assert.match(screen, /logoFlag=\{logoFlag\}\s+metaFlag=\{metaDataFlag\}/);
   const block = blockSrc();
   const controls = read(PKG, 'src', 'account', 'form', 'AvatarControls.tsx');
-  assert.match(controls, /avatarPanelClass\.splitUpload\(isUploadHovered\)/);
+  assert.match(controls, /avatarControlsStyle\.upload\(isUploadHovered, false\)/);
   assert.match(controls, /aria-pressed=\{toggleOn\}/);
-  assert.match(controls, /\{hideUpload \? null : upload\(avatarPanelClass\.splitUpload\(isUploadHovered\)\)\}/);
+  assert.match(controls, /\{hideUpload \? null : upload\(avatarControlsStyle\.upload\(isUploadHovered, false\)\)\}/);
   const token = read(PKG, 'src', 'TokenPanel.tsx');
   const network = read(PKG, 'src', 'ConnectedNetworkPanel.tsx');
   assert.match(token, /logoFlag=\{SP_COIN_DISPLAY\.TOKEN_LOGO\}\s+metaFlag=\{SP_COIN_DISPLAY\.TOKEN_META_DATA\}/);
   assert.match(token, /toggleLabel="Token Meta"/);
   assert.match(network, /logoFlag=\{SP_COIN_DISPLAY\.NETWORK_LOGO\}\s+metaFlag=\{SP_COIN_DISPLAY\.NETWORK_META_DATA\}/);
   assert.match(network, /toggleLabel="Network Meta"/);
-  assert.match(network, /plainLogo/);
 });
 await test('2026-11-09 (owner): with the meta block hidden the logo block is the last one and gets the bottom padding that gives back the active body\'s -mb-[10px]; the image reserves the same room in both states', () => {
   const layout = read(PKG, 'src', 'account', 'DetailScreenLayout.tsx');
@@ -147,7 +158,7 @@ await test('2026-11-09 (owner): the layout takes optional tBuffer/bBuffer/rBuffe
   assert.match(layout, /tBuffer\?: number;\s+bBuffer\?: number;\s+rBuffer\?: number;\s+lBuffer\?: number;/);
   assert.match(layout, /export const DEFAULT_IMAGE_BUFFER = \{ t: 0, b: 0, l: 2, r: 2 \} as const;/);
   assert.match(layout, /imageBuffer=\{\{ t: tBuffer \?\? DEFAULT_IMAGE_BUFFER\.t, b: bBuffer \?\? DEFAULT_IMAGE_BUFFER\.b, r: rBuffer \?\? DEFAULT_IMAGE_BUFFER\.r, l: lBuffer \?\? DEFAULT_IMAGE_BUFFER\.l \}\}/);
-  assert.match(blockSrc(), /detailImagePanelStyle\.picture\(imageBuffer\)/);
+  assert.match(blockSrc(), /detailImagePanelStyle\.picture\(imageBuffer, previewSize\)/);
   assert.match(read(PKG, 'src', 'account', 'MetaDetailScreen.tsx'), /lBuffer=\{lBuffer\}/);
   // the network screen relies on the defaults: it sets none of its own
   assert.doesNotMatch(read(PKG, 'src', 'ConnectedNetworkPanel.tsx'), /[tblr]Buffer=/);
@@ -183,7 +194,7 @@ await test('2026-11-09 (owner): a logo screen can ask for the image\'s box to fo
   assert.match(hook, /Math\.min\(availableWidth, fitWidthFromHeight, maxPreviewSize\)/);
   assert.match(block, /setImageAspect\(naturalWidth \/ naturalHeight\)/);
   assert.match(read(PKG, 'src', 'account', 'MetaDetailScreen.tsx'), /fitImageShape,\s+toggleLabel/);
-  assert.match(read(PKG, 'src', 'ConnectedNetworkPanel.tsx'), /plainLogo\s+fitImageShape/);
+  assert.match(read(PKG, 'src', 'ConnectedNetworkPanel.tsx'), /fitImageShape/);
   assert.doesNotMatch(read(PKG, 'src', 'TokenPanel.tsx'), /fitImageShape/);
 });
 

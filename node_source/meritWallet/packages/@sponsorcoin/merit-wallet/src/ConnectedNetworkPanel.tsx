@@ -12,7 +12,7 @@
 // A host that passes nothing gets the registry defaults, which is what the extension uses.
 'use client';
 
-import { tokenRowClass, tokenRowStyle } from '@sponsorcoin/spcoin-common/styles';
+import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
@@ -134,9 +134,9 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
   if (!chainId) {
     return (
       <div id="NETWORK_PANEL">
-        <div className={tokenRowClass.empty} style={tokenRowStyle.text}>
-          <p className={tokenRowClass.emptyTitle}>No network selected.</p>
-          <p className={tokenRowClass.emptyText}>Select a network to view its details.</p>
+        <div style={mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text)}>
+          <p style={tokenRowPartStyle.emptyTitle}>No network selected.</p>
+          <p style={tokenRowPartStyle.emptyText}>Select a network to view its details.</p>
         </div>
       </div>
     );
@@ -153,9 +153,9 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
       return {
         label: f.label,
         value: (
-          <span className={tokenRowClass.cell}>
+          <span style={tokenRowPartStyle.cell}>
             <a href={f.value} target="_blank" rel="noopener noreferrer"
-              className={tokenRowClass.link}>
+              className={WALLET_CLASS.link} style={tokenRowPartStyle.link}>
               {f.value}
             </a>
             <CopyBtn text={f.value} />
@@ -182,7 +182,6 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
       toggleLabel="Network Meta"
       imageKind="network"
       rows={rows}
-      plainLogo
       fitImageShape
     />
   );

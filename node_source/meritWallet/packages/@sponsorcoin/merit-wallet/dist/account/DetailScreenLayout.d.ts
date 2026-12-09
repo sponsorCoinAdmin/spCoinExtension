@@ -28,6 +28,12 @@ export interface DetailScreenLayoutProps {
     activeBody?: boolean;
     /** Anything that changes the room for the image (it is measured again when this changes), besides the two header flags the layout watches itself. */
     resizeKey?: string;
+    /** 2026-12-08 (owner): drawn under the picture's button row and above the table, always visible (the Account screen's role boxes). */
+    belowImage?: React.ReactNode;
+    /** 2026-12-09 (owner): 2px (the button box's border and the controls' padding) between the picture's button row and the table, instead of the body's usual gap. */
+    tightGap?: boolean;
+    /** 2026-12-08 (owner): the screen decides whether its table is open (the Account screen starts closed; Edit Account / Close Account toggles it); omitted: the meta flag decides. */
+    metaOpen?: boolean;
     /** The words the panel-tree trace shows for the toggle. */
     toggleTrace: string;
     /** Optional px kept clear between the image box's edges and the image: top, bottom, right, left. A screen that sets none gets DEFAULT_IMAGE_BUFFER (top 0, bottom 0, left 2, right 2); one that sets some gets the default for the rest. */
@@ -36,4 +42,4 @@ export interface DetailScreenLayoutProps {
     rBuffer?: number;
     lBuffer?: number;
 }
-export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody, resizeKey, toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }: DetailScreenLayoutProps): React.JSX.Element;
+export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody, resizeKey, belowImage, tightGap, metaOpen, toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }: DetailScreenLayoutProps): React.JSX.Element;

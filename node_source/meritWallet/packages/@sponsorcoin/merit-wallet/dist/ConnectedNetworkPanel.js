@@ -12,7 +12,7 @@
 // A host that passes nothing gets the registry defaults, which is what the extension uses.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { tokenRowClass, tokenRowStyle } from '@sponsorcoin/spcoin-common/styles';
+import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
@@ -98,7 +98,7 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
     if (!vNetworkPanel)
         return null;
     if (!chainId) {
-        return (_jsx("div", { id: "NETWORK_PANEL", children: _jsxs("div", { className: tokenRowClass.empty, style: tokenRowStyle.text, children: [_jsx("p", { className: tokenRowClass.emptyTitle, children: "No network selected." }), _jsx("p", { className: tokenRowClass.emptyText, children: "Select a network to view its details." })] }) }));
+        return (_jsx("div", { id: "NETWORK_PANEL", children: _jsxs("div", { style: mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text), children: [_jsx("p", { style: tokenRowPartStyle.emptyTitle, children: "No network selected." }), _jsx("p", { style: tokenRowPartStyle.emptyText, children: "Select a network to view its details." })] }) }));
     }
     const resolvedNetwork = { ...network, ...info };
     const logoURL = (resolvedNetwork.logoURL ?? '').toString().trim();
@@ -109,7 +109,7 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
         if (f.kind === 'url') {
             return {
                 label: f.label,
-                value: (_jsxs("span", { className: tokenRowClass.cell, children: [_jsx("a", { href: f.value, target: "_blank", rel: "noopener noreferrer", className: tokenRowClass.link, children: f.value }), _jsx(CopyBtn, { text: f.value })] })),
+                value: (_jsxs("span", { style: tokenRowPartStyle.cell, children: [_jsx("a", { href: f.value, target: "_blank", rel: "noopener noreferrer", className: WALLET_CLASS.link, style: tokenRowPartStyle.link, children: f.value }), _jsx(CopyBtn, { text: f.value })] })),
             };
         }
         return { label: f.label, value: f.value };
@@ -117,5 +117,5 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
     // 2026-12-06 (owner: a throttle in Config): how fast the wallet may ask this network's server
     rows.push({ label: 'Request speed', value: _jsx(RpcSpeedPicker, { rpcUrl: (resolvedNetwork.rpcUrl ?? '').toString() }) });
     // 2026-11-09 (owner): drawn by the shared read-only screen, the twin of the Account Details screen. Network logos are already complete, self-contained circular brand marks with real transparent padding, so no navy fill behind them.
-    return (_jsx(MetaDetailScreen, { screenId: "NETWORK_PANEL", logoFlag: SP_COIN_DISPLAY.NETWORK_LOGO, metaFlag: SP_COIN_DISPLAY.NETWORK_META_DATA, logoId: "NETWORK_LOGO", metaId: "NETWORK_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Network Meta", imageKind: "network", rows: rows, plainLogo: true, fitImageShape: true }));
+    return (_jsx(MetaDetailScreen, { screenId: "NETWORK_PANEL", logoFlag: SP_COIN_DISPLAY.NETWORK_LOGO, metaFlag: SP_COIN_DISPLAY.NETWORK_META_DATA, logoId: "NETWORK_LOGO", metaId: "NETWORK_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Network Meta", imageKind: "network", rows: rows, fitImageShape: true }));
 }

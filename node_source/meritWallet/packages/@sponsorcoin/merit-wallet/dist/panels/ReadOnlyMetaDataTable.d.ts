@@ -9,11 +9,7 @@ export interface ReadOnlyMetaDataTableProps {
     logoAlt?: string;
     logoVisible?: boolean;
     id?: string;
-    className?: string;
-    logoBackgroundClassName?: string;
-    logoContainerClassName?: string;
-    logoRoundedClassName?: string;
-    logoContainerSizeClassName?: string;
-    logoSizeClassName?: string;
+    /** 'default' = the framed square logo card; 'info' = the full-width badge of the Merit info panel. */
+    logoVariant?: 'default' | 'info';
 }
-export default function ReadOnlyMetaDataTable({ rows, logoURL, logoAlt, logoVisible, id, className, logoBackgroundClassName, logoContainerClassName, logoRoundedClassName, logoContainerSizeClassName, logoSizeClassName, }: ReadOnlyMetaDataTableProps): React.JSX.Element;
+export default function ReadOnlyMetaDataTable({ rows, logoURL, logoAlt, logoVisible, id, logoVariant, }: ReadOnlyMetaDataTableProps): React.JSX.Element;

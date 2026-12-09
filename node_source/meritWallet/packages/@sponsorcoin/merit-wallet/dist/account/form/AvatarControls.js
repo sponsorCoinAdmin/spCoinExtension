@@ -7,21 +7,21 @@
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useState } from 'react';
-import { avatarPanelClass } from '@sponsorcoin/spcoin-common/styles';
+import { avatarControlsStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import DisconnectedControl from './DisconnectedControl';
-export default function AvatarControls({ connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, acceptedInput, textClass, showButton = true, hideUpload = false, toggleLabel, toggleOn = true, onToggle, controlRef, }) {
+export default function AvatarControls({ connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, acceptedInput, showButton = true, hideUpload = false, toggleLabel, toggleOn = true, actionButton, compactButton = false, compactStyle, onToggle, controlRef, }) {
     const [isUploadHovered, setIsUploadHovered] = useState(false);
     const ref = (element) => {
         if (controlRef)
             controlRef.current = element;
     };
-    const upload = (className) => (_jsx("button", { type: "button", ref: toggleLabel ? undefined : ref, "aria-disabled": !connected, disabled: !connected, className: className, title: isLoading ? loadingInputMessage : previewButtonLabel, onClick: () => {
+    const upload = (style) => (_jsx("button", { type: "button", ref: toggleLabel || actionButton || compactButton ? undefined : ref, "aria-disabled": !connected, disabled: !connected, style: style, title: isLoading ? loadingInputMessage : previewButtonLabel, onClick: () => {
             if (!isEditMode || inputLocked)
                 return;
             if (!logoFileInputRef.current)
                 return;
             logoFileInputRef.current.value = '';
             logoFileInputRef.current.click();
-        }, onMouseEnter: () => setIsUploadHovered(true), onMouseLeave: () => setIsUploadHovered(false), children: _jsx("span", { className: textClass, children: previewButtonLabel }) }));
-    return (_jsxs(_Fragment, { children: [_jsx("input", { ref: logoFileInputRef, id: "logoFileUpload", type: "file", accept: acceptedInput, className: avatarPanelClass.hidden, "aria-label": "Account logo file upload", title: "Select account logo file", onChange: onFileChange }), !showButton ? null : !connected ? (_jsx("div", { ref: ref, className: avatarPanelClass.buttonWrap, children: _jsx(DisconnectedControl, { message: "Wallet Connection Required", className: avatarPanelClass.buttonWrap }) })) : toggleLabel ? (_jsxs("div", { ref: ref, className: avatarPanelClass.buttonSplit, children: [hideUpload ? null : upload(avatarPanelClass.splitUpload(isUploadHovered)), _jsx("button", { type: "button", "aria-pressed": toggleOn, className: avatarPanelClass.splitToggle(toggleOn), title: toggleOn ? `Hide ${toggleLabel}` : `Show ${toggleLabel}`, onClick: onToggle, children: _jsx("span", { className: textClass, children: toggleLabel }) })] })) : (upload(avatarPanelClass.uploadButton({ isEditMode, isUploadHovered, inputLocked })))] }));
+        }, onMouseEnter: () => setIsUploadHovered(true), onMouseLeave: () => setIsUploadHovered(false), children: _jsx("span", { style: avatarControlsStyle.text, children: previewButtonLabel }) }));
+    return (_jsxs(_Fragment, { children: [_jsx("input", { ref: logoFileInputRef, id: "logoFileUpload", type: "file", accept: acceptedInput, style: avatarControlsStyle.hidden, "aria-label": "Account logo file upload", title: "Select account logo file", onChange: onFileChange }), !showButton ? null : !connected ? (_jsx("div", { ref: ref, style: avatarControlsStyle.buttonWrap, children: _jsx(DisconnectedControl, { message: "Wallet Connection Required" }) })) : compactButton ? (_jsx("div", { ref: ref, style: mergeStyles(avatarControlsStyle.split, compactStyle), children: upload(avatarControlsStyle.upload(isUploadHovered, true)) })) : toggleLabel || actionButton ? (_jsxs("div", { ref: ref, style: avatarControlsStyle.split, children: [hideUpload ? null : upload(avatarControlsStyle.upload(isUploadHovered, false)), actionButton ?? (_jsx("button", { type: "button", "aria-pressed": toggleOn, style: avatarControlsStyle.toggle(toggleOn), title: toggleOn ? `Hide ${toggleLabel}` : `Show ${toggleLabel}`, onClick: onToggle, children: _jsx("span", { style: avatarControlsStyle.text, children: toggleLabel }) }))] })) : (upload(avatarControlsStyle.single(isUploadHovered)))] }));
 }

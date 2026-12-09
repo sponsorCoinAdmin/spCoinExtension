@@ -1,1 +1,1 @@
-export declare function withRoleFlags<T>(record: T): T;
+export { withRoleFlags } from '@sponsorcoin/spcoin-exchange-engine';

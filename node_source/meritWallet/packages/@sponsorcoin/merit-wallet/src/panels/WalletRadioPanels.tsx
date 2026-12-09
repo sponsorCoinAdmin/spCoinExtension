@@ -93,7 +93,7 @@
 
 import React, { useEffect } from 'react';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
-import { panelBoxStyle, panelPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { panelBoxStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { usePanelVisible, usePanelTree, useActiveRadioPanel } from '@sponsorcoin/spcoin-exchange-engine';
 
 // 2026-09-30 — this panel's own internal bottom buffer (distinct from
@@ -143,7 +143,7 @@ export default function WalletRadioPanels({ children, activeRadioPanel }: Wallet
         style={panelBoxStyle.radioDebugFrame}
       >
         <div
-          className={panelPartClass.menuTabBody}
+          className={WALLET_CLASS.menuTabBody}
           style={listOpen || rewardsOpen ? panelBoxStyle.radioScrollBodyList : panelBoxStyle.radioScrollBody}
         >
           {children}

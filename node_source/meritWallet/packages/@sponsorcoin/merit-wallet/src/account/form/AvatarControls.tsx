@@ -7,7 +7,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { avatarPanelClass } from '@sponsorcoin/spcoin-common/styles';
+import { avatarControlsStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import DisconnectedControl from './DisconnectedControl';
 
 export interface AvatarControlsProps {
@@ -20,8 +20,6 @@ export interface AvatarControlsProps {
   logoFileInputRef: React.RefObject<HTMLInputElement>;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   acceptedInput: string;
-  /** The class of the words inside a button. */
-  textClass: string;
   /** Draw the buttons at all (the avatar panel can hide them). */
   showButton?: boolean;
   /** A READ-ONLY screen: no upload button, the toggle alone. */
@@ -29,6 +27,12 @@ export interface AvatarControlsProps {
   /** The second button ("Account Meta"): a toggle; omitted = the upload button alone. */
   toggleLabel?: string;
   toggleOn?: boolean;
+  /** 2026-12-08: a ready-made button drawn in the second place instead of the toggle (the account screen's Edit Account). */
+  actionButton?: React.ReactNode;
+  /** 2026-12-08 (owner): the upload button alone, but as high as the form's Revert Changes button (the split box's height: py-2, text-xs). */
+  compactButton?: boolean;
+  /** Style of the compact button's box: the table's zoom (Meta Table Size), so the button is as high as the table's own Update Account / Revert Changes row. */
+  compactStyle?: React.CSSProperties;
   onToggle?: () => void;
   /** Receives the control element (the split box, the single button or the notice). */
   controlRef?: React.MutableRefObject<HTMLElement | null>;
@@ -44,11 +48,13 @@ export default function AvatarControls({
   logoFileInputRef,
   onFileChange,
   acceptedInput,
-  textClass,
   showButton = true,
   hideUpload = false,
   toggleLabel,
   toggleOn = true,
+  actionButton,
+  compactButton = false,
+  compactStyle,
   onToggle,
   controlRef,
 }: AvatarControlsProps) {
@@ -56,13 +62,13 @@ export default function AvatarControls({
   const ref = (element: HTMLElement | null) => {
     if (controlRef) controlRef.current = element;
   };
-  const upload = (className: string) => (
+  const upload = (style: React.CSSProperties) => (
     <button
       type="button"
-      ref={toggleLabel ? undefined : ref}
+      ref={toggleLabel || actionButton || compactButton ? undefined : ref}
       aria-disabled={!connected}
       disabled={!connected}
-      className={className}
+      style={style}
       title={isLoading ? loadingInputMessage : previewButtonLabel}
       onClick={() => {
         if (!isEditMode || inputLocked) return;
@@ -73,25 +79,31 @@ export default function AvatarControls({
       onMouseEnter={() => setIsUploadHovered(true)}
       onMouseLeave={() => setIsUploadHovered(false)}
     >
-      <span className={textClass}>{previewButtonLabel}</span>
+      <span style={avatarControlsStyle.text}>{previewButtonLabel}</span>
     </button>
   );
   return (
     <>
-      <input ref={logoFileInputRef} id="logoFileUpload" type="file" accept={acceptedInput} className={avatarPanelClass.hidden} aria-label="Account logo file upload" title="Select account logo file" onChange={onFileChange} />
+      <input ref={logoFileInputRef} id="logoFileUpload" type="file" accept={acceptedInput} style={avatarControlsStyle.hidden} aria-label="Account logo file upload" title="Select account logo file" onChange={onFileChange} />
       {!showButton ? null : !connected ? (
-        <div ref={ref} className={avatarPanelClass.buttonWrap}>
-          <DisconnectedControl message="Wallet Connection Required" className={avatarPanelClass.buttonWrap} />
+        <div ref={ref} style={avatarControlsStyle.buttonWrap}>
+          <DisconnectedControl message="Wallet Connection Required" />
         </div>
-      ) : toggleLabel ? (
-        <div ref={ref} className={avatarPanelClass.buttonSplit}>
-          {hideUpload ? null : upload(avatarPanelClass.splitUpload(isUploadHovered))}
-          <button type="button" aria-pressed={toggleOn} className={avatarPanelClass.splitToggle(toggleOn)} title={toggleOn ? `Hide ${toggleLabel}` : `Show ${toggleLabel}`} onClick={onToggle}>
-            <span className={textClass}>{toggleLabel}</span>
-          </button>
+      ) : compactButton ? (
+        <div ref={ref} style={mergeStyles(avatarControlsStyle.split, compactStyle)}>
+          {upload(avatarControlsStyle.upload(isUploadHovered, true))}
+        </div>
+      ) : toggleLabel || actionButton ? (
+        <div ref={ref} style={avatarControlsStyle.split}>
+          {hideUpload ? null : upload(avatarControlsStyle.upload(isUploadHovered, false))}
+          {actionButton ?? (
+            <button type="button" aria-pressed={toggleOn} style={avatarControlsStyle.toggle(toggleOn)} title={toggleOn ? `Hide ${toggleLabel}` : `Show ${toggleLabel}`} onClick={onToggle}>
+              <span style={avatarControlsStyle.text}>{toggleLabel}</span>
+            </button>
+          )}
         </div>
       ) : (
-        upload(avatarPanelClass.uploadButton({ isEditMode, isUploadHovered, inputLocked }))
+        upload(avatarControlsStyle.single(isUploadHovered))
       )}
     </>
   );

@@ -6,7 +6,7 @@
 
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { getWalletAssetBaseUrl, walletAssetSlug, walletAssetUrl, useWalletAsset } from '@sponsorcoin/spcoin-panels';
-import { tokenRowClass } from '@sponsorcoin/spcoin-common/styles';
+import { tokenRowPartStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import MetaDetailScreen from './MetaDetailScreen';
 import type { MetaDataRow } from '../panels/ReadOnlyMetaDataTable';
 
@@ -17,7 +17,7 @@ export default function WalletDetailScreen({ walletId, baseUrl = getWalletAssetB
   if (!info) return <p id="WALLET_PANEL">Reading {slug}...</p>;
   const rows: MetaDataRow[] = [{ label: 'Name', value: info.name }];
   if (info.type) rows.push({ label: 'Type', value: `${info.type} wallet` });
-  if (info.website) rows.push({ label: 'Website', value: <a href={info.website} target="_blank" rel="noreferrer" className={tokenRowClass.link}>{info.website}</a> });
+  if (info.website) rows.push({ label: 'Website', value: <a href={info.website} target="_blank" rel="noreferrer" className={WALLET_CLASS.link} style={tokenRowPartStyle.link}>{info.website}</a> });
   if (info.description) rows.push({ label: 'Description', value: info.description });
   if (info.supportedChains?.length) rows.push({ label: 'Supported chains', value: info.supportedChains.join(', ') });
   if (info.features?.length) rows.push({ label: 'Features', value: info.features.join(', ') });

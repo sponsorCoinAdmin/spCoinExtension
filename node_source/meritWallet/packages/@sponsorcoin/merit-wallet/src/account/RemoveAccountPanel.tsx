@@ -46,7 +46,7 @@ function clearWhenMessageCloses(): void {
   stopWatching = off;
 }
 
-export default function RemoveAccountPanel({ removal, account, onRemoved, balanceText }: { removal: AccountRemoval; account: RemoveAccountAccount; onRemoved?: (message: string) => void; /** The account's balance when it is not zero (rule X5): shown with the loss warning of a local account. */ balanceText?: string }) {
+export default function RemoveAccountPanel({ removal, account, onRemoved, balanceText, inTable = false }: { inTable?: boolean; removal: AccountRemoval; account: RemoveAccountAccount; onRemoved?: (message: string) => void; /** The account's balance when it is not zero (rule X5): shown with the loss warning of a local account. */ balanceText?: string }) {
   const { setErrorMessage } = useExchangeContext();
   const { openPanel, closePanel } = usePanelTree();
   const disabled = !!removal.disabledReason;
@@ -102,12 +102,20 @@ export default function RemoveAccountPanel({ removal, account, onRemoved, balanc
     clearWhenMessageCloses();
   };
 
+  // 2026-12-09 (owner: remove every container but the button): inside the account table the button is the table's own last row, with no box around it
+  if (inTable) {
+    return (
+      <button id="REMOVE_ACCOUNT" type="button" disabled={disabled} title={removal.disabledReason} onClick={() => { void open(); }} style={removeAccountStyle.rowButton(disabled, removal.destructive)}>
+        {removal.label}
+      </button>
+    );
+  }
   return (
     <div id="REMOVE_ACCOUNT" style={removeAccountStyle.wrap}>
       <button type="button" disabled={disabled} title={removal.disabledReason} onClick={() => { void open(); }} style={removeAccountStyle.button(disabled, removal.destructive)}>
         {removal.label}
       </button>
-      {removal.disabledReason ? <p style={removeAccountStyle.note}>{removal.disabledReason}</p> : null}
+      {/* 2026-12-08 (owner): no note text under the button; the reason stays in its tooltip (title). */}
     </div>
   );
 }

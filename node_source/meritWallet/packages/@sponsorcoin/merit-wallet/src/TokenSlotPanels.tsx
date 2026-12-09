@@ -17,7 +17,7 @@ import { useBuyTokenContract, useExchangeContext, usePanelVisible, defaultStatic
 import { getTokenMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
-import { tokenRowClass, tokenRowStyle } from '@sponsorcoin/spcoin-common/styles';
+import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 
 export function CopyBtn({ text }: { text: string }) {
   const { copy } = useCopyFeedback();
@@ -26,7 +26,7 @@ export function CopyBtn({ text }: { text: string }) {
       type="button"
       title="Copy to clipboard"
       onClick={() => copy(text)}
-      className={tokenRowClass.copy}
+      className={WALLET_CLASS.hoverWhite} style={tokenRowPartStyle.copy}
     >
       <svg xmlns="http://www.w3.org/2000/svg" width="17.6" height="17.6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -45,8 +45,8 @@ export function tokenDetailRows(contract: TokenContract) {
       return {
         label: f.label,
         value: (
-          <span className={tokenRowClass.cell}>
-            <span className={tokenRowClass.address} style={tokenRowStyle.text}>{f.value}</span>
+          <span style={tokenRowPartStyle.cell}>
+            <span style={mergeStyles(tokenRowPartStyle.address, tokenRowStyle.text)}>{f.value}</span>
             <CopyBtn text={f.value} />
           </span>
         ),
@@ -57,9 +57,9 @@ export function tokenDetailRows(contract: TokenContract) {
       return {
         label: f.label,
         value: (
-          <span className={tokenRowClass.cell}>
+          <span style={tokenRowPartStyle.cell}>
             <a href={f.value} target="_blank" rel="noopener noreferrer"
-              className={tokenRowClass.link}>
+              className={WALLET_CLASS.link} style={tokenRowPartStyle.link}>
               {f.value}
             </a>
             <CopyBtn text={f.value} />
@@ -123,9 +123,9 @@ function TokenContractDetailPanel({
   if (!tokenContract) {
     return (
       <div id={containerId}>
-        <div className={tokenRowClass.empty} style={tokenRowStyle.text}>
-          <p className={tokenRowClass.emptyTitle}>{emptyTitle}</p>
-          <p className={tokenRowClass.emptyText}>{emptySubtitle}</p>
+        <div style={mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text)}>
+          <p style={tokenRowPartStyle.emptyTitle}>{emptyTitle}</p>
+          <p style={tokenRowPartStyle.emptyText}>{emptySubtitle}</p>
         </div>
       </div>
     );

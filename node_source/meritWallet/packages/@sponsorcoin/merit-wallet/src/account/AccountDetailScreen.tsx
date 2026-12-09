@@ -10,13 +10,14 @@ import { useEffect, useRef, useState } from 'react';
 import { accountDetailStyle } from '@sponsorcoin/spcoin-common/styles';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
-import { RoleTableComponent, SponsoredAmountLine, StakedAmountReceivedLine } from '@sponsorcoin/spcoin-panels';
+import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
 import { useAccountForm, type AccountFormHost } from './form/useAccountForm';
 import AccountFormPanel from './form/AccountFormPanel';
 import DetailScreenLayout from './DetailScreenLayout';
 import AccountPrivateKeyRow, { HeldPrivateKeyRow } from './AccountPrivateKeyRow';
 import RemoveAccountPanel from './RemoveAccountPanel';
-import AgentTradingSection from './AgentTradingSection';
+import AgentTradingSection, { type AgentTradingApi } from './AgentTradingSection';
+import AccountRolesRow from './AccountRolesRow';
 import type { AccountSource } from './accountSource';
 
 export interface AccountDetailHost {
@@ -63,6 +64,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   // the host's source question is asked again for each account shown (the host object is rebuilt every render, so only the address starts a new ask)
   const hostRef = useRef(host);
   hostRef.current = host;
+  // 2026-12-08 (owner: remove the Meta chevron): the account's table is always open; the picture's button row is the Select Preview Image button alone.
   const [source, setSource] = useState<{ address: string; value: AccountSource | undefined } | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +90,20 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   }, [address, wantsBalance]);
   const balanceText = balance && balance.address.toLowerCase() === address.toLowerCase() ? balance.text : undefined;
   const editable = host.canEdit ? host.canEdit(address) : host.connected;
+  // 2026-12-08 (owner: the Sponsor and Agent boxes must work): the Sponsor box shows or hides the sponsor data (sponsored amount); it starts from the account's saved Sponsor role, and the owner's own choice holds until another account is shown. The Agent box opens the agent trading section (inside the table, under the boxes).
+  // 2026-12-09 (owner: no Save Agent Trading button): Update Account saves the agent fields first (one signed save), then the account's own.
+  const agentApi = useRef<AgentTradingApi | null>(null);
+  const [agentPending, setAgentPending] = useState(false);
+  const submitAll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const agent = agentApi.current;
+    if (agent?.pending && !(await agent.save())) return;
+    if (agent?.invalid) return;
+    await form.handleSubmit(e);
+  };
+  // 2026-12-09 (owner: no Sponsor box): the title row of the table opens and closes the whole data table
+  const [metaOpenState, setMetaOpenState] = useState<{ address: string; open: boolean } | undefined>(undefined);
+  const tableOpen = metaOpenState && metaOpenState.address === address ? metaOpenState.open : true;
   const signer = host.canEdit ? address : host.activeAddress;
   const form = useAccountForm({
     connected: editable,
@@ -106,13 +122,15 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   return (
     <DetailScreenLayout
       screenId="ACCOUNT_INFO"
-      onSubmit={form.handleSubmit}
+      tightGap
+      onSubmit={submitAll}
       activeBody={role === SP_COIN_DISPLAY.ACTIVE_ACCOUNT}
       resizeKey={String(role)}
       logoFlag={logoFlag}
       metaFlag={metaDataFlag}
       logoId="ACCOUNT_LOGO"
       metaId="ACCOUNT_META_DATA"
+      metaOpen
       toggleTrace="AccountDetailScreen:toggleAccountMeta"
       avatar={{
         logoPreviewSrc: form.logoPreviewSrc,
@@ -124,15 +142,21 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
         isLoading: form.isLoading,
         logoFileInputRef: form.logoFileInputRef,
         onFileChange: form.handleLogoFileChange,
-        toggleLabel: 'Account Meta', imageKind: 'account',
+        compactButton: true,
+        imageKind: 'account',
       }}
       table={(
         <>
           <AccountFormPanel
+            hideFields={!tableOpen}
+            belowButtons={<AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={form.registered.agents} apiRef={agentApi} onPendingChange={setAgentPending} />}
+            aboveHeader={(
+              <>
+                <AccountRolesRow editable={editable} isLoading={form.isLoading} registered={form.registered} onChange={form.setRegisteredRole} metaOpen={tableOpen} onToggleMeta={() => setMetaOpenState({ address, open: !tableOpen })} />
+              </>
+            )}
             bare
-            panelMarginClass=""
-            accountPanelBorderClass=""
-            contentWidthClass="max-w-[56rem]"
+            footerInTable
             idPrefix="account-component-"
             formHeading=""
             connected={editable}
@@ -149,7 +173,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             submitLabel={form.submitLabel}
             hasUnsavedChanges={form.hasUnsavedChanges}
             canCreateMissingAccount={form.canCreateMissingAccount}
-            disableSubmit={form.disableSubmit}
+            disableSubmit={form.disableSubmit && !agentPending}
             disableRevert={form.disableRevert}
             isRevertNoop={form.isRevertNoop}
             onPublicKeyChange={form.handlePublicKeyChange}
@@ -157,7 +181,6 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             onChange={form.handleChange}
             onFieldBlur={form.handleFieldBlur}
             onRevert={form.handleRevertChanges}
-            registry={{ recipients: form.registered.recipients, agents: form.registered.agents, onChange: form.setRegisteredRole }}
             roleTable={<RoleTableComponent account={account} accountAddress={address} />}
             privateKeyRow={accountSource?.heldBy ? (style) => <HeldPrivateKeyRow heldBy={accountSource.heldBy!} {...style} /> : showKeyRow ? (style) => <AccountPrivateKeyRow address={address} reveal={reveal} idPrefix="account-component-" {...style} /> : undefined}
             connectButton={
@@ -165,11 +188,8 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
                 <button type="button" onClick={host.connectWallet} style={accountDetailStyle.connect}>Connect Wallet</button>
               ) : undefined
             }
-            footer={accountSource?.removal ? <RemoveAccountPanel removal={accountSource.removal} balanceText={balanceText} account={{ address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }} onRemoved={(message) => host.onAccountRemoved?.(address, message)} /> : undefined}
+            footer={accountSource?.removal ? <RemoveAccountPanel inTable removal={accountSource.removal} balanceText={balanceText} account={{ address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }} onRemoved={(message) => host.onAccountRemoved?.(address, message)} /> : undefined}
           />
-          <SponsoredAmountLine account={account} />
-          <StakedAmountReceivedLine account={account} />
-          <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} />
         </>
       )}
     />

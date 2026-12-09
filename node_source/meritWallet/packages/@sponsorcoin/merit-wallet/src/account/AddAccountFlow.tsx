@@ -5,7 +5,7 @@
 // the reason (shown disabled, docs/design/accountAuthDesign.txt section 17.2.7). Whatever is added is made the active account by the host's callback, never by this component (docs/design/accountAuthDesign.txt section 17.2.6: the app does not choose the active account).
 'use client';
 
-import { accountFormClass, addAccountStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, addAccountStyle } from '@sponsorcoin/spcoin-common/styles';
 import DetailScreenLayout from './DetailScreenLayout';
 import AccountFormPanel from './form/AccountFormPanel';
 import { useEffect, useRef, useState } from 'react';
@@ -371,9 +371,6 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
               )}
               <AccountFormPanel
                 bare
-                panelMarginClass=""
-                accountPanelBorderClass=""
-                contentWidthClass="max-w-[56rem]"
                 idPrefix="account-component-"
                 formHeading=""
                 connected
@@ -381,9 +378,9 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
                 publicKey={pendingAddress || 'Made when the account is added'}
                 publicKeyLocked
                 privateKeyRow={pendingKey ? (style) => (
-                  <div className={accountFormClass.contents}>
-                    <div className={accountFormClass.labelCell(style.zebra, style.cell)}>Private Key</div>
-                    <div className={accountFormClass.valueCell(style.zebra, style.cell)}>Hidden, kept encrypted once added</div>
+                  <div style={accountTableStyle.contents}>
+                    <div style={accountTableStyle.label(style.zebra)}>Private Key</div>
+                    <div style={accountTableStyle.value(style.zebra)}>Hidden, kept encrypted once added</div>
                   </div>
                 ) : undefined}
                 formData={{ name: profile.name, symbol: profile.symbol, email: profile.email ?? '', website: profile.website ?? '', description: profile.description, recipientNetwork: [] }}

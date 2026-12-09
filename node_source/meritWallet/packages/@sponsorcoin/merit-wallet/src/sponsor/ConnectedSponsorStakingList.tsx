@@ -6,7 +6,7 @@
 // one function that sends an unstake transaction and waits for it to be mined, and account profiles for the rows. The Un-Stake walk itself is unstakeWalk.ts.
 'use client';
 
-import { panelPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { parseUnits } from 'viem';
 import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
@@ -48,7 +48,7 @@ const ROW_ACCOUNT_CELL: SponsorStakingAccountCellSlot = ({ account, mode, label,
     // 2026-11-22 (owner): the row's pill keeps the dropdown defaults (one size from AssetSelectDropDown), nothing is reset per row
   />
 );
-const ROW_AVATAR = (account: spCoinAccount) => <AccountAvatarWithOpen account={account} mode={SP_COIN_DISPLAY.RECIPIENT_ACCOUNT} className={panelPartClass.rowAvatar} />;
+const ROW_AVATAR = (account: spCoinAccount) => <AccountAvatarWithOpen account={account} mode={SP_COIN_DISPLAY.RECIPIENT_ACCOUNT} className="" style={panelPartsStyle.rowAvatar} />;
 
 export interface SponsorStakingHost {
   /** The active spCoin contract. */

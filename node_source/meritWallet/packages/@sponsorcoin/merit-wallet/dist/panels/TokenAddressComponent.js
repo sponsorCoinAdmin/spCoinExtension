@@ -21,7 +21,7 @@
 // wiring TokenSelectDropDown's own web-app wrapper already owns.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { tokenAddressClass } from '@sponsorcoin/spcoin-common/styles';
+import { tokenAddressStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
 import { useCopyFeedback } from '../platform/useCopyFeedback';
 import { Copy, Check, ChevronDown } from 'lucide-react';
@@ -40,7 +40,7 @@ export default function TokenAddressComponent({ panelId = SP_COIN_DISPLAY.TOKEN_
             return;
         copy(address);
     };
-    return (_jsxs(_Fragment, { children: [headerVisible && (_jsxs("div", { className: tokenAddressClass.header, children: [_jsx("span", { className: tokenAddressClass.headerTitle, children: blockchainName ? `${blockchainName} Network` : 'Network' }), (symbol || name) && (_jsxs("span", { className: tokenAddressClass.headerSub, children: [symbol, name ? `: ${name}` : ''] }))] })), _jsxs("div", { className: tokenAddressClass.row, children: [_jsx("div", { className: tokenAddressClass.iconBox, children: icon }), _jsxs("div", { className: tokenAddressClass.pill, children: [_jsx("span", { className: tokenAddressClass.address, title: headerVisible ? 'Hide token info' : 'Show token info', onClick: () => setHeaderVisible((v) => !v), children: address || '—' }), _jsx("button", { type: "button", onClick: onSelectClick, className: tokenAddressClass.selectButton, "aria-label": tokenListVisible ? 'Close token list' : 'Select token', children: _jsx(ChevronDown, { className: tokenAddressClass.chevron(tokenListVisible) }) })] }), _jsx("button", { type: "button", onClick: handleCopy, disabled: !address, className: tokenAddressClass.copyButton, "aria-label": "Copy token contract address", title: "Copy token contract address", children: copied
-                            ? _jsx(Check, { className: tokenAddressClass.copied })
-                            : _jsx(Copy, { className: tokenAddressClass.copy }) })] })] }));
+    return (_jsxs(_Fragment, { children: [headerVisible && (_jsxs("div", { style: tokenAddressStyle.header, children: [_jsx("span", { style: tokenAddressStyle.headerTitle, children: blockchainName ? `${blockchainName} Network` : 'Network' }), (symbol || name) && (_jsxs("span", { style: tokenAddressStyle.headerSub, children: [symbol, name ? `: ${name}` : ''] }))] })), _jsxs("div", { style: tokenAddressStyle.row, children: [_jsx("div", { style: tokenAddressStyle.iconBox, children: icon }), _jsxs("div", { style: tokenAddressStyle.pill, children: [_jsx("span", { style: tokenAddressStyle.address, title: headerVisible ? 'Hide token info' : 'Show token info', onClick: () => setHeaderVisible((v) => !v), children: address || '—' }), _jsx("button", { type: "button", onClick: onSelectClick, className: WALLET_CLASS.hoverBg, style: tokenAddressStyle.selectButton, "aria-label": tokenListVisible ? 'Close token list' : 'Select token', children: _jsx(ChevronDown, { style: tokenAddressStyle.chevron(tokenListVisible) }) })] }), _jsx("button", { type: "button", onClick: handleCopy, disabled: !address, className: WALLET_CLASS.hoverBg, style: tokenAddressStyle.copyButton(!address), "aria-label": "Copy token contract address", title: "Copy token contract address", children: copied
+                            ? _jsx(Check, { style: tokenAddressStyle.copied })
+                            : _jsx(Copy, { style: tokenAddressStyle.copy }) })] })] }));
 }

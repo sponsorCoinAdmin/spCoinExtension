@@ -16,7 +16,6 @@ export interface MetaDetailScreenProps {
     /** The image cache section the logo comes from. */
     imageKind: CachedImageKind;
     /** Draw the image without the navy box (a network logo is a complete round brand mark). */
-    plainLogo?: boolean;
     /** The id of the screen's own element (NETWORK_PANEL, TOKEN_PANEL): there is no box around the screen to carry it. */
     screenId?: string;
     /** The image's box follows the image's own proportions (a wide logo has no empty bands above and below it). */
@@ -27,4 +26,4 @@ export interface MetaDetailScreenProps {
     rBuffer?: number;
     lBuffer?: number;
 }
-export default function MetaDetailScreen({ logoFlag, metaFlag, logoId, metaId, logoSrc, logoAlt, toggleLabel, rows, plainLogo, fitImageShape, imageKind, screenId, tBuffer, bBuffer, rBuffer, lBuffer }: MetaDetailScreenProps): import("react").JSX.Element;
+export default function MetaDetailScreen({ logoFlag, metaFlag, logoId, metaId, logoSrc, logoAlt, toggleLabel, rows, fitImageShape, imageKind, screenId, tBuffer, bBuffer, rBuffer, lBuffer }: MetaDetailScreenProps): import("react").JSX.Element;

@@ -9,7 +9,7 @@
 // A screen supplies only what differs: the avatar's own props (the image, the upload button or none, the words of the toggle) and the meta block's content.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { accountDetailClass, metaTableScaleStyle, walletPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { accountScreenStyle, mergeStyles, metaTableScaleStyle } from '@sponsorcoin/spcoin-common/styles';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible, useSetPanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { useMetaTableScale, usePinchMetaTable } from '@sponsorcoin/spcoin-panels';
@@ -18,19 +18,20 @@ import { RefreshBranch } from '../refresh/refreshReact';
 /** 2026-11-09 (owner): the space (px) kept clear around the image inside its box when a screen does not set its own: 20 above, 5 below, 20 left and right. */
 /** 2026-11-24 (owner rule 1, changed from 2px to 0px; sides 20px to 2px): the box holds the picture edge to edge, top and bottom, with 2px at each side, on every detail screen. */
 export const DEFAULT_IMAGE_BUFFER = { t: 0, b: 0, l: 2, r: 2 };
-export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody = true, resizeKey = '', toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }) {
+export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody = true, resizeKey = '', belowImage, tightGap, metaOpen, toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }) {
     const menuTabHeaderOpen = usePanelVisible(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR);
     const activeAccountHeaderOpen = usePanelVisible(SP_COIN_DISPLAY.WALLET_RADIO_PANELS);
     const logoVisible = usePanelVisible(logoFlag);
-    const metaVisible = usePanelVisible(metaFlag);
+    const metaFlagOn = usePanelVisible(metaFlag);
+    const metaVisible = metaOpen ?? metaFlagOn;
     // 2026-11-24 (owner): the Meta Table Size slider zooms the meta table of every detail screen, here, the one place they share
     const metaTableScale = useMetaTableScale();
     // 2026-11-24 (owner): a two-finger pinch on the meta table changes the Meta Table Size
     const pinch = usePinchMetaTable();
     const setPanelVisible = useSetPanelVisible();
-    const resizeSignal = [menuTabHeaderOpen, activeAccountHeaderOpen, resizeKey].join(':');
+    const resizeSignal = [menuTabHeaderOpen, activeAccountHeaderOpen, resizeKey, metaTableScale].join(':');
     // 2026-11-09 (owner: no unnecessary wrappers): screen -> body -> block -> picture box -> picture. The screen is the <form> itself when it submits; the body is the shared stacked column; the logo block is DetailImageBlock.
-    const body = (_jsxs("div", { id: "ACTIVE_ACCOUNT_BODY", className: walletPartClass.accountBody(activeBody), children: [logoVisible ? (_jsx(DetailImageBlock, { id: logoId, last: !metaVisible && activeBody, ...avatar, imageBuffer: { t: tBuffer ?? DEFAULT_IMAGE_BUFFER.t, b: bBuffer ?? DEFAULT_IMAGE_BUFFER.b, r: rBuffer ?? DEFAULT_IMAGE_BUFFER.r, l: lBuffer ?? DEFAULT_IMAGE_BUFFER.l }, toggleOn: metaVisible, onToggle: () => setPanelVisible(metaFlag, !metaVisible, toggleTrace), sectionBottomBuffer: activeBody ? 18 : 8, resizeSignal: resizeSignal })) : null, metaVisible ? (_jsx("div", { id: metaId, ref: pinch.ref, className: accountDetailClass.metaBlock, style: metaTableScaleStyle.apply(metaTableScale, pinch.style), children: table })) : null] }));
+    const body = (_jsxs("div", { id: "ACTIVE_ACCOUNT_BODY", style: accountScreenStyle.body(activeBody, !!tightGap), children: [logoVisible ? (_jsx(DetailImageBlock, { id: logoId, last: !metaVisible && activeBody, ...avatar, compactStyle: metaTableScaleStyle.apply(metaTableScale), imageBuffer: { t: tBuffer ?? DEFAULT_IMAGE_BUFFER.t, b: bBuffer ?? DEFAULT_IMAGE_BUFFER.b, r: rBuffer ?? DEFAULT_IMAGE_BUFFER.r, l: lBuffer ?? DEFAULT_IMAGE_BUFFER.l }, toggleOn: metaVisible, onToggle: () => setPanelVisible(metaFlag, !metaVisible, toggleTrace), sectionBottomBuffer: activeBody ? 18 : 8, resizeSignal: resizeSignal })) : null, belowImage, metaVisible ? (_jsx("div", { id: metaId, ref: pinch.ref, style: mergeStyles(accountScreenStyle.metaBlock, metaTableScaleStyle.apply(metaTableScale, pinch.style)), children: table })) : null] }));
     // the screen is a branch of the refresh tree (named by its logo block: ACCOUNT_LOGO -> ACCOUNT_PANEL); the image and any table inside it are its children
-    return (_jsx(RefreshBranch, { id: logoId.replace(/_LOGO$/, '_PANEL'), children: onSubmit ? (_jsx("form", { id: screenId, onSubmit: onSubmit, className: accountDetailClass.screen, children: body })) : (_jsx("div", { id: screenId, className: accountDetailClass.screen, children: body })) }));
+    return (_jsx(RefreshBranch, { id: logoId.replace(/_LOGO$/, '_PANEL'), children: onSubmit ? (_jsx("form", { id: screenId, onSubmit: onSubmit, style: accountScreenStyle.screen, children: body })) : (_jsx("div", { id: screenId, style: accountScreenStyle.screen, children: body })) }));
 }

@@ -5,7 +5,7 @@
 // The row itself never talks to a server: how a key is revealed (the web app's keystore route, the extension's vault) is the host's function.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { accountFormClass, privateKeyRowClass, removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, privateKeyRowStyle, removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useState } from 'react';
 import PasswordPromptDialog from '../PasswordPromptDialog';
 import { useCopyFeedback } from '../platform/useCopyFeedback';
@@ -18,10 +18,10 @@ export class PasswordRequiredError extends Error {
 }
 export const isPasswordRequired = (error) => error instanceof PasswordRequiredError || error?.name === 'PasswordRequiredError';
 /** 2026-11-08 (owner, removeAccountPlan.txt X7): an account another wallet holds has no key here; the row says who holds it instead of offering a reveal. */
-export function HeldPrivateKeyRow({ heldBy, zebra, cell }) {
-    return (_jsxs("div", { className: accountFormClass.contents, children: [_jsx("div", { className: accountFormClass.labelCell(zebra, cell), children: "Private Key" }), _jsx("div", { className: accountFormClass.valueCell(zebra, cell), children: _jsxs("span", { style: removeAccountStyle.heldBy, children: ["Held by ", heldBy] }) })] }));
+export function HeldPrivateKeyRow({ heldBy, zebra }) {
+    return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: "Private Key" }), _jsx("div", { style: accountTableStyle.value(zebra), children: _jsxs("span", { style: removeAccountStyle.heldBy, children: ["Held by ", heldBy] }) })] }));
 }
-export default function AccountPrivateKeyRow({ address, reveal, idPrefix = '', zebra, cell, }) {
+export default function AccountPrivateKeyRow({ address, reveal, idPrefix = '', zebra, }) {
     const [mode, setMode] = useState('masked');
     const [key, setKey] = useState('');
     const [trying, setTrying] = useState(false);
@@ -53,7 +53,7 @@ export default function AccountPrivateKeyRow({ address, reveal, idPrefix = '', z
         if (key)
             copyText(key);
     };
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { className: accountFormClass.contents, children: [_jsx("div", { className: accountFormClass.labelCell(zebra, cell), children: "Private Key" }), _jsx("div", { className: accountFormClass.valueCell(zebra, cell), children: mode === 'revealed' ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: accountFormClass.inputLine, children: [_jsx("input", { id: `${idPrefix}privateKey`, type: "text", readOnly: true, value: key, title: "Click to hide", onClick: hide, className: privateKeyRowClass.revealedInput }), _jsx("button", { type: "button", onClick: copy, title: "Copy private key", className: privateKeyRowClass.copy, children: copied ? 'Copied' : 'Copy' })] }), _jsxs("div", { className: privateKeyRowClass.footerRow, children: [_jsx("p", { className: privateKeyRowClass.warn, children: "Keep this private." }), _jsx("button", { type: "button", onClick: hide, className: privateKeyRowClass.hide, children: "Hide" })] })] })) : trying ? (_jsx("span", { className: privateKeyRowClass.loading, children: "Loading\u2026" })) : (_jsxs(_Fragment, { children: [_jsx("button", { type: "button", onClick: () => void attempt(), title: "Click to reveal \u2014 password required", className: privateKeyRowClass.reveal, children: "***...***" }), error && _jsx("p", { className: privateKeyRowClass.error, children: error })] })) })] }), mode === 'confirming' ? (_jsx(PasswordPromptDialog, { title: "Keep your private key private", message: "Anyone with this key controls the account and everything in it. Enter your wallet password to reveal it.", confirmLabel: "Reveal", onConfirm: async (password) => {
+    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: "Private Key" }), _jsx("div", { style: accountTableStyle.value(zebra), children: mode === 'revealed' ? (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.inputLine, children: [_jsx("input", { id: `${idPrefix}privateKey`, type: "text", readOnly: true, value: key, title: "Click to hide", onClick: hide, style: privateKeyRowStyle.revealedInput }), _jsx("button", { type: "button", onClick: copy, title: "Copy private key", style: privateKeyRowStyle.copy, children: copied ? 'Copied' : 'Copy' })] }), _jsxs("div", { style: privateKeyRowStyle.footerRow, children: [_jsx("p", { style: privateKeyRowStyle.warn, children: "Keep this private." }), _jsx("button", { type: "button", onClick: hide, style: privateKeyRowStyle.hide, children: "Hide" })] })] })) : trying ? (_jsx("span", { style: privateKeyRowStyle.loading, children: "Loading\u2026" })) : (_jsxs(_Fragment, { children: [_jsx("button", { type: "button", onClick: () => void attempt(), title: "Click to reveal \u2014 password required", style: privateKeyRowStyle.reveal, children: "***...***" }), error && _jsx("p", { style: privateKeyRowStyle.error, children: error })] })) })] }), mode === 'confirming' ? (_jsx(PasswordPromptDialog, { title: "Keep your private key private", message: "Anyone with this key controls the account and everything in it. Enter your wallet password to reveal it.", confirmLabel: "Reveal", onConfirm: async (password) => {
                     setKey(await reveal(address, password));
                     setMode('revealed');
                 }, onClose: hide })) : null] }));

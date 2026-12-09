@@ -10,7 +10,7 @@
 'use client';
 
 import React from 'react';
-import { accountDetailClass, metaTableScaleStyle, walletPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { accountScreenStyle, mergeStyles, metaTableScaleStyle } from '@sponsorcoin/spcoin-common/styles';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible, useSetPanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { useMetaTableScale, usePinchMetaTable } from '@sponsorcoin/spcoin-panels';
@@ -41,6 +41,12 @@ export interface DetailScreenLayoutProps {
   activeBody?: boolean;
   /** Anything that changes the room for the image (it is measured again when this changes), besides the two header flags the layout watches itself. */
   resizeKey?: string;
+  /** 2026-12-08 (owner): drawn under the picture's button row and above the table, always visible (the Account screen's role boxes). */
+  belowImage?: React.ReactNode;
+  /** 2026-12-09 (owner): 2px (the button box's border and the controls' padding) between the picture's button row and the table, instead of the body's usual gap. */
+  tightGap?: boolean;
+  /** 2026-12-08 (owner): the screen decides whether its table is open (the Account screen starts closed; Edit Account / Close Account toggles it); omitted: the meta flag decides. */
+  metaOpen?: boolean;
   /** The words the panel-tree trace shows for the toggle. */
   toggleTrace: string;
   /** Optional px kept clear between the image box's edges and the image: top, bottom, right, left. A screen that sets none gets DEFAULT_IMAGE_BUFFER (top 0, bottom 0, left 2, right 2); one that sets some gets the default for the rest. */
@@ -50,25 +56,27 @@ export interface DetailScreenLayoutProps {
   lBuffer?: number;
 }
 
-export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody = true, resizeKey = '', toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }: DetailScreenLayoutProps) {
+export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody = true, resizeKey = '', belowImage, tightGap, metaOpen, toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }: DetailScreenLayoutProps) {
   const menuTabHeaderOpen = usePanelVisible(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR);
   const activeAccountHeaderOpen = usePanelVisible(SP_COIN_DISPLAY.WALLET_RADIO_PANELS);
   const logoVisible = usePanelVisible(logoFlag);
-  const metaVisible = usePanelVisible(metaFlag);
+  const metaFlagOn = usePanelVisible(metaFlag);
+  const metaVisible = metaOpen ?? metaFlagOn;
   // 2026-11-24 (owner): the Meta Table Size slider zooms the meta table of every detail screen, here, the one place they share
   const metaTableScale = useMetaTableScale();
   // 2026-11-24 (owner): a two-finger pinch on the meta table changes the Meta Table Size
   const pinch = usePinchMetaTable();
   const setPanelVisible = useSetPanelVisible();
-  const resizeSignal = [menuTabHeaderOpen, activeAccountHeaderOpen, resizeKey].join(':');
+  const resizeSignal = [menuTabHeaderOpen, activeAccountHeaderOpen, resizeKey, metaTableScale].join(':');
   // 2026-11-09 (owner: no unnecessary wrappers): screen -> body -> block -> picture box -> picture. The screen is the <form> itself when it submits; the body is the shared stacked column; the logo block is DetailImageBlock.
   const body = (
-    <div id="ACTIVE_ACCOUNT_BODY" className={walletPartClass.accountBody(activeBody)}>
+    <div id="ACTIVE_ACCOUNT_BODY" style={accountScreenStyle.body(activeBody, !!tightGap)}>
       {logoVisible ? (
         <DetailImageBlock
           id={logoId}
           last={!metaVisible && activeBody}
           {...avatar}
+          compactStyle={metaTableScaleStyle.apply(metaTableScale)}
           imageBuffer={{ t: tBuffer ?? DEFAULT_IMAGE_BUFFER.t, b: bBuffer ?? DEFAULT_IMAGE_BUFFER.b, r: rBuffer ?? DEFAULT_IMAGE_BUFFER.r, l: lBuffer ?? DEFAULT_IMAGE_BUFFER.l }}
           toggleOn={metaVisible}
           onToggle={() => setPanelVisible(metaFlag, !metaVisible, toggleTrace)}
@@ -76,8 +84,9 @@ export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId,
           resizeSignal={resizeSignal}
         />
       ) : null}
+      {belowImage}
       {metaVisible ? (
-        <div id={metaId} ref={pinch.ref} className={accountDetailClass.metaBlock} style={metaTableScaleStyle.apply(metaTableScale, pinch.style)}>
+        <div id={metaId} ref={pinch.ref} style={mergeStyles(accountScreenStyle.metaBlock, metaTableScaleStyle.apply(metaTableScale, pinch.style))}>
           {table}
         </div>
       ) : null}
@@ -87,11 +96,11 @@ export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId,
   return (
     <RefreshBranch id={logoId.replace(/_LOGO$/, '_PANEL')}>
       {onSubmit ? (
-        <form id={screenId} onSubmit={onSubmit} className={accountDetailClass.screen}>
+        <form id={screenId} onSubmit={onSubmit} style={accountScreenStyle.screen}>
           {body}
         </form>
       ) : (
-        <div id={screenId} className={accountDetailClass.screen}>
+        <div id={screenId} style={accountScreenStyle.screen}>
           {body}
         </div>
       )}

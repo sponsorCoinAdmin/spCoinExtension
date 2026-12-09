@@ -189,7 +189,7 @@ await test('the screen: Account Details asks the host who holds the account, dra
   let screen = read('account', 'AccountDetailScreen.tsx');
   if (m === 'screenNoButton') screen = screen.replace('<RemoveAccountPanel', '<span');
   assert.match(screen, /accountSource\?\(address: string, symbol\?: string\): Promise<AccountSource \| undefined>/);
-  assert.match(screen, /<RemoveAccountPanel removal=\{accountSource\.removal\}/);
+  assert.match(screen, /<RemoveAccountPanel inTable removal=\{accountSource\.removal\}/);
   assert.match(screen, /<HeldPrivateKeyRow heldBy=/);
   assert.match(screen, /host\.onAccountRemoved\?\.\(address, message\)/);
   assert.match(screen, /balanceText=\{balanceText\}/, 'the local delete dialog gets the balance (X5)');
@@ -226,7 +226,7 @@ await test('the confirmation is shown in MESSAGE_PANEL (owner, 2026-11-10), not 
   assert.match(mp, /KEY_SHOW_MS/, 'the key hides again');
   assert.match(mp, /other programs can read it/, 'the clipboard warning');
   assert.match(mp, /pendingApproval\.revealKey\?\.\(password\)/, 'showing the key asks the vault with the typed password');
-  assert.match(read('account', 'form', 'AccountFormPanel.tsx'), /accountFormClass\.table\(tableGrid, \{ footer: !!footer, bare \}\)/);
+  assert.match(read('account', 'form', 'AccountFormPanel.tsx'), /accountTableStyle\.table\(\{ footer: !!footer, bare \}\)/);
   assert.match(read('account', 'AccountDetailScreen.tsx'), /footer=\{accountSource\?\.removal \? <RemoveAccountPanel/);
   assert.match(panel, /removeAccountStyle\.button\(disabled, removal\.destructive\)/);
 });

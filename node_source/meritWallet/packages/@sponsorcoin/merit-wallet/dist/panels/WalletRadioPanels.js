@@ -92,7 +92,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useEffect } from 'react';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
-import { panelBoxStyle, panelPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { panelBoxStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { usePanelVisible, usePanelTree, useActiveRadioPanel } from '@sponsorcoin/spcoin-exchange-engine';
 export default function WalletRadioPanels({ children, activeRadioPanel }) {
     const visible = usePanelVisible(SP_COIN_DISPLAY.WALLET_RADIO_PANELS);
@@ -111,5 +111,5 @@ export default function WalletRadioPanels({ children, activeRadioPanel }) {
             openPanel(SP_COIN_DISPLAY.MERIT_INFO_PANEL, 'WalletRadioPanels:activeRadioPanel:default');
         }
     }, [activeRadioPanel, currentlyActive, openPanel]);
-    return (_jsx("div", { "data-panel": SP_COIN_DISPLAY[SP_COIN_DISPLAY.WALLET_RADIO_PANELS], "data-visible": visible ? 'true' : 'false', style: panelBoxStyle.radioSlide(visible), children: _jsx("div", { style: panelBoxStyle.radioDebugFrame, children: _jsx("div", { className: panelPartClass.menuTabBody, style: listOpen || rewardsOpen ? panelBoxStyle.radioScrollBodyList : panelBoxStyle.radioScrollBody, children: children }) }) }));
+    return (_jsx("div", { "data-panel": SP_COIN_DISPLAY[SP_COIN_DISPLAY.WALLET_RADIO_PANELS], "data-visible": visible ? 'true' : 'false', style: panelBoxStyle.radioSlide(visible), children: _jsx("div", { style: panelBoxStyle.radioDebugFrame, children: _jsx("div", { className: WALLET_CLASS.menuTabBody, style: listOpen || rewardsOpen ? panelBoxStyle.radioScrollBodyList : panelBoxStyle.radioScrollBody, children: children }) }) }));
 }

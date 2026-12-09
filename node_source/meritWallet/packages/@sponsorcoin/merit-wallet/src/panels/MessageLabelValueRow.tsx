@@ -5,7 +5,7 @@
 // MessageDetailsSection for `amount`, `reason`, and `gasFee`.
 'use client';
 
-import { panelPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 
 export interface MessageLabelValueRowProps {
   label: string;
@@ -14,7 +14,7 @@ export interface MessageLabelValueRowProps {
 
 export default function MessageLabelValueRow({ label, value }: MessageLabelValueRowProps) {
   return (
-    <div className={panelPartClass.labelValue}>
+    <div style={panelPartsStyle.labelValue}>
       {label}: {value}
     </div>
   );

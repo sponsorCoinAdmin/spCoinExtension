@@ -1,9 +1,6 @@
 import React from 'react';
 import type { AccountFormData, AccountFormErrors, AccountFormField } from './formTypes';
 interface Props {
-    panelMarginClass: string;
-    accountPanelBorderClass: string;
-    contentWidthClass?: string;
     idPrefix?: string;
     formHeading?: string;
     topRowContent?: React.ReactNode;
@@ -13,9 +10,8 @@ interface Props {
     /** The host's role chips (RoleTableComponent in the web app), shown on the right of the "Value" header. */
     roleTable?: React.ReactNode;
     /** The host's Private Key row (the web app's reveal / one-time-key row), rendered as table cells; it is given the zebra and cell classes of this table. Optional: the extension shows none. */
-    privateKeyRow?: (classes: {
-        zebra: string;
-        cell: string;
+    privateKeyRow?: (row: {
+        zebra: 'a' | 'b';
     }) => React.ReactNode;
     /** The host's Connect button, shown instead of the Save / Revert buttons while not connected. */
     connectButton?: React.ReactNode;
@@ -43,14 +39,18 @@ interface Props {
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     onFieldBlur: (field: AccountFormField) => void;
     onRevert: () => void;
+    /** The Save / Edit button is drawn elsewhere (the account detail screen puts it in the picture's button row). */
+    hideSaveButton?: boolean;
+    /** 2026-12-08 (owner): rows drawn at the top of the table, above the grey Field Name / Value header (the account screen's "Display Account Meta Data" title and role boxes). */
+    aboveHeader?: React.ReactNode;
+    /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
+    hideFields?: boolean;
+    /** 2026-12-09 (owner): more table rows drawn right under the Revert Changes row (the account screen's agent data). */
+    belowButtons?: React.ReactNode;
+    /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
+    footerInTable?: boolean;
     /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
     revertLabel?: string;
-    /** 2026-11-16 (owner rules): the Register as Recipient / Register as Agent boxes. Omitted = no rows (the Add New Account screen). */
-    registry?: {
-        recipients: boolean;
-        agents: boolean;
-        onChange(role: 'recipients' | 'agents', checked: boolean): void;
-    };
 }
-export default function CreateAccountFormPanel({ panelMarginClass, accountPanelBorderClass, contentWidthClass, idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, canCreateMissingAccount, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, registry, }: Props): React.JSX.Element;
+export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, hideFields, belowButtons, footerInTable, }: Props): React.JSX.Element;
 export {};

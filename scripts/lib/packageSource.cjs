@@ -142,6 +142,14 @@ function sync(root, options = {}) {
         pkg[key][r.name] = next;
       }
     }
+    // 2026-12-07: an `overrides` entry for the same package (it forces one shared copy) must follow the mode: the folder for source, the direct dependency ($name) for npm. A folder override beside an npm dependency is EOVERRIDE.
+    if (pkg.overrides && pkg.overrides[r.name] !== undefined) {
+      const o = r.declared === 'source' ? next : '$' + r.name;
+      if (pkg.overrides[r.name] !== o) {
+        changed.push({ name: r.name + ' (override)', from: pkg.overrides[r.name], to: o });
+        pkg.overrides[r.name] = o;
+      }
+    }
   }
   writePackageJson(file, pkg, pkg.packageSources ?? {}, eol, raw.endsWith('\n'));
   let installOutput = '';
@@ -195,6 +203,14 @@ function apply(root, mode, names, options = {}) {
       if (pkg[key]?.[n] !== undefined && pkg[key][n] !== next && !alreadyNpm) {
         changed.push({ name: n, from: pkg[key][n], to: next });
         pkg[key][n] = next;
+      }
+    }
+    // 2026-12-07: an `overrides` entry for the same package must follow the mode (folder for source, $name = the direct dependency for npm); a folder override beside an npm dependency is EOVERRIDE.
+    if (pkg.overrides && pkg.overrides[n] !== undefined) {
+      const o = mode === 'source' ? next : '$' + n;
+      if (pkg.overrides[n] !== o) {
+        changed.push({ name: n + ' (override)', from: pkg.overrides[n], to: o });
+        pkg.overrides[n] = o;
       }
     }
   }

@@ -71,9 +71,31 @@ function mismatches() {
   if (!off.length) { console.log('syncNPM: installed packages match package.json.'); ready(); }
   console.log('syncNPM: installed packages differ from package.json: ' + off.map((r) => r.name.replace('@sponsorcoin/', '') + ' (' + r.declared + ' wanted, ' + r.installed + ' installed)').join(', '));
   if (noInstall) { console.log('syncNPM: --no-install given, not installing.'); ready(); }
+  // 2026-12-07 (owner: the server still ran node_source after "npm" was chosen): `npm install` does NOT replace an existing link into node_source with a downloaded copy (the lock file keeps `link: true` for it), so the links of the packages that
+  // are now npm are removed first (the link only, never the folder it points to: `rmdir` / unlink do not follow it) and their lock entries dropped; the install then downloads the published copies.
+  const fs = require('fs');
+  const toNpm = off.filter((r) => r.declared === 'npm' && r.installed === 'source');
+  if (toNpm.length) {
+    const lockFile = path.join(root, 'package-lock.json');
+    let lock = null;
+    try { lock = JSON.parse(fs.readFileSync(lockFile, 'utf8')); } catch { /* no lock file yet */ }
+    for (const row of toNpm) {
+      const link = path.join(root, 'node_modules', ...row.name.split('/'));
+      try {
+        if (process.platform === 'win32') cp.execSync(`cmd /c rmdir "${link}"`, { stdio: 'ignore' });
+        else fs.unlinkSync(link);
+      } catch (error) { console.error(`syncNPM: could not remove the link for ${row.name}: ${error.message}`); process.exit(1); }
+      if (lock && lock.packages) {
+        const entry = lock.packages['node_modules/' + row.name];
+        if (entry && entry.link) { delete lock.packages['node_modules/' + row.name]; if (entry.resolved) delete lock.packages[entry.resolved]; }
+      }
+    }
+    if (lock) { const raw = fs.readFileSync(lockFile, 'utf8'); const eol = raw.includes('\r\n') ? '\r\n' : '\n'; fs.writeFileSync(lockFile, JSON.stringify(lock, null, 2).replace(/\n/g, eol) + (raw.endsWith('\n') ? eol : '')); }
+    console.log('syncNPM: removed the node_source links of ' + toNpm.map((r) => r.name.replace('@sponsorcoin/', '')).join(', ') + ' so npm can download the published copies.');
+  }
   const installed = cp.spawnSync('npm', ['install', '--legacy-peer-deps', '--no-audit', '--no-fund'], { cwd: root, stdio: 'inherit', shell: true });
   if (installed.status !== 0) { console.error('syncNPM: npm install failed, the server was not started.'); process.exit(1); }
   const still = mismatches();
-  if (still.length) console.error('syncNPM: warning, still differing after the install: ' + still.map((r) => r.name).join(', '));
+  if (still.length) { console.error('syncNPM: STOPPED. Still differing after the install: ' + still.map((r) => r.name + ' (' + r.declared + ' wanted, ' + r.installed + ' installed)').join(', ')); process.exit(1); }
   ready();
 })();

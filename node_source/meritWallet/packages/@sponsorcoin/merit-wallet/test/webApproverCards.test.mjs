@@ -60,7 +60,7 @@ await test('the wallet page has one card per wallet it can ask: the Merit extens
 
 await test('every card has Connect, Disconnect (once something is connected) and what is connected, including what wagmi restored after a page load', () => {
   assert.match(panel, /onClick=\{\(\) => void connectWith\(c\.id\)\}>\{c\.button\}<\/button>/);
-  assert.match(panel, /\{shownConnection\(c\.id\) \? <button className=\{secondary\} onClick=\{\(\) => void disconnectFrom\(c\.id\)\}>Disconnect<\/button> : null\}/);
+  assert.match(panel, /\{shownConnection\(c\.id\) \? <button style=\{secondary\}[^>]*? onClick=\{\(\) => void disconnectFrom\(c\.id\)\}>Disconnect<\/button> : null\}/);
   assert.match(panel, /Connected: \{short\(shownConnection\(c\.id\)\)\}/);
   assert.match(panel, /\(id === METAMASK && approvers\.wagmiConnected \? approvers\.wagmiAddress \?\? '' : ''\)/);
 });

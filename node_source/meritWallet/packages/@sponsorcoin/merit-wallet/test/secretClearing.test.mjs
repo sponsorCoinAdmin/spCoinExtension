@@ -124,7 +124,7 @@ await test('the new-wallet phrase screens (the shared one and the web wallet pag
 });
 
 await test('the web wallet page shows the phrase of a NEW wallet whatever the wallet state (creating unlocks it) and keeps the accounts back until the person continues', () => {
-  assert.match(hostPhrase, /\{recoveryPhrase \? \([\s\S]*?<div className=\{card\}>[\s\S]*?Write down your recovery phrase/);
+  assert.match(hostPhrase, /\{recoveryPhrase \? \([\s\S]*?<div style=\{card\}>[\s\S]*?Write down your recovery phrase/);
   assert.match(hostPhrase, /\{phase === 'unlocked' && !recoveryPhrase \? \(/);
 });
 

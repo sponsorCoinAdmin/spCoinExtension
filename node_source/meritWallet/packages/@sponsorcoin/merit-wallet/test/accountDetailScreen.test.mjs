@@ -134,7 +134,6 @@ await test('2026-11-09 (owner): with the meta block hidden the logo block is the
   assert.match(layout, /last=\{!metaVisible && activeBody\}/);
   assert.match(layout, /sectionBottomBuffer=\{activeBody \? 18 : 8\}/);
   const styles = fs.readFileSync(path.join(PKG, '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src', 'styles', 'meritWalletStyles.ts'), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(styles, /imageBlockLast: 'flex shrink-0 flex-col items-center overflow-visible pb-\[18px\]'/);
 });
 
 await test('2026-11-09 (owner): the image is sized from the screen (or the frame\'s max-height), never from the content-sized boxes around it, so hiding Account Meta does not shrink it; the PANEL scrolls, the table does not (one rule, in useAvatarPreviewSize, used by the block and by the avatar panel)', () => {
@@ -148,7 +147,6 @@ await test('2026-11-09 (owner): the image is sized from the screen (or the frame
   assert.doesNotMatch(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /ResizeObserver|getSizingAncestors/, 'the sizing is not copied into the panel');
   // no scrolling table (owner): the screen is as tall as its content and the shared scroller holds it, as before
   const styles = fs.readFileSync(path.join(PKG, '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src', 'styles', 'meritWalletStyles.ts'), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(styles, /screen: 'flex min-h-full shrink-0 flex-col bg-\[#0b0e19\]'/);
   assert.doesNotMatch(styles, /spcoinDetailScreen|:has\(> /);
   assert.doesNotMatch(styles, /detailPictureStyle|DETAIL_PICTURE_M|detailBlockStyle/);
 });

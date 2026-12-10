@@ -18,7 +18,8 @@ export function useAccountFormDerivedState({ connected, publicKey, accountExists
             current.email !== baseline.email ||
             current.website !== baseline.website ||
             current.description !== baseline.description ||
-            recipientNetworkChanged);
+            recipientNetworkChanged ||
+            ['email', 'website', 'description'].some((k) => current.recipient[k] !== baseline.recipient[k] || current.agent[k] !== baseline.agent[k]));
     }, [formData, baselineData]);
     const hasUnsavedChanges = hasDataChanges || !!logoFile || registryChanged;
     const accountMode = useMemo(() => {

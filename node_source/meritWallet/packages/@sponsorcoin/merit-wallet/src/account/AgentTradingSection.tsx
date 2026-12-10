@@ -39,6 +39,8 @@ export interface AgentTradingSectionProps {
   apiRef?: React.MutableRefObject<AgentTradingApi | null>;
   /** Told whenever the pending state changes (so the screen shows its Update Account button). */
   onPendingChange?: (pending: boolean) => void;
+  /** 2026-12-10: the rows above it (the agent's own table) already used this many zebra colours, so its first row continues the alternation. */
+  rowOffset?: number;
 }
 
 export interface AgentTradingApi {
@@ -50,7 +52,7 @@ export interface AgentTradingApi {
   save(): Promise<boolean>;
 }
 
-export default function AgentTradingSection({ address, editable, signIn, activeAddress, open, apiRef, onPendingChange }: AgentTradingSectionProps) {
+export default function AgentTradingSection({ address, editable, signIn, activeAddress, open, apiRef, onPendingChange, rowOffset = 0 }: AgentTradingSectionProps) {
   const [view, setView] = useState<AgentPublicView | undefined>(undefined);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft());
   const [saving, setSaving] = useState(false);
@@ -111,7 +113,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
   if (!open) return null;
   // 2026-12-09 (owner): the agent data is drawn as more rows of the account table (same label / value cells, alternating row colours), under the Revert Changes row. Every row is a grid child of that table, so each cell has its own colour.
   ensureWalletPlaceholderCss();
-  let rowNo = 0;
+  let rowNo = rowOffset;
   const row = (key: string, label: string, value: React.ReactNode) => {
     const zebra = (rowNo++ % 2 === 0 ? 'a' : 'b') as TableZebra;
     return (
@@ -172,6 +174,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
             ))}
             {row(`${id}-fee`, `${label} Fee`, (
               <div style={agentRowsStyle.slider}>
+                <div style={agentRowsStyle.sliderFee}>Fee:<div>{percent(draft.feeBps[id])}</div></div>
                 <input
                   type="range"
                   title={`${label} fee on trades made through this agent`}
@@ -183,8 +186,6 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
                   value={draft.feeBps[id]}
                   onChange={(e) => setDraft({ ...draft, feeBps: { ...draft.feeBps, [id]: Number(e.target.value) } })}
                 />
-                <div style={agentRowsStyle.sliderGap} />
-                <div style={agentRowsStyle.sliderFee}>Fee:<div>{percent(draft.feeBps[id])}</div></div>
               </div>
             ))}
           </React.Fragment>

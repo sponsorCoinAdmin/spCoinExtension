@@ -5,9 +5,9 @@
 // MetaMask, the extension's vault), whether the wallet may edit right now, how a key is revealed, and how to connect a wallet. The role (the active account, a sponsor, a recipient, an agent) picks which pair of panel-tree flags
 // shows the avatar and the table.
 'use client';
-import { jsx as _jsx, Fragment as _Fragment } from "react/jsx-runtime";
+import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from 'react';
-import { accountDetailStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountDetailStyle, accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
 import { useAccountForm } from './form/useAccountForm';
@@ -17,6 +17,8 @@ import AccountPrivateKeyRow, { HeldPrivateKeyRow } from './AccountPrivateKeyRow'
 import RemoveAccountPanel from './RemoveAccountPanel';
 import AgentTradingSection from './AgentTradingSection';
 import AccountRolesRow from './AccountRolesRow';
+import RoleMetaTable from './RoleMetaTable';
+import RoleButtonRows from './RoleButtonRows';
 /** The avatar and table flags of a role: each role has its own pair, so toggling one in the panel tree does not affect the others. */
 export function flagsForRole(role) {
     if (role === SP_COIN_DISPLAY.AGENT_ACCOUNT)
@@ -78,9 +80,10 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             return;
         await form.handleSubmit(e);
     };
-    // 2026-12-09 (owner: no Sponsor box): the title row of the table opens and closes the whole data table
-    const [metaOpenState, setMetaOpenState] = useState(undefined);
-    const tableOpen = metaOpenState && metaOpenState.address === address ? metaOpenState.open : true;
+    // 2026-12-10 (owner): the gold header bars have no click; the box of each role shows or hides its header and table. The Sponsor box starts ticked, Recipient and Agent follow the registry.
+    const [roleViewState, setRoleViewState] = useState(undefined);
+    const roleView = roleViewState && roleViewState.address === address ? roleViewState.role : 'sponsor';
+    const sponsorShown = roleView === 'sponsor';
     const signer = host.canEdit ? address : host.activeAddress;
     const form = useAccountForm({
         connected: editable,
@@ -92,11 +95,13 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
     });
     if (!account)
         return null;
+    // 2026-12-10 (owner): each group has its own button rows; the Recipient and Agent ones are not wired yet
+    const roleButtons = _jsx(RoleButtonRows, { submitLabel: form.submitLabel, removeLabel: accountSource?.removal?.label, destructive: accountSource?.removal?.destructive, removeDisabled: !!accountSource?.removal?.disabledReason, removeTitle: accountSource?.removal?.disabledReason });
     const loadingInputMessage = 'Loading or updating account data. Input is temporarily disabled.';
     const reveal = host.revealPrivateKey;
     const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
     // 2026-11-09 (owner): the layout (body, the two blocks, the scalable image, the button box with the toggle) is DetailScreenLayout's, shared with the Token and Network screens; this screen supplies the editable form
-    return (_jsx(DetailScreenLayout, { screenId: "ACCOUNT_INFO", tightGap: true, onSubmit: submitAll, activeBody: role === SP_COIN_DISPLAY.ACTIVE_ACCOUNT, resizeKey: String(role), logoFlag: logoFlag, metaFlag: metaDataFlag, logoId: "ACCOUNT_LOGO", metaId: "ACCOUNT_META_DATA", metaOpen: true, toggleTrace: "AccountDetailScreen:toggleAccountMeta", avatar: {
+    return (_jsx(DetailScreenLayout, { screenId: "ACCOUNT_INFO", tightGap: true, onSubmit: submitAll, activeBody: role === SP_COIN_DISPLAY.ACTIVE_ACCOUNT, resizeKey: String(role), logoFlag: logoFlag, metaFlag: metaDataFlag, belowImage: _jsx(AccountRolesRow, { value: roleView, onChange: (role) => setRoleViewState({ address, role }) }), logoId: "ACCOUNT_LOGO", metaId: "ACCOUNT_META_DATA", toggleTrace: "AccountDetailScreen:toggleAccountMeta", avatar: {
             logoPreviewSrc: form.logoPreviewSrc,
             connected: editable,
             isEditMode: form.isEditMode,
@@ -108,5 +113,5 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             onFileChange: form.handleLogoFileChange,
             compactButton: true,
             imageKind: 'account',
-        }, table: (_jsx(_Fragment, { children: _jsx(AccountFormPanel, { hideFields: !tableOpen, belowButtons: _jsx(AgentTradingSection, { address: address, editable: editable, signIn: host.form.signIn, activeAddress: signer, open: form.registered.agents, apiRef: agentApi, onPendingChange: setAgentPending }), aboveHeader: (_jsx(_Fragment, { children: _jsx(AccountRolesRow, { editable: editable, isLoading: form.isLoading, registered: form.registered, onChange: form.setRegisteredRole, metaOpen: tableOpen, onToggleMeta: () => setMetaOpenState({ address, open: !tableOpen }) }) })), bare: true, footerInTable: true, idPrefix: "account-component-", formHeading: "", connected: editable, publicKey: form.publicKey, publicKeyLocked: true, formData: form.formData, errors: form.errors, descriptionTextareaRef: form.descriptionTextareaRef, inputLocked: !form.isEditMode, isLoading: form.isLoading, loadingInputMessage: loadingInputMessage, isSaving: form.isSaving, isEditMode: form.isEditMode, submitLabel: form.submitLabel, hasUnsavedChanges: form.hasUnsavedChanges, canCreateMissingAccount: form.canCreateMissingAccount, disableSubmit: form.disableSubmit && !agentPending, disableRevert: form.disableRevert, isRevertNoop: form.isRevertNoop, onPublicKeyChange: form.handlePublicKeyChange, onPublicKeyBlur: form.handlePublicKeyBlur, onChange: form.handleChange, onFieldBlur: form.handleFieldBlur, onRevert: form.handleRevertChanges, roleTable: _jsx(RoleTableComponent, { account: account, accountAddress: address }), privateKeyRow: accountSource?.heldBy ? (style) => _jsx(HeldPrivateKeyRow, { heldBy: accountSource.heldBy, ...style }) : showKeyRow ? (style) => _jsx(AccountPrivateKeyRow, { address: address, reveal: reveal, idPrefix: "account-component-", ...style }) : undefined, connectButton: host.connectWallet ? (_jsx("button", { type: "button", onClick: host.connectWallet, style: accountDetailStyle.connect, children: "Connect Wallet" })) : undefined, footer: accountSource?.removal ? _jsx(RemoveAccountPanel, { inTable: true, removal: accountSource.removal, balanceText: balanceText, account: { address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }, onRemoved: (message) => host.onAccountRemoved?.(address, message) }) : undefined }) })) }));
+        }, table: (_jsx(_Fragment, { children: _jsx(AccountFormPanel, { hideFields: !sponsorShown, hideActions: !sponsorShown, headLabels: { name: 'Sponsor Field', value: 'Sponsor Value' }, optionalPlaceholders: { email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }, belowButtons: (_jsxs(_Fragment, { children: [_jsx(RoleMetaTable, { id: "RECIPIENT_META_DATA", role: "Recipient", visible: roleView === 'recipient', identity: { address, name: form.formData.name, symbol: form.formData.symbol }, data: form.formData.recipient, onChange: (field, value) => form.handleRoleChange('recipient', field, value), readOnly: !form.isEditMode, hint: "Recommended", footer: roleButtons }), _jsx(RoleMetaTable, { id: "AGENT_META_DATA", role: "Agent", visible: roleView === 'agent', identity: { address, name: form.formData.name, symbol: form.formData.symbol }, data: form.formData.agent, onChange: (field, value) => form.handleRoleChange('agent', field, value), readOnly: !form.isEditMode, hint: "Recommended", footer: roleButtons, children: _jsx(AgentTradingSection, { address: address, editable: editable, signIn: host.form.signIn, activeAddress: signer, open: roleView === 'agent', apiRef: agentApi, onPendingChange: setAgentPending, rowOffset: 6 }) })] })), aboveHeader: (_jsx("div", { style: accountTableStyle.contents, children: sponsorShown ? _jsx("div", { id: "ACCOUNT_ROLES_TITLE", style: accountTableStyle.yellowTitle, children: "Sponsor Account Meta Data" }) : null })), bare: true, footerInTable: true, idPrefix: "account-component-", formHeading: "", connected: editable, publicKey: form.publicKey, publicKeyLocked: true, formData: form.formData, errors: form.errors, descriptionTextareaRef: form.descriptionTextareaRef, inputLocked: !form.isEditMode, isLoading: form.isLoading, loadingInputMessage: loadingInputMessage, isSaving: form.isSaving, isEditMode: form.isEditMode, submitLabel: form.submitLabel, hasUnsavedChanges: form.hasUnsavedChanges, canCreateMissingAccount: form.canCreateMissingAccount, disableSubmit: form.disableSubmit && !agentPending, disableRevert: form.disableRevert, isRevertNoop: form.isRevertNoop, onPublicKeyChange: form.handlePublicKeyChange, onPublicKeyBlur: form.handlePublicKeyBlur, onChange: form.handleChange, onFieldBlur: form.handleFieldBlur, onRevert: form.handleRevertChanges, roleTable: _jsx(RoleTableComponent, { account: account, accountAddress: address }), privateKeyRow: accountSource?.heldBy ? (style) => _jsx(HeldPrivateKeyRow, { heldBy: accountSource.heldBy, ...style }) : showKeyRow ? (style) => _jsx(AccountPrivateKeyRow, { address: address, reveal: reveal, idPrefix: "account-component-", ...style }) : undefined, connectButton: host.connectWallet ? (_jsx("button", { type: "button", onClick: host.connectWallet, style: accountDetailStyle.connect, children: "Connect Wallet" })) : undefined, footer: accountSource?.removal ? _jsx(RemoveAccountPanel, { inTable: true, removal: accountSource.removal, balanceText: balanceText, account: { address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }, onRemoved: (message) => host.onAccountRemoved?.(address, message) }) : undefined }) })) }));
 }

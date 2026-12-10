@@ -7,6 +7,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { avatarControlsStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import DisconnectedControl from './DisconnectedControl';
 
@@ -59,6 +60,7 @@ export default function AvatarControls({
   controlRef,
 }: AvatarControlsProps) {
   const [isUploadHovered, setIsUploadHovered] = useState(false);
+  const [isChevronHovered, setIsChevronHovered] = useState(false);
   const ref = (element: HTMLElement | null) => {
     if (controlRef) controlRef.current = element;
   };
@@ -92,6 +94,11 @@ export default function AvatarControls({
       ) : compactButton ? (
         <div ref={ref} style={mergeStyles(avatarControlsStyle.split, compactStyle)}>
           {upload(avatarControlsStyle.upload(isUploadHovered, true))}
+          {onToggle ? (
+            <button type="button" id="META_CHEVRON" aria-expanded={toggleOn} style={avatarControlsStyle.chevron(isChevronHovered)} onMouseEnter={() => setIsChevronHovered(true)} onMouseLeave={() => setIsChevronHovered(false)} title={toggleOn ? 'Hide the account data below' : 'Show the account data below'} onClick={onToggle}>
+              {toggleOn ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+          ) : null}
         </div>
       ) : toggleLabel || actionButton ? (
         <div ref={ref} style={avatarControlsStyle.split}>

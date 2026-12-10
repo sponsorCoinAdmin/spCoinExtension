@@ -45,12 +45,21 @@ interface Props {
     aboveHeader?: React.ReactNode;
     /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
     hideFields?: boolean;
-    /** 2026-12-09 (owner): more table rows drawn right under the Revert Changes row (the account screen's agent data). */
+    /** 2026-12-10 (owner): the words of the grey header row ("Sponsor Field" | "Sponsor Value"); default Field Name | Value. */
+    /** 2026-12-10 (owner): hide the Update / Revert row and the footer (the Sponsor group's buttons go with its table). */
+    hideActions?: boolean;
+    headLabels?: {
+        name: string;
+        value: string;
+    };
+    /** 2026-12-10 (owner): the placeholders of the Email, Website and Description inputs when empty (default "Optional"). */
+    optionalPlaceholders?: Partial<Record<'email' | 'website' | 'description', string>>;
+    /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
     belowButtons?: React.ReactNode;
     /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
     footerInTable?: boolean;
     /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
     revertLabel?: string;
 }
-export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, hideFields, belowButtons, footerInTable, }: Props): React.JSX.Element;
+export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, hideFields, headLabels, hideActions, optionalPlaceholders, belowButtons, footerInTable, }: Props): React.JSX.Element;
 export {};

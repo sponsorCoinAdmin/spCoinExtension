@@ -23,7 +23,7 @@ import {
   getAccountServiceUrl,
   engineTrace,
 } from '@sponsorcoin/spcoin-exchange-engine';
-import type { AccountFormData, AccountFormErrors, AccountFormField } from './formTypes';
+import type { AccountFormData, AccountFormErrors, AccountFormField, RoleMetaField, RoleMetaRole } from './formTypes';
 import {
   DEFAULT_ACCOUNT_LOGO_URL,
   EMPTY_FORM_DATA,
@@ -35,6 +35,7 @@ import {
   isValidEmail,
   isValidWebsite,
   normalizeAddress,
+  roleMetaFromRecord,
   shouldBlockAdditionalInput,
   trimForm,
   withCacheBust,
@@ -85,6 +86,8 @@ function accountFormDataFromRecord(record: AccountRegistryRecord): AccountFormDa
     email: typeof record.email === 'string' ? record.email : '',
     website: typeof record.website === 'string' ? record.website : '',
     description: typeof record.description === 'string' ? record.description : '',
+    recipient: roleMetaFromRecord((record as any)?.recipient),
+    agent: roleMetaFromRecord((record as any)?.agent),
     recipientNetwork: Array.isArray(networks)
       ? Array.from(new Set((networks as unknown[]).map((value) => Number(value)).filter((value) => Number.isFinite(value))))
       : [],
@@ -538,6 +541,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
           website: normalizedForm.website,
           description: normalizedForm.description,
           recipientNetwork: normalizedForm.recipientNetwork,
+          recipient: normalizedForm.recipient,
+          agent: normalizedForm.agent,
         };
         const saveMethod = accountExists ? 'PUT' : 'POST';
         await saveAccountRecord(
@@ -667,6 +672,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     setFormData,
     setErrors,
     handleChange,
+    handleRoleChange: (role: RoleMetaRole, field: RoleMetaField, value: string) => setFormData((prev) => ({ ...prev, [role]: { ...prev[role], [field]: value } })),
     handleFieldBlur,
     handlePublicKeyChange,
     handlePublicKeyBlur,

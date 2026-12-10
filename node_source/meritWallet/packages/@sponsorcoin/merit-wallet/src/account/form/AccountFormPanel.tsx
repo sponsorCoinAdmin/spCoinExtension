@@ -66,7 +66,13 @@ interface Props {
   aboveHeader?: React.ReactNode;
   /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
   hideFields?: boolean;
-  /** 2026-12-09 (owner): more table rows drawn right under the Revert Changes row (the account screen's agent data). */
+  /** 2026-12-10 (owner): the words of the grey header row ("Sponsor Field" | "Sponsor Value"); default Field Name | Value. */
+  /** 2026-12-10 (owner): hide the Update / Revert row and the footer (the Sponsor group's buttons go with its table). */
+  hideActions?: boolean;
+  headLabels?: { name: string; value: string };
+  /** 2026-12-10 (owner): the placeholders of the Email, Website and Description inputs when empty (default "Optional"). */
+  optionalPlaceholders?: Partial<Record<'email' | 'website' | 'description', string>>;
+  /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
   belowButtons?: React.ReactNode;
   /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
   footerInTable?: boolean;
@@ -109,6 +115,9 @@ export default function CreateAccountFormPanel({
   hideSaveButton = false,
   aboveHeader,
   hideFields = false,
+  headLabels,
+  hideActions = false,
+  optionalPlaceholders,
   belowButtons,
   footerInTable = false,
 }: Props) {
@@ -169,9 +178,9 @@ export default function CreateAccountFormPanel({
           {aboveHeader}
           <div style={accountTableStyle.fieldsWrap(hideFields)}>
           <div style={accountTableStyle.contents}>
-            <div style={accountTableStyle.headName}>Field Name</div>
+            <div style={accountTableStyle.headName}>{headLabels?.name ?? 'Field Name'}</div>
             <div style={accountTableStyle.headValue}>
-              <span>Value</span>
+              <span>{headLabels?.value ?? 'Value'}</span>
               {roleTable}
             </div>
           </div>
@@ -262,7 +271,7 @@ export default function CreateAccountFormPanel({
                           value={connected ? formData[key] : ''}
                           onChange={onChange}
                           readOnly={inputLocked}
-                          placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : 'Optional'}
+                          placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : (name === 'email' || name === 'website' ? optionalPlaceholders?.[name] : undefined) ?? 'Optional'}
                           title={composedTitle}
                           className={WALLET_PLACEHOLDER_CLASS.optional}
                           style={accountTableStyle.input({ valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) })}
@@ -342,7 +351,7 @@ export default function CreateAccountFormPanel({
                 onChange={onChange}
                 readOnly={inputLocked}
                 rows={1}
-                placeholder={hoveredInput === 'description' ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS.description : 'Optional'}
+                placeholder={hoveredInput === 'description' ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS.description : optionalPlaceholders?.description ?? 'Optional'}
                 title={formData.description && errors.description ? `Account Description | Error: ${errors.description}` : 'Account Description'}
                 className={WALLET_PLACEHOLDER_CLASS.optional}
                 style={accountTableStyle.input({ valueError: errorValueDisplay, tail: true, error: !!errors.description, loading: isLoadingField('description') })}
@@ -358,8 +367,7 @@ export default function CreateAccountFormPanel({
 
           </div>
 
-          {belowButtons}
-          {!connected ? (
+          {hideActions ? null : !connected ? (
             <div style={accountTableStyle.buttonRowOuter(!!belowButtons, false)}>{connectButton ?? null}</div>
           ) : (
             <div style={accountTableStyle.buttonRowOuter(!!belowButtons)}>
@@ -391,7 +399,8 @@ export default function CreateAccountFormPanel({
               </button>
             </div>
           )}
-          {footerInTable ? footer : null}
+          {footerInTable && !hideActions ? footer : null}
+          {belowButtons}
         </div>
 
       {footerInTable ? null : footer}

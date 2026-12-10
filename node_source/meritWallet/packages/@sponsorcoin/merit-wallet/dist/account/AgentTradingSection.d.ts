@@ -17,6 +17,8 @@ export interface AgentTradingSectionProps {
     apiRef?: React.MutableRefObject<AgentTradingApi | null>;
     /** Told whenever the pending state changes (so the screen shows its Update Account button). */
     onPendingChange?: (pending: boolean) => void;
+    /** 2026-12-10: the rows above it (the agent's own table) already used this many zebra colours, so its first row continues the alternation. */
+    rowOffset?: number;
 }
 export interface AgentTradingApi {
     /** Something is changed and valid enough to save. */
@@ -26,4 +28,4 @@ export interface AgentTradingApi {
     /** Signs and saves the changed fields; true when saved. */
     save(): Promise<boolean>;
 }
-export default function AgentTradingSection({ address, editable, signIn, activeAddress, open, apiRef, onPendingChange }: AgentTradingSectionProps): React.JSX.Element | null;
+export default function AgentTradingSection({ address, editable, signIn, activeAddress, open, apiRef, onPendingChange, rowOffset }: AgentTradingSectionProps): React.JSX.Element | null;

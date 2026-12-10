@@ -1,4 +1,4 @@
-import type { AccountFormData, AccountFormField } from './formTypes';
+import type { AccountFormData, AccountFormField, RoleMetaField, RoleMetaRole } from './formTypes';
 /** The part of saving an account that differs per host. */
 export interface AccountFormHost {
     /** The account that signs a save for `target` (`active` = the connected account, if any): its address and a personal_sign function. Throw a readable Error when none is available. */
@@ -56,6 +56,7 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     setFormData: import("react").Dispatch<import("react").SetStateAction<AccountFormData>>;
     setErrors: import("react").Dispatch<import("react").SetStateAction<Partial<Record<AccountFormField | "publicKey", string>>>>;
     handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+    handleRoleChange: (role: RoleMetaRole, field: RoleMetaField, value: string) => void;
     handleFieldBlur: (field: AccountFormField) => void;
     handlePublicKeyChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     handlePublicKeyBlur: () => Promise<void>;

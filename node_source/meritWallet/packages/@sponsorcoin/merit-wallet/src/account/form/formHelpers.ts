@@ -1,7 +1,7 @@
 // File: src/account/form/formHelpers.ts
 //
 // 2026-10-09 (docs/nodeSourceMigrationPlan.txt row 18) -- constants and pure helpers of the account editor form. Moved from the web app's CreateAccount folder so the web app and the extension share one account editor.
-import type { AccountFormData, AccountFormField } from './formTypes';
+import type { AccountFormData, AccountFormField, RoleMetaData } from './formTypes';
 import { ANONYMOUS_ACCOUNT_AVATAR_URL } from '@sponsorcoin/spcoin-feeds/accounts';
 
 export const DEFAULT_ACCOUNT_LOGO_URL = ANONYMOUS_ACCOUNT_AVATAR_URL; // single source: spcoin-feeds
@@ -10,6 +10,19 @@ export const LOGO_TARGET_HEIGHT_PX = 400;
 export const LOGO_MAX_OUTPUT_BYTES = 500 * 1024;
 export const LOGO_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 
+export const EMPTY_ROLE_META: RoleMetaData = { email: '', website: '', description: '' };
+
+/** A role part of a stored record as role data (anything missing or of the wrong type becomes empty). */
+export function roleMetaFromRecord(part: unknown): RoleMetaData {
+  const p = (part && typeof part === 'object' ? part : {}) as Record<string, unknown>;
+  return { email: typeof p.email === 'string' ? p.email : '', website: typeof p.website === 'string' ? p.website : '', description: typeof p.description === 'string' ? p.description : '' };
+}
+
+export function trimRoleMeta(part: RoleMetaData | undefined): RoleMetaData {
+  const p = part ?? EMPTY_ROLE_META;
+  return { email: (p.email ?? '').trim(), website: (p.website ?? '').trim(), description: (p.description ?? '').trim() };
+}
+
 export const EMPTY_FORM_DATA: AccountFormData = {
   name: '',
   symbol: '',
@@ -17,6 +30,8 @@ export const EMPTY_FORM_DATA: AccountFormData = {
   website: '',
   description: '',
   recipientNetwork: [],
+  recipient: { ...EMPTY_ROLE_META },
+  agent: { ...EMPTY_ROLE_META },
 };
 
 export const FORM_FIELDS: AccountFormField[] = [
@@ -206,5 +221,7 @@ export function trimForm(data: AccountFormData): AccountFormData {
           .filter((value) => Number.isFinite(value)),
       ),
     ),
+    recipient: trimRoleMeta(data.recipient),
+    agent: trimRoleMeta(data.agent),
   };
 }

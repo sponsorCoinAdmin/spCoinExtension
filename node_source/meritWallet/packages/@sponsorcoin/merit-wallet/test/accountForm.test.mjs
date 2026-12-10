@@ -35,7 +35,14 @@ test('input is blocked past the limit, but the limit itself is allowed', () => {
 });
 test('trimForm trims text and de-duplicates the recipient networks', () => {
   const t = h.trimForm({ name: ' a ', symbol: ' b', email: 'c ', website: ' d ', description: ' e ', recipientNetwork: [1, 1, '137', NaN] });
-  assert.deepEqual(t, { name: 'a', symbol: 'b', email: 'c', website: 'd', description: 'e', recipientNetwork: [1, 137] });
+  assert.deepEqual(t, { name: 'a', symbol: 'b', email: 'c', website: 'd', description: 'e', recipientNetwork: [1, 137], recipient: { email: '', website: '', description: '' }, agent: { email: '', website: '', description: '' } });
+});
+test('2026-12-10: the recipient and agent parts of the record are read as text only, trimmed on save, and an unsaved part is empty', () => {
+  assert.deepEqual(h.roleMetaFromRecord(undefined), { email: '', website: '', description: '' });
+  assert.deepEqual(h.roleMetaFromRecord({ email: 5, website: ' w ', description: null }), { email: '', website: ' w ', description: '' });
+  const t = h.trimForm({ name: 'a', symbol: 'b', email: '', website: '', description: '', recipientNetwork: [], recipient: { email: ' r@x.co ', website: '', description: ' d ' } });
+  assert.deepEqual(t.recipient, { email: 'r@x.co', website: '', description: 'd' });
+  assert.deepEqual(t.agent, { email: '', website: '', description: '' });
 });
 test('website needs http(s) and a dot; relative asset paths pass', () => {
   assert.equal(h.isValidWebsite('example.com'), true); assert.equal(h.isValidWebsite('ftp://example.com'), false);

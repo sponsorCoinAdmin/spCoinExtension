@@ -1,9 +1,13 @@
-import type { AccountFormData, AccountFormField } from './formTypes';
+import type { AccountFormData, AccountFormField, RoleMetaData } from './formTypes';
 export declare const DEFAULT_ACCOUNT_LOGO_URL = "/assets/miscellaneous/Anonymous.png";
 export declare const LOGO_TARGET_WIDTH_PX = 400;
 export declare const LOGO_TARGET_HEIGHT_PX = 400;
 export declare const LOGO_MAX_OUTPUT_BYTES: number;
 export declare const LOGO_MAX_INPUT_BYTES: number;
+export declare const EMPTY_ROLE_META: RoleMetaData;
+/** A role part of a stored record as role data (anything missing or of the wrong type becomes empty). */
+export declare function roleMetaFromRecord(part: unknown): RoleMetaData;
+export declare function trimRoleMeta(part: RoleMetaData | undefined): RoleMetaData;
 export declare const EMPTY_FORM_DATA: AccountFormData;
 export declare const FORM_FIELDS: AccountFormField[];
 export declare const FORM_ERROR_FOCUS_ORDER: AccountFormField[];

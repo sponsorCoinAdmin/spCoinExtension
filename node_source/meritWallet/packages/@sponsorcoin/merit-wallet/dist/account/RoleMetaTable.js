@@ -1,0 +1,22 @@
+// File: src/account/RoleMetaTable.tsx
+// 2026-12-10 (owner): the "Display / Close Recipient Meta Data" and "Display / Close Agent Meta Data" blocks of the Account Details screen. Each is a grey title button, and (when open) directly under it its own table:
+//   <Role> Field | <Role> Value, then Email Address, Website, Description: (editable; saved as the account record's own `recipient` / `agent` part by Update Account).
+// The Agent block also draws the agent's trading rows (children) as more rows of the same table. Rows are grid children of the account table (same label / value cells and zebra colours).
+'use client';
+import { jsxs as _jsxs, jsx as _jsx, Fragment as _Fragment } from "react/jsx-runtime";
+import { WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
+const ROWS = [
+    { field: 'email', label: 'Email Address', word: 'Email' },
+    { field: 'website', label: 'Website', word: 'Web Site' },
+    { field: 'description', label: 'Description:', word: 'Description' },
+];
+export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer }) {
+    ensureWalletPlaceholderCss();
+    if (!visible)
+        return null;
+    return (_jsxs("div", { style: accountTableStyle.contents, id: id, children: [_jsx("div", { style: accountTableStyle.contents, children: _jsxs("div", { id: `${id}_TITLE`, style: accountTableStyle.yellowTitle, children: [role, " Account Meta Data"] }) }), (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.contents, children: [_jsxs("div", { style: accountTableStyle.headName, children: [role, " Field"] }), _jsxs("div", { style: accountTableStyle.headValue, children: [role, " Value"] })] }), [['Address', identity.address], ['Name', identity.name], ['Symbol', identity.symbol]].map(([label, value], index) => (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(index % 2 === 0 ? 'a' : 'b'), children: label }), _jsx("div", { style: accountTableStyle.value(index % 2 === 0 ? 'a' : 'b'), children: value })] }, label))), ROWS.map(({ field, label, word }, index) => {
+                        const zebra = (index + 3) % 2 === 0 ? 'a' : 'b';
+                        const placeholder = `${role} ${word} ( ${hint} )`;
+                        return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: label }), _jsx("div", { style: accountTableStyle.value(zebra), children: _jsx("input", { id: `${id}_${field}`, type: "text", name: `${role.toLowerCase()}.${field}`, value: data[field], readOnly: readOnly, placeholder: placeholder, title: placeholder, className: WALLET_PLACEHOLDER_CLASS.optional, style: accountTableStyle.input({}), onChange: (e) => onChange(field, e.target.value) }) })] }, field));
+                    })] })), children, footer] }));
+}

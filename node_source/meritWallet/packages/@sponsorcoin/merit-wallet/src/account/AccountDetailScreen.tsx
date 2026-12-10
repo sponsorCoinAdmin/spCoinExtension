@@ -7,7 +7,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { accountDetailStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountDetailStyle, accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
@@ -17,7 +17,9 @@ import DetailScreenLayout from './DetailScreenLayout';
 import AccountPrivateKeyRow, { HeldPrivateKeyRow } from './AccountPrivateKeyRow';
 import RemoveAccountPanel from './RemoveAccountPanel';
 import AgentTradingSection, { type AgentTradingApi } from './AgentTradingSection';
-import AccountRolesRow from './AccountRolesRow';
+import AccountRolesRow, { type AccountRoleView } from './AccountRolesRow';
+import RoleMetaTable from './RoleMetaTable';
+import RoleButtonRows from './RoleButtonRows';
 import type { AccountSource } from './accountSource';
 
 export interface AccountDetailHost {
@@ -101,9 +103,10 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
     if (agent?.invalid) return;
     await form.handleSubmit(e);
   };
-  // 2026-12-09 (owner: no Sponsor box): the title row of the table opens and closes the whole data table
-  const [metaOpenState, setMetaOpenState] = useState<{ address: string; open: boolean } | undefined>(undefined);
-  const tableOpen = metaOpenState && metaOpenState.address === address ? metaOpenState.open : true;
+  // 2026-12-10 (owner): the gold header bars have no click; the box of each role shows or hides its header and table. The Sponsor box starts ticked, Recipient and Agent follow the registry.
+  const [roleViewState, setRoleViewState] = useState<{ address: string; role: AccountRoleView } | undefined>(undefined);
+  const roleView: AccountRoleView = roleViewState && roleViewState.address === address ? roleViewState.role : 'sponsor';
+  const sponsorShown = roleView === 'sponsor';
   const signer = host.canEdit ? address : host.activeAddress;
   const form = useAccountForm({
     connected: editable,
@@ -115,6 +118,8 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   });
   if (!account) return null;
 
+  // 2026-12-10 (owner): each group has its own button rows; the Recipient and Agent ones are not wired yet
+  const roleButtons = <RoleButtonRows submitLabel={form.submitLabel} removeLabel={accountSource?.removal?.label} destructive={accountSource?.removal?.destructive} removeDisabled={!!accountSource?.removal?.disabledReason} removeTitle={accountSource?.removal?.disabledReason} />;
   const loadingInputMessage = 'Loading or updating account data. Input is temporarily disabled.';
   const reveal = host.revealPrivateKey;
   const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
@@ -128,9 +133,9 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
       resizeKey={String(role)}
       logoFlag={logoFlag}
       metaFlag={metaDataFlag}
+      belowImage={<AccountRolesRow value={roleView} onChange={(role) => setRoleViewState({ address, role })} />}
       logoId="ACCOUNT_LOGO"
       metaId="ACCOUNT_META_DATA"
-      metaOpen
       toggleTrace="AccountDetailScreen:toggleAccountMeta"
       avatar={{
         logoPreviewSrc: form.logoPreviewSrc,
@@ -148,12 +153,22 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
       table={(
         <>
           <AccountFormPanel
-            hideFields={!tableOpen}
-            belowButtons={<AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={form.registered.agents} apiRef={agentApi} onPendingChange={setAgentPending} />}
-            aboveHeader={(
+            hideFields={!sponsorShown}
+            hideActions={!sponsorShown}
+            headLabels={{ name: 'Sponsor Field', value: 'Sponsor Value' }}
+            optionalPlaceholders={{ email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }}
+            belowButtons={(
               <>
-                <AccountRolesRow editable={editable} isLoading={form.isLoading} registered={form.registered} onChange={form.setRegisteredRole} metaOpen={tableOpen} onToggleMeta={() => setMetaOpenState({ address, open: !tableOpen })} />
+                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" footer={roleButtons} />
+                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" footer={roleButtons}>
+                  <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={roleView === 'agent'} apiRef={agentApi} onPendingChange={setAgentPending} rowOffset={6} />
+                </RoleMetaTable>
               </>
+            )}
+            aboveHeader={(
+              <div style={accountTableStyle.contents}>
+                {sponsorShown ? <div id="ACCOUNT_ROLES_TITLE" style={accountTableStyle.yellowTitle}>Sponsor Account Meta Data</div> : null}
+              </div>
             )}
             bare
             footerInTable

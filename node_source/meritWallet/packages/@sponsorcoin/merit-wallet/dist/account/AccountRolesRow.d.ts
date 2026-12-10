@@ -1,15 +1,7 @@
 import React from 'react';
+export type AccountRoleView = 'sponsor' | 'recipient' | 'agent';
 export interface AccountRolesRowProps {
-    /** May the wallet change this account's registry entries now? */
-    editable: boolean;
-    isLoading: boolean;
-    registered: {
-        recipients: boolean;
-        agents: boolean;
-    };
-    /** The title row opens and closes the account's whole data table (2026-12-09, owner). */
-    metaOpen: boolean;
-    onToggleMeta(): void;
-    onChange(role: 'recipients' | 'agents', checked: boolean): void;
+    value: AccountRoleView;
+    onChange(role: AccountRoleView): void;
 }
-export default function AccountRolesRow({ editable, isLoading, registered, onChange, metaOpen, onToggleMeta }: AccountRolesRowProps): React.JSX.Element;
+export default function AccountRolesRow({ value, onChange }: AccountRolesRowProps): React.JSX.Element;

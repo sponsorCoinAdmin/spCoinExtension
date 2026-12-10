@@ -50,7 +50,8 @@ export function useAccountFormDerivedState({
       current.email !== baseline.email ||
       current.website !== baseline.website ||
       current.description !== baseline.description ||
-      recipientNetworkChanged
+      recipientNetworkChanged ||
+      (['email', 'website', 'description'] as const).some((k) => current.recipient[k] !== baseline.recipient[k] || current.agent[k] !== baseline.agent[k])
     );
   }, [formData, baselineData]);
 

@@ -107,9 +107,17 @@ await test('2026-11-09 (owner: no unnecessary wrappers): from the screen to the 
 await test('2026-11-09 (owner): the top yellow button is split; the second half is "Account Meta" for an account (a toggle of the role\'s meta flag), "Token Meta" and "Network Meta" for the read-only screens', () => {
   assert.doesNotMatch(screen, /actionButton:|ChevronUp|setTableOpen/);
   assert.doesNotMatch(screen, /toggleLabel: 'Account Meta'/);
-  assert.match(screen, /metaOpen/);
-  assert.match(screen, /aboveHeader=\{[\s\S]*?<AccountRolesRow/);
-  assert.match(screen, /belowButtons=\{<AgentTradingSection/);
+  // 2026-12-10 (owner): the chevron at the right of Select Preview Image shows / hides everything below it (the meta flag decides)
+  assert.doesNotMatch(screen, /metaOpen/);
+  assert.match(read(PKG, 'src', 'account', 'form', 'AvatarControls.tsx'), /id="META_CHEVRON"/);
+  assert.match(read(PKG, 'src', 'account', 'DetailScreenLayout.tsx'), /metaVisible \? belowImage : null/);
+  // 2026-12-10 (owner): each title row sits directly above its own table; the Recipient and Agent boxes are under the picture's button row
+  assert.match(screen, /belowImage=\{<AccountRolesRow/);
+  assert.match(screen, /aboveHeader=\{[\s\S]*?Sponsor Account Meta Data/);
+  assert.match(screen, /<RoleMetaTable id="RECIPIENT_META_DATA"[\s\S]*?<RoleMetaTable id="AGENT_META_DATA"[\s\S]*?<AgentTradingSection/);
+  assert.doesNotMatch(screen, /onToggle|toggleRole|onClick=\{\(\) => setMetaOpenState/);
+  assert.match(read(PKG, 'src', 'account', 'RoleMetaTable.tsx'), /\{role\} Account Meta Data/);
+  assert.match(read(PKG, 'src', 'account', 'AccountRolesRow.tsx'), /<RadioRow/);
   assert.doesNotMatch(screen, /SponsoredAmountLine|StakedAmountReceivedLine/);
   assert.doesNotMatch(read(PKG, 'src', 'account', 'AgentTradingSection.tsx'), /agentTradingClass.save/);
   assert.match(screen, /onSubmit=\{submitAll\}/);

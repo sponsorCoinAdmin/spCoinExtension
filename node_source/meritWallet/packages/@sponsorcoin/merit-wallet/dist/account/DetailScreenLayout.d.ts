@@ -28,7 +28,7 @@ export interface DetailScreenLayoutProps {
     activeBody?: boolean;
     /** Anything that changes the room for the image (it is measured again when this changes), besides the two header flags the layout watches itself. */
     resizeKey?: string;
-    /** 2026-12-08 (owner): drawn under the picture's button row and above the table, always visible (the Account screen's role boxes). */
+    /** 2026-12-08 (owner): drawn under the picture's button row and above the table, hidden with the meta block by the chevron (the Account screen's role boxes). */
     belowImage?: React.ReactNode;
     /** 2026-12-09 (owner): 2px (the button box's border and the controls' padding) between the picture's button row and the table, instead of the body's usual gap. */
     tightGap?: boolean;

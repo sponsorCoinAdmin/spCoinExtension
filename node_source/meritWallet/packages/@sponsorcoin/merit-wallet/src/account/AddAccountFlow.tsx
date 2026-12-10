@@ -383,7 +383,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
                     <div style={accountTableStyle.value(style.zebra)}>Hidden, kept encrypted once added</div>
                   </div>
                 ) : undefined}
-                formData={{ name: profile.name, symbol: profile.symbol, email: profile.email ?? '', website: profile.website ?? '', description: profile.description, recipientNetwork: [] }}
+                formData={{ name: profile.name, symbol: profile.symbol, email: profile.email ?? '', website: profile.website ?? '', description: profile.description, recipientNetwork: [], recipient: { email: '', website: '', description: '' }, agent: { email: '', website: '', description: '' } }}
                 errors={{}}
                 descriptionTextareaRef={descriptionRef}
                 inputLocked={false}

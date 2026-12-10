@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { getAccountLogoURL, loadAccountRecord, saveAccountLogo, saveAccountRecord, saveAccountRegistration, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
-import { DEFAULT_ACCOUNT_LOGO_URL, EMPTY_FORM_DATA, FORM_ERROR_FOCUS_ORDER, FORM_FIELDS, ensureAbsoluteAssetURL, getAbsoluteFieldError, getFieldTooLargeMessage, isValidEmail, isValidWebsite, normalizeAddress, shouldBlockAdditionalInput, trimForm, withCacheBust, } from './formHelpers';
+import { DEFAULT_ACCOUNT_LOGO_URL, EMPTY_FORM_DATA, FORM_ERROR_FOCUS_ORDER, FORM_FIELDS, ensureAbsoluteAssetURL, getAbsoluteFieldError, getFieldTooLargeMessage, isValidEmail, isValidWebsite, normalizeAddress, roleMetaFromRecord, shouldBlockAdditionalInput, trimForm, withCacheBust, } from './formHelpers';
 import { useAccountFormDerivedState } from './useAccountFormDerivedState';
 import { useAccountLiveRefresh } from './useAccountLiveRefresh';
 function isAddress(value) {
@@ -25,6 +25,8 @@ function accountFormDataFromRecord(record) {
         email: typeof record.email === 'string' ? record.email : '',
         website: typeof record.website === 'string' ? record.website : '',
         description: typeof record.description === 'string' ? record.description : '',
+        recipient: roleMetaFromRecord(record?.recipient),
+        agent: roleMetaFromRecord(record?.agent),
         recipientNetwork: Array.isArray(networks)
             ? Array.from(new Set(networks.map((value) => Number(value)).filter((value) => Number.isFinite(value))))
             : [],
@@ -460,6 +462,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
                     website: normalizedForm.website,
                     description: normalizedForm.description,
                     recipientNetwork: normalizedForm.recipientNetwork,
+                    recipient: normalizedForm.recipient,
+                    agent: normalizedForm.agent,
                 };
                 const saveMethod = accountExists ? 'PUT' : 'POST';
                 await saveAccountRecord(derived.publicKeyTrimmed, accountPayload, authToken, saveMethod);
@@ -572,6 +576,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         setFormData,
         setErrors,
         handleChange,
+        handleRoleChange: (role, field, value) => setFormData((prev) => ({ ...prev, [role]: { ...prev[role], [field]: value } })),
         handleFieldBlur,
         handlePublicKeyChange,
         handlePublicKeyBlur,

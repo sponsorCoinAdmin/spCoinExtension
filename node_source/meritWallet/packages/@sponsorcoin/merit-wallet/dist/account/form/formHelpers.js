@@ -4,6 +4,16 @@ export const LOGO_TARGET_WIDTH_PX = 400;
 export const LOGO_TARGET_HEIGHT_PX = 400;
 export const LOGO_MAX_OUTPUT_BYTES = 500 * 1024;
 export const LOGO_MAX_INPUT_BYTES = 25 * 1024 * 1024;
+export const EMPTY_ROLE_META = { email: '', website: '', description: '' };
+/** A role part of a stored record as role data (anything missing or of the wrong type becomes empty). */
+export function roleMetaFromRecord(part) {
+    const p = (part && typeof part === 'object' ? part : {});
+    return { email: typeof p.email === 'string' ? p.email : '', website: typeof p.website === 'string' ? p.website : '', description: typeof p.description === 'string' ? p.description : '' };
+}
+export function trimRoleMeta(part) {
+    const p = part ?? EMPTY_ROLE_META;
+    return { email: (p.email ?? '').trim(), website: (p.website ?? '').trim(), description: (p.description ?? '').trim() };
+}
 export const EMPTY_FORM_DATA = {
     name: '',
     symbol: '',
@@ -11,6 +21,8 @@ export const EMPTY_FORM_DATA = {
     website: '',
     description: '',
     recipientNetwork: [],
+    recipient: { ...EMPTY_ROLE_META },
+    agent: { ...EMPTY_ROLE_META },
 };
 export const FORM_FIELDS = [
     'name',
@@ -176,5 +188,7 @@ export function trimForm(data) {
         recipientNetwork: Array.from(new Set((Array.isArray(data.recipientNetwork) ? data.recipientNetwork : [])
             .map((value) => Number(value))
             .filter((value) => Number.isFinite(value)))),
+        recipient: trimRoleMeta(data.recipient),
+        agent: trimRoleMeta(data.agent),
     };
 }

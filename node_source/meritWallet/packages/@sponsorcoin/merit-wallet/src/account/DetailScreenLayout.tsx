@@ -80,7 +80,7 @@ export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId,
           imageBuffer={{ t: tBuffer ?? DEFAULT_IMAGE_BUFFER.t, b: bBuffer ?? DEFAULT_IMAGE_BUFFER.b, r: rBuffer ?? DEFAULT_IMAGE_BUFFER.r, l: lBuffer ?? DEFAULT_IMAGE_BUFFER.l }}
           toggleOn={metaVisible}
           onToggle={() => setPanelVisible(metaFlag, !metaVisible, toggleTrace)}
-          sectionBottomBuffer={activeBody ? 18 : 8}
+          sectionBottomBuffer={activeBody ? 2 : 2}
           resizeSignal={resizeSignal}
         />
       ) : null}

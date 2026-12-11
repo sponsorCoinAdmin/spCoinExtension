@@ -11,6 +11,8 @@ export interface AvatarSizingOptions {
     maxPreviewSize: number;
     minPreviewSize: number;
     overflowMinPreviewSize?: number;
+    /** The two minimums are SCREEN px (what the person sees), not the wallet's own zoomed px: they are divided by the zoom the section sits under. Omitted: the wallet's own px, as before. */
+    minInScreenPx?: boolean;
     previewHeightBuffer: number;
     previewControlGapBuffer?: number;
     previewSizeBuffer: number;
@@ -33,7 +35,8 @@ export interface AvatarSizingOptions {
         append(label: string, payload: unknown): void;
     };
 }
-export declare function useAvatarPreviewSize({ sectionRef, previewStageRef, controlsRef, headingRef, selectedRowRef }: AvatarSizingElements, { lockSectionHeight, maxPreviewSize, minPreviewSize, overflowMinPreviewSize, previewHeightBuffer, previewControlGapBuffer, previewSizeBuffer, sectionBottomBuffer, sizingBoundarySelector, traceSizingLabel, hasSelectedRow, resizeSignal, aspect, fitImageShape, imageBuffer, trace, }: AvatarSizingOptions): {
+export declare function useAvatarPreviewSize({ sectionRef, previewStageRef, controlsRef, headingRef, selectedRowRef }: AvatarSizingElements, { lockSectionHeight, maxPreviewSize, minPreviewSize, overflowMinPreviewSize, minInScreenPx, previewHeightBuffer, previewControlGapBuffer, previewSizeBuffer, sectionBottomBuffer, sizingBoundarySelector, traceSizingLabel, hasSelectedRow, resizeSignal, aspect, fitImageShape, imageBuffer, trace, }: AvatarSizingOptions): {
     previewSize: number;
     sectionHeight: number | null;
+    zoom: number;
 };

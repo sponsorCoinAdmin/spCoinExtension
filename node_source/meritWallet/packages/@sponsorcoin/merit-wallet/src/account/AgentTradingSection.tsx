@@ -7,10 +7,13 @@
 import React, { useEffect, useState } from 'react';
 import { AGENT_FEE_MAX_RATE, AGENT_FEE_STEP, type AgentFieldsUpdate, type AgentPublicView } from '@sponsorcoin/spcoin-common/agent';
 import { accountTableStyle, agentRowsStyle, ensureWalletPlaceholderCss, WALLET_PLACEHOLDER_CLASS, type TableZebra } from '@sponsorcoin/spcoin-common/styles';
+import { RadioRow } from '@sponsorcoin/spcoin-panels';
 import { loadAgentView, saveAgentRecord } from '@sponsorcoin/spcoin-exchange-engine';
 
 type Engine = 'zeroX' | 'oneInch';
 const ENGINES: { id: Engine; label: string }[] = [{ id: 'zeroX', label: 'Zero X' }, { id: 'oneInch', label: '1inch' }];
+/** Where an agent gets each engine's API key. */
+const KEY_LINKS: Record<Engine, { name: string; url: string }> = { zeroX: { name: 'ZeroX', url: 'https://dashboard.0x.org' }, oneInch: { name: '1Inch', url: 'https://business.1inch.com/portal' } };
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const MAX_BPS = Math.round(AGENT_FEE_MAX_RATE * 10_000);
 const STEP_BPS = Math.round(AGENT_FEE_STEP * 10_000);
@@ -23,6 +26,12 @@ const emptyDraft = (view?: AgentPublicView): Draft => ({
   key: { zeroX: '', oneInch: '' },
   clearKey: { zeroX: false, oneInch: false },
 });
+
+/** 2026-12-11 (owner): an empty deposit starts as the account's own address (shown, and saved with the next save). */
+const startDraft = (address: string, view?: AgentPublicView): Draft => {
+  const d = emptyDraft(view);
+  return { ...d, deposit: { zeroX: d.deposit.zeroX || address, oneInch: d.deposit.oneInch || address } };
+};
 
 export interface AgentTradingSectionProps {
   /** The agent account whose record this is. */
@@ -54,16 +63,20 @@ export interface AgentTradingApi {
 
 export default function AgentTradingSection({ address, editable, signIn, activeAddress, open, apiRef, onPendingChange, rowOffset = 0 }: AgentTradingSectionProps) {
   const [view, setView] = useState<AgentPublicView | undefined>(undefined);
-  const [draft, setDraft] = useState<Draft>(() => emptyDraft());
+  const [draft, setDraft] = useState<Draft>(() => startDraft(address));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  // 2026-12-11 (owner): two linked radios (at most one on, both may be off, off at the start): the selected engine's rows are the ones shown; the info marks show the notes
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [feeInfoOpen, setFeeInfoOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    setView(undefined); setDraft(emptyDraft()); setMessage('');
+    setView(undefined); setDraft(startDraft(address)); setMessage('');
     void loadAgentView(address).then((loaded) => {
       if (cancelled) return;
-      setView(loaded); setDraft(emptyDraft(loaded));
+      setView(loaded); setDraft(startDraft(address, loaded));
     });
     return () => { cancelled = true; };
   }, [address]);
@@ -75,7 +88,12 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
     return '';
   };
   const base = emptyDraft(view);
-  const changed = ENGINES.some(({ id }) => draft.feeBps[id] !== base.feeBps[id] || draft.deposit[id].trim().toLowerCase() !== base.deposit[id].toLowerCase() || draft.key[id].trim() !== '' || draft.clearKey[id]);
+  // the filled-in address alone is not a change; it is saved along with the next one
+  const depositChanged = (id: Engine) => {
+    const now = draft.deposit[id].trim().toLowerCase();
+    return now !== base.deposit[id].toLowerCase() && !(base.deposit[id] === '' && now === address.toLowerCase());
+  };
+  const changed = ENGINES.some(({ id }) => draft.feeBps[id] !== base.feeBps[id] || depositChanged(id) || draft.key[id].trim() !== '' || draft.clearKey[id]);
   const invalid = ENGINES.some(({ id }) => depositError(id) !== '');
 
   const save = async (): Promise<boolean> => {
@@ -92,7 +110,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
       const { signerAddress, signMessage } = await signIn(address, activeAddress ?? address);
       if (signerAddress.toLowerCase() !== address.toLowerCase()) throw new Error('Only this agent account can change its trading record.');
       const saved = await saveAgentRecord(address, fields, signMessage);
-      setView(saved); setDraft(emptyDraft(saved)); setMessage('Saved.');
+      setView(saved); setDraft(startDraft(address, saved)); setMessage('Saved.');
       return true;
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Could not save the agent record.');
@@ -114,12 +132,12 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
   // 2026-12-09 (owner): the agent data is drawn as more rows of the account table (same label / value cells, alternating row colours), under the Revert Changes row. Every row is a grid child of that table, so each cell has its own colour.
   ensureWalletPlaceholderCss();
   let rowNo = rowOffset;
-  const row = (key: string, label: string, value: React.ReactNode) => {
+  const row = (key: string, label: React.ReactNode, value: React.ReactNode) => {
     const zebra = (rowNo++ % 2 === 0 ? 'a' : 'b') as TableZebra;
     return (
       <div style={accountTableStyle.contents} key={key}>
-        <div style={accountTableStyle.label(zebra)}>{label}</div>
-        <div style={accountTableStyle.value(zebra)}>{value}</div>
+        <div style={agentRowsStyle.labelCell(zebra)}>{label}</div>
+        <div style={agentRowsStyle.valueCell(zebra)}>{value}</div>
       </div>
     );
   };
@@ -127,10 +145,26 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
     const zebra = (rowNo++ % 2 === 0 ? 'a' : 'b') as TableZebra;
     return <div key={key} style={accountTableStyle.wideRow(zebra)}>{content}</div>;
   };
+  // the small "i" notation above the end of a label; pressing it shows or hides its note
+  const infoMark = (id: string, label: string, isOpen: boolean, toggle: () => void) => (
+    <button type="button" id={id} aria-label={label} title={label} onClick={toggle} style={agentRowsStyle.infoButton}>
+      <img src="/assets/miscellaneous/info.png" alt="" width={7.7} height={7.7} style={agentRowsStyle.infoImage(isOpen)} />
+    </button>
+  );
   return (
     <div style={accountTableStyle.contents} id="agent-trading-section">
-      {wide('note', <div style={agentRowsStyle.note}>Everything here is optional. Anything left empty uses the platform's key and fee.</div>)}
-      {ENGINES.map(({ id, label }) => {
+      <div key="switches" style={agentRowsStyle.feeHeader((rowNo++ % 2 === 0 ? 'a' : 'b') as TableZebra)}>
+        <span style={agentRowsStyle.feeTitle}>
+          Trading Fee Management
+          {infoMark('AGENT_FEE_INFO', 'About trading fees', infoOpen, () => setInfoOpen((o) => !o))}
+        </span>
+        <span style={agentRowsStyle.feeChoices}>
+          <RadioRow toggle label="Zero X" name="agent-fee-engine" value="zeroX" active={engine === 'zeroX'} title="Show the Zero X trading fee rows" onSelect={() => { setEngine(engine === 'zeroX' ? null : 'zeroX'); setFeeInfoOpen(false); }} />
+          <RadioRow toggle label="1Inch" name="agent-fee-engine" value="oneInch" active={engine === 'oneInch'} title="Show the 1inch trading fee rows" onSelect={() => { setEngine(engine === 'oneInch' ? null : 'oneInch'); setFeeInfoOpen(false); }} />
+        </span>
+      </div>
+      {infoOpen ? wide('note', <div style={agentRowsStyle.note}>Everything here is optional. Anything left empty uses the platform's key and fee.</div>) : null}
+      {ENGINES.filter(({ id }) => id === engine).map(({ id, label }) => {
         const hasKey = id === 'zeroX' ? view?.hasZeroXKey : view?.hasOneInchKey;
         const err = depositError(id);
         return (
@@ -172,9 +206,8 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
                 {err ? <div style={agentRowsStyle.error}>{err}</div> : null}
               </>
             ))}
-            {row(`${id}-fee`, `${label} Fee`, (
+            {row(`${id}-fee`, (<span style={agentRowsStyle.feeTitle}>{`${label} Fee: ${percent(draft.feeBps[id])}`}{infoMark(`AGENT_${id}_FEE_INFO`, `About the ${label} fee`, feeInfoOpen, () => setFeeInfoOpen((o) => !o))}</span>), (
               <div style={agentRowsStyle.slider}>
-                <div style={agentRowsStyle.sliderFee}>Fee:<div>{percent(draft.feeBps[id])}</div></div>
                 <input
                   type="range"
                   title={`${label} fee on trades made through this agent`}
@@ -191,7 +224,12 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
           </React.Fragment>
         );
       })}
-      {wide('fee-note', <div style={agentRowsStyle.note}>The fee is the most an agent charges on a trade made through it, up to {percent(MAX_BPS)}. It is shown to the trader before they confirm. Saving is signed by this account.</div>)}
+      {feeInfoOpen && engine ? wide('fee-note', (
+        <div style={agentRowsStyle.note}>
+          The fee is the most an agent charges on a trade made through it, up to {percent(MAX_BPS)}. It is shown to the trader before they confirm. Saving is signed by this account.
+          <div><a href={KEY_LINKS[engine].url} target="_blank" rel="noreferrer" title={KEY_LINKS[engine].url} style={agentRowsStyle.keyLink}>Get Your {KEY_LINKS[engine].name} Key Here</a></div>
+        </div>
+      )) : null}
       {message ? wide('message', <div style={message === 'Saved.' ? agentRowsStyle.note : agentRowsStyle.error}>{message}</div>) : null}
     </div>
   );

@@ -167,6 +167,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             hideActions={!sponsorShown || viewOnly}
             lastRow={sponsorShown ? notOwnerRow : undefined}
             headLabels={{ name: 'Sponsor Field', value: 'Sponsor Value' }}
+            fieldPrefix="Sponsor"
             optionalPlaceholders={{ email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }}
             belowButtons={(
               <>

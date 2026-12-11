@@ -59,6 +59,8 @@ interface Props {
         name: string;
         value: string;
     };
+    /** The role the table is about ("Sponsor"): the Email and Website rows read "Sponsor Email", "Sponsor Website". Omitted: "Email Address", "Website". */
+    fieldPrefix?: string;
     /** 2026-12-10 (owner): the placeholders of the Email, Website and Description inputs when empty (default "Optional"). */
     optionalPlaceholders?: Partial<Record<'email' | 'website' | 'description', string>>;
     /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
@@ -70,5 +72,5 @@ interface Props {
     /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
     revertLabel?: string;
 }
-export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, noteRows, hideFields, headLabels, hideActions, optionalPlaceholders, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
+export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, noteRows, hideFields, headLabels, fieldPrefix, hideActions, optionalPlaceholders, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
 export {};

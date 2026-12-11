@@ -73,6 +73,8 @@ interface Props {
   /** 2026-12-10 (owner): hide the Update / Revert row and the footer (the Sponsor group's buttons go with its table). */
   hideActions?: boolean;
   headLabels?: { name: string; value: string };
+  /** The role the table is about ("Sponsor"): the Email and Website rows read "Sponsor Email", "Sponsor Website". Omitted: "Email Address", "Website". */
+  fieldPrefix?: string;
   /** 2026-12-10 (owner): the placeholders of the Email, Website and Description inputs when empty (default "Optional"). */
   optionalPlaceholders?: Partial<Record<'email' | 'website' | 'description', string>>;
   /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
@@ -127,6 +129,7 @@ export default function CreateAccountFormPanel({
   noteRows,
   hideFields = false,
   headLabels,
+  fieldPrefix,
   hideActions = false,
   optionalPlaceholders,
   belowButtons,
@@ -169,8 +172,8 @@ export default function CreateAccountFormPanel({
   }[] = [
     { label: 'Name', name: 'name', labelTitle: FIELD_TITLES.name },
     { label: 'Symbol', name: 'symbol', labelTitle: FIELD_TITLES.symbol },
-    { label: 'Email Address', name: 'email', labelTitle: FIELD_TITLES.email },
-    { label: 'Website', name: 'website', labelTitle: FIELD_TITLES.website },
+    { label: fieldPrefix ? `${fieldPrefix} Email` : 'Email Address', name: 'email', labelTitle: FIELD_TITLES.email },
+    { label: fieldPrefix ? `${fieldPrefix} Website` : 'Website', name: 'website', labelTitle: FIELD_TITLES.website },
   ];
 
   const content = (

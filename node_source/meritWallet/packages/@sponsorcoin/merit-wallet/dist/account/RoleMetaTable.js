@@ -7,7 +7,7 @@ import { jsxs as _jsxs, jsx as _jsx, Fragment as _Fragment } from "react/jsx-run
 import { WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
 import NoteSplitCell from './NoteSplitCell';
 const ROWS = [
-    { field: 'email', label: 'Email Address', word: 'Email' },
+    { field: 'email', label: 'Email', word: 'Email' },
     { field: 'website', label: 'Website', word: 'Web Site' },
     { field: 'description', label: 'Description:', word: 'Description' },
 ];
@@ -18,6 +18,6 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
     return (_jsxs("div", { style: accountTableStyle.contents, id: id, children: [_jsx("div", { style: accountTableStyle.contents, children: _jsxs("div", { id: `${id}_TITLE`, style: accountTableStyle.yellowTitle, children: [role, " Account Meta Data"] }) }), (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.contents, children: [_jsxs("div", { style: accountTableStyle.headName, children: [role, " Field"] }), _jsxs("div", { style: accountTableStyle.headValue, children: [role, " Value"] })] }), [['Address', identity.address], ['Name', identity.name], ['Symbol', identity.symbol]].map(([label, value], index) => (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(index % 2 === 0 ? 'a' : 'b'), children: label }), _jsx("div", { style: accountTableStyle.value(index % 2 === 0 ? 'a' : 'b'), children: value })] }, label))), ROWS.map(({ field, label, word }, index) => {
                         const zebra = (index + 3) % 2 === 0 ? 'a' : 'b';
                         const placeholder = `${role} ${word} ( ${hint} )`;
-                        return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: label }), _jsx("div", { style: accountTableStyle.value(zebra), children: _jsx("input", { id: `${id}_${field}`, type: "text", name: `${role.toLowerCase()}.${field}`, value: data[field], readOnly: readOnly, placeholder: placeholder, title: placeholder, className: WALLET_PLACEHOLDER_CLASS.optional, style: accountTableStyle.input({}), onChange: (e) => onChange(field, e.target.value) }) })] }, field));
+                        return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: field === 'description' ? label : `${role} ${label}` }), _jsx("div", { style: accountTableStyle.value(zebra), children: _jsx("input", { id: `${id}_${field}`, type: "text", name: `${role.toLowerCase()}.${field}`, value: data[field], readOnly: readOnly, placeholder: placeholder, title: placeholder, className: WALLET_PLACEHOLDER_CLASS.optional, style: accountTableStyle.input({}), onChange: (e) => onChange(field, e.target.value) }) })] }, field));
                     })] })), children, noteRows ? (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.noteSplitRow, children: [_jsx(NoteSplitCell, { label: noteRows.first[0] }), _jsx(NoteSplitCell, { label: noteRows.first[1] })] }), noteRows.second ? _jsx("div", { style: accountTableStyle.noteRemoveRow(noteRows.removeDisabled), children: noteRows.second }) : null] })) : null, footer] }));
 }

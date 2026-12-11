@@ -31,7 +31,7 @@ export interface RoleMetaTableProps {
 }
 
 const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
-  { field: 'email', label: 'Email Address', word: 'Email' },
+  { field: 'email', label: 'Email', word: 'Email' },
   { field: 'website', label: 'Website', word: 'Web Site' },
   { field: 'description', label: 'Description:', word: 'Description' },
 ];
@@ -61,7 +61,7 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
             const placeholder = `${role} ${word} ( ${hint} )`;
             return (
               <div style={accountTableStyle.contents} key={field}>
-                <div style={accountTableStyle.label(zebra)}>{label}</div>
+                <div style={accountTableStyle.label(zebra)}>{field === 'description' ? label : `${role} ${label}`}</div>
                 <div style={accountTableStyle.value(zebra)}>
                   <input
                     id={`${id}_${field}`}

@@ -58,7 +58,7 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     handleRoleChange: (role: RoleMetaRole, field: RoleMetaField, value: string) => void;
     handleFieldBlur: (field: AccountFormField) => void;
-    handlePublicKeyChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    handlePublicKeyChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     handlePublicKeyBlur: () => Promise<void>;
     handleSelectPublicKey: (nextAddress: string) => Promise<void>;
     handleRevertChanges: () => void;

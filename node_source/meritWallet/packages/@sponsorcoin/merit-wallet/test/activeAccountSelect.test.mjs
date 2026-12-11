@@ -9,7 +9,7 @@ const active = read('panels', 'ActiveAccountSelectDropDown.tsx');
 assert.match(active, /<AccountSelectDropDown\n\s+rootId="WALLET_ACCOUNT_HEADER"/, 'it extends the portable AccountSelectDropDown');
 assert.ok(!/<AssetSelectDropDown/.test(active), 'not built beside it on AssetSelectDropDown any more');
 assert.match(active, /onSelectClick=\{onSelectClick \|\| onActivate \? \(\) => \{ activate\(\); onSelectClick\?\.\(\); \} : undefined\}/, 'pill click: activate, then the dropdown action');
-assert.ok(active.includes("onIconClick={() => { activate(); onIconClick?.(address ?? ''); }}"),'avatar click: always a handler (no row-click fallback): activate, then only what the host forwarded');
+assert.ok(active.includes("onIconClick={onActivate || onIconClick ? () => { activate(); onIconClick?.(address ?? ''); } : undefined}") && active.includes('iconReturnsToRow={false}'),'avatar click: only what the host forwarded (activate / onIconClick); with none it opens the account panel (no row-click fallback)');
 assert.match(active, /activeAccountSelect:activateFailed/, 'a failed activation is traced and the click goes on');
 assert.match(read('panels', 'WalletAccountHeader.tsx'), /onActivate=\{onActivate\}/, 'the header passes onActivate to the pill');
 const panels = path.join(SRC, '..', '..', '..', '..', '..', 'spCoinPanels', 'packages', '@sponsorcoin', 'spcoin-panels', 'src');

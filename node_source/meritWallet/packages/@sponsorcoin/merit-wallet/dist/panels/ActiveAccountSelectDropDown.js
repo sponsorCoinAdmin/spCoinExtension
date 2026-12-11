@@ -51,8 +51,8 @@ export default function ActiveAccountSelectDropDown({ icon, address, symbol, nam
             ASSET_SELECT_DISPLAY.ADDR_COMP, 
         // activate first (above), then AccountSelectDropDown runs its own actions: it makes this the SELECTED account, then calls onSelectClick / onIconClick
         onSelected: address ? () => setSelectedAccount(buildSpCoinAccount({ address, ...(name ? { name } : {}), ...(symbol ? { symbol } : {}) })) : undefined, onSelectClick: onSelectClick || onActivate ? () => { activate(); onSelectClick?.(); } : undefined, 
-        // 2026-11-25 (owner): a left click on the avatar runs ONLY the program the host forwarded (activate / onIconClick); with none it does nothing. It must always pass a handler: with none, AssetSelectDropDown falls back to the row click, which opened the account list.
-        onIconClick: () => { activate(); onIconClick?.(address ?? ''); }, onIconContextMenu: onIconContextMenu ? () => onIconContextMenu(address ?? '') : undefined, onIconOpened: onIconOpened ? () => onIconOpened(address ?? '') : undefined, addrPrePostSize: 4, 
+        // 2026-11-25 (owner): a left click on the avatar runs ONLY the program the host forwarded (activate / onIconClick). 2026-12-11 (owner, the rule for every AssetSelectDropDown): with none forwarded, it opens the account's panel instead.
+        iconReturnsToRow: false, onIconClick: onActivate || onIconClick ? () => { activate(); onIconClick?.(address ?? ''); } : undefined, onIconContextMenu: onIconContextMenu ? () => onIconContextMenu(address ?? '') : undefined, onIconOpened: onIconOpened ? () => onIconOpened(address ?? '') : undefined, addrPrePostSize: 4, 
         // 2026-11-13 (owner): the header's expanded address shows as much of itself as fits, not a clip at the end
         fitAddress: true }));
 }

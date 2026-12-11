@@ -34,7 +34,7 @@ interface Props {
     disableRevert: boolean;
     isRevertNoop: boolean;
     errorValueDisplay?: boolean;
-    onPublicKeyChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onPublicKeyChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     onPublicKeyBlur: () => void | Promise<void>;
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     onFieldBlur: (field: AccountFormField) => void;

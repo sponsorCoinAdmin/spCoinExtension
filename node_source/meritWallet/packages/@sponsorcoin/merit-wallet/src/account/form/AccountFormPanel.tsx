@@ -8,6 +8,7 @@ import { accountTableStyle, ensureWalletPlaceholderCss, copyHover, WALLET_PLACEH
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import AccountSaveButton from './AccountSaveButton';
 import NoteSplitCell from '../NoteSplitCell';
+import AutoTextarea from './AutoTextarea';
 import { usePlatform } from '../../platform/platform';
 import { useCopyFeedback } from '../../platform/useCopyFeedback';
 import { Check } from 'lucide-react';
@@ -56,7 +57,7 @@ interface Props {
   disableRevert: boolean;
   isRevertNoop: boolean;
   errorValueDisplay?: boolean;
-  onPublicKeyChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onPublicKeyChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onPublicKeyBlur: () => void | Promise<void>;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onFieldBlur: (field: AccountFormField) => void;
@@ -205,9 +206,8 @@ export default function CreateAccountFormPanel({
             <div style={accountTableStyle.label(zebraA)}>Address</div>
             <div style={accountTableStyle.value(zebraA)}>
               <div style={accountTableStyle.inputLine}>
-                <input
+                <AutoTextarea
                   id={fieldId('publicKey')}
-                  type="text"
                   name="publicKey"
                   value={connected ? publicKey : disconnectedMetaMaskMessage}
                   readOnly={!connected || inputLocked || publicKeyLocked}
@@ -226,7 +226,7 @@ export default function CreateAccountFormPanel({
                       : 'Required for Code Account Operations'
                   }
                   className={WALLET_PLACEHOLDER_CLASS.required}
-                  style={accountTableStyle.input({ disconnected: !connected, valueError: errorValueDisplay, error: !!errors.publicKey, loading: isLoadingField('publicKey') })}
+                  style={accountTableStyle.input({ wrap: true, disconnected: !connected, valueError: errorValueDisplay, error: !!errors.publicKey, loading: isLoadingField('publicKey') })}
                   onChange={onPublicKeyChange}
                   onBlur={onPublicKeyBlur}
                   onMouseEnter={() => setHoveredInput('publicKey')}
@@ -280,17 +280,16 @@ export default function CreateAccountFormPanel({
                   return (
                     <>
                       <div style={accountTableStyle.inputLine}>
-                        <input
+                        <AutoTextarea
                           id={fieldId(name)}
                           name={name}
-                          type="text"
                           value={connected ? formData[key] : ''}
                           onChange={onChange}
                           readOnly={inputLocked}
                           placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : (name === 'email' || name === 'website' ? optionalPlaceholders?.[name] : undefined) ?? 'Optional'}
                           title={composedTitle}
                           className={WALLET_PLACEHOLDER_CLASS.optional}
-                          style={accountTableStyle.input({ valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) })}
+                          style={accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) })}
                           onClick={(e) => {
                             if (!href || inputLocked) return;
                             const clickedOnText = shouldOpenLinkFromInputClick(

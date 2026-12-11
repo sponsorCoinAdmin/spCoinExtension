@@ -8,6 +8,7 @@ import React from 'react';
 import { WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
 import type { RoleMetaData, RoleMetaField } from './form/formTypes';
 import NoteSplitCell from './NoteSplitCell';
+import AutoTextarea from './form/AutoTextarea';
 
 export interface RoleMetaTableProps {
   id: string;
@@ -63,16 +64,15 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
               <div style={accountTableStyle.contents} key={field}>
                 <div style={accountTableStyle.label(zebra)}>{field === 'description' ? label : `${role} ${label}`}</div>
                 <div style={accountTableStyle.value(zebra)}>
-                  <input
+                  <AutoTextarea
                     id={`${id}_${field}`}
-                    type="text"
                     name={`${role.toLowerCase()}.${field}`}
                     value={data[field]}
                     readOnly={readOnly}
                     placeholder={placeholder}
                     title={placeholder}
                     className={WALLET_PLACEHOLDER_CLASS.optional}
-                    style={accountTableStyle.input({})}
+                    style={accountTableStyle.input({ wrap: true })}
                     onChange={(e) => onChange(field, e.target.value)}
                   />
                 </div>

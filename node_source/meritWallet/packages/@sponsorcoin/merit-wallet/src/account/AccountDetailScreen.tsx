@@ -11,6 +11,7 @@ import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@spo
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
+import { takePendingAccountRole, subscribeAccountRole } from '@sponsorcoin/spcoin-exchange-engine';
 import { useAccountForm, type AccountFormHost } from './form/useAccountForm';
 import AccountFormPanel from './form/AccountFormPanel';
 import DetailScreenLayout from './DetailScreenLayout';
@@ -107,6 +108,11 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   // 2026-12-10 (owner): the gold header bars have no click; the box of each role shows or hides its header and table. The Sponsor box starts ticked, Recipient and Agent follow the registry.
   const [roleViewState, setRoleViewState] = useState<{ address: string; role: AccountRoleView } | undefined>(undefined);
   const roleView: AccountRoleView = roleViewState && roleViewState.address === address ? roleViewState.role : 'sponsor';
+  useEffect(() => {
+    const apply = () => { const role = takePendingAccountRole(address); if (role) setRoleViewState({ address, role }); };
+    apply();
+    return subscribeAccountRole(apply);
+  }, [address]);
   const sponsorShown = roleView === 'sponsor';
   const signer = host.canEdit ? address : host.activeAddress;
   const form = useAccountForm({

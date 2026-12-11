@@ -411,7 +411,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     });
   };
 
-  const handlePublicKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePublicKeyChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (!derived.isActive) return;
     setPublicKey(e.target.value);
     setErrors((prev) => {

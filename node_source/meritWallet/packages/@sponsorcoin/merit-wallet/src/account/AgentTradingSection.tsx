@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { AGENT_FEE_MAX_RATE, AGENT_FEE_STEP, type AgentFieldsUpdate, type AgentPublicView } from '@sponsorcoin/spcoin-common/agent';
 import { accountTableStyle, agentRowsStyle, ensureWalletPlaceholderCss, WALLET_PLACEHOLDER_CLASS, type TableZebra } from '@sponsorcoin/spcoin-common/styles';
 import { RadioRow } from '@sponsorcoin/spcoin-panels';
+import AutoTextarea from './form/AutoTextarea';
 import { loadAgentView, saveAgentRecord } from '@sponsorcoin/spcoin-exchange-engine';
 
 type Engine = 'zeroX' | 'oneInch';
@@ -192,8 +193,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
             ))}
             {row(`${id}-deposit`, `${label} Deposit`, (
               <>
-                <input
-                  type="text"
+                <AutoTextarea
                   spellCheck={false}
                   disabled={!editable || saving}
                   value={draft.deposit[id]}
@@ -201,7 +201,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
                   placeholder="Account that receives the fee"
                   title={`The account that receives the ${label} fee on trades made through this agent`}
                   className={WALLET_PLACEHOLDER_CLASS.muted}
-                  style={agentRowsStyle.input(!!err)}
+                  style={agentRowsStyle.input(!!err, true)}
                 />
                 {err ? <div style={agentRowsStyle.error}>{err}</div> : null}
               </>

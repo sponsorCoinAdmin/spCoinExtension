@@ -157,6 +157,7 @@ export default function TokenSelectDropDown({
         showSymbol={showSymbol}
         showName={showName}
         onRowClick={handleRowClick}
+        iconReturnsToRow={false}
         onAddressClick={onAddressClick}
         iconPanel={iconPanel}
         assetKind="token"

@@ -179,9 +179,9 @@ export function shouldBlockAdditionalInput(
 let textMeasureCtx: CanvasRenderingContext2D | null = null;
 
 export function shouldOpenLinkFromInputClick(
-  input: HTMLInputElement,
+  input: HTMLInputElement | HTMLTextAreaElement,
   value: string,
-  event: React.MouseEvent<HTMLInputElement>,
+  event: React.MouseEvent<HTMLInputElement | HTMLTextAreaElement>,
 ): boolean {
   const raw = String(value ?? '');
   if (!raw) return false;

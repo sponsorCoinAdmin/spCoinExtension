@@ -37,5 +37,5 @@ export declare function toPreviewHref(field: keyof AccountFormData, rawValue: st
 export declare function getAbsoluteFieldError(field: AccountFormField, rawValue: string): string | null;
 export declare function getFieldTooLargeMessage(field: AccountFormField): string | null;
 export declare function shouldBlockAdditionalInput(field: AccountFormField, currentRawValue: string, nextRawValue: string): boolean;
-export declare function shouldOpenLinkFromInputClick(input: HTMLInputElement, value: string, event: React.MouseEvent<HTMLInputElement>): boolean;
+export declare function shouldOpenLinkFromInputClick(input: HTMLInputElement | HTMLTextAreaElement, value: string, event: React.MouseEvent<HTMLInputElement | HTMLTextAreaElement>): boolean;
 export declare function trimForm(data: AccountFormData): AccountFormData;

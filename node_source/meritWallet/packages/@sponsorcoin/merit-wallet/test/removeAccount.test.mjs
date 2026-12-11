@@ -227,7 +227,7 @@ await test('the confirmation is shown in MESSAGE_PANEL (owner, 2026-11-10), not 
   assert.match(mp, /other programs can read it/, 'the clipboard warning');
   assert.match(mp, /pendingApproval\.revealKey\?\.\(password\)/, 'showing the key asks the vault with the typed password');
   assert.match(read('account', 'form', 'AccountFormPanel.tsx'), /accountTableStyle\.table\(\{ footer: !!footer, bare, flatTop: !!aboveHeader \}\)/);
-  assert.match(read('account', 'AccountDetailScreen.tsx'), /footer=\{accountSource\?\.removal \? <RemoveAccountPanel/);
+  assert.match(read('account', 'AccountDetailScreen.tsx'), /removeRow: accountSource\?\.removal \? <RemoveAccountPanel/);
   assert.match(panel, /removeAccountStyle\.button\(disabled, removal\.destructive\)/);
 });
 

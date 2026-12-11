@@ -7,7 +7,7 @@
 // The button's words, the confirmation's words and the call all come from the AccountRemoval the screen was given (accountSource.ts); this file only opens them. Disabled (with the reason under it) for the active account.
 'use client';
 import { jsx as _jsx } from "react/jsx-runtime";
-import { removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
 import { STATUS, MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { useExchangeContext, usePanelTree, panelStore, loadAccountRecord } from '@sponsorcoin/spcoin-exchange-engine';
@@ -93,9 +93,10 @@ export default function RemoveAccountPanel({ removal, account, onRemoved, balanc
         openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'RemoveAccount:confirm');
         clearWhenMessageCloses();
     };
-    // 2026-12-09 (owner: remove every container but the button): inside the account table the button is the table's own last row, with no box around it
+    // 2026-12-11 (owner): inside the account table the Remove action is the table's own last row (a text row, no button), red like the button was
     if (inTable) {
-        return (_jsx("button", { id: "REMOVE_ACCOUNT", type: "button", disabled: disabled, title: removal.disabledReason, onClick: () => { void open(); }, style: removeAccountStyle.rowButton(disabled, removal.destructive), children: removal.label }));
+        return (_jsx("div", { id: "REMOVE_ACCOUNT", role: "button", "aria-disabled": disabled, title: removal.disabledReason, onClick: () => { if (!disabled)
+                void open(); }, style: accountTableStyle.noteRemoveRow(disabled, removal.destructive), children: removal.label }));
     }
     return (_jsx("div", { id: "REMOVE_ACCOUNT", style: removeAccountStyle.wrap, children: _jsx("button", { type: "button", disabled: disabled, title: removal.disabledReason, onClick: () => { void open(); }, style: removeAccountStyle.button(disabled, removal.destructive), children: removal.label }) }));
 }

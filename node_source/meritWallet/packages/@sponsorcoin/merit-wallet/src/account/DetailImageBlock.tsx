@@ -11,6 +11,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { accountScreenStyle, avatarControlsStyle, detailImagePanelStyle, mergeStyles, pinchZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { attachPinch } from '@sponsorcoin/spcoin-panels';
 import AvatarControls from './form/AvatarControls';
 import AvatarPicture from './form/AvatarPicture';
 import { useAvatarPreviewSize } from './form/useAvatarPreviewSize';
@@ -161,42 +162,20 @@ export default function DetailImageBlock({
       // scroll the panel that scrolls (the nearest one with room to move) by the difference; the browser keeps it inside its own range
       scrollNearestPanelBy(el, nextShrink - scrolled);
     };
-    let startDistance = 0;
     let startShrink = 0;
-    const distance = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    const onStart = (e: TouchEvent) => { if (e.touches.length === 2) { startDistance = distance(e.touches); startShrink = pinchState.current.shrinkBy; } };
-    const onMove = (e: TouchEvent) => {
-      if (e.touches.length !== 2 || !startDistance) return;
-      if (e.cancelable) e.preventDefault();
-      setScale(startShrink, distance(e.touches) / startDistance);
-    };
-    const onEnd = () => { startDistance = 0; };
     // a trackpad's pinch arrives as ctrl + wheel
-    const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
-      if (e.cancelable) e.preventDefault();
-      const step = Math.max(-50, Math.min(50, e.deltaY));
-      setScale(pinchState.current.shrinkBy, Math.exp(-step / 200));
-    };
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchmove', onMove, { passive: false });
-    el.addEventListener('touchend', onEnd, { passive: true });
-    el.addEventListener('touchcancel', onEnd, { passive: true });
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMove);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
-      el.removeEventListener('wheel', onWheel);
-    };
+    return attachPinch(el, {
+      onStart: () => { startShrink = pinchState.current.shrinkBy; },
+      onPinch: (ratio) => setScale(startShrink, ratio),
+      onWheel: (step) => setScale(pinchState.current.shrinkBy, Math.exp(-step / 200)),
+    });
   }, []);
   const shownWidth = Math.round(previewSize - shrinkBy * (fitImageShape ? aspect : 1));
   // 2026-12-10 (owner: changing the window's size must not move the scroll position): nothing here resets the scroll; the shrink above is derived from it, so a resize keeps the same top and the same picture size.
   return (
     <div id={id} ref={blockRef} style={accountScreenStyle.imageBlock(last)}>
       {/* 2026-11-24 (owner): the white panel holds the picture AND its two buttons (Select Preview Image / Account Meta), the buttons below the picture */}
-      <div ref={panelRef} style={mergeStyles(avatarControlsStyle.detailPanel, detailImagePanelStyle.panel, pinchZoomStyle, shrinkBy > 0 ? { transform: `translateY(${shrinkBy}px)`, marginBottom: shrinkBy } : undefined)}>
+      <div ref={panelRef} style={mergeStyles(avatarControlsStyle.detailPanel, detailImagePanelStyle.panel, pinchZoomStyle, { transform: shrinkBy > 0 ? `translateY(${shrinkBy}px)` : undefined, marginBottom: shrinkBy > 0 ? shrinkBy : 0 })}>
       <AvatarPicture
         boxStyle={detailImagePanelStyle.picture(imageBuffer, shownWidth)}
         hasImage={!!logoPreviewSrc}

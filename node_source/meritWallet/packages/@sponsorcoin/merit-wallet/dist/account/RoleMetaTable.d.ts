@@ -25,6 +25,7 @@ export interface RoleMetaTableProps {
     noteRows?: {
         first: [string, string];
         second?: string;
+        removeDisabled?: boolean;
     };
 }
 export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows }: RoleMetaTableProps): React.JSX.Element | null;

@@ -47,6 +47,8 @@ interface Props {
     noteRows?: {
         first: [string, string];
         second?: string;
+        removeDisabled?: boolean;
+        removeRow?: React.ReactNode;
     };
     /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
     hideFields?: boolean;

@@ -19,7 +19,6 @@ import RemoveAccountPanel from './RemoveAccountPanel';
 import AgentTradingSection, { type AgentTradingApi } from './AgentTradingSection';
 import AccountRolesRow, { type AccountRoleView } from './AccountRolesRow';
 import RoleMetaTable from './RoleMetaTable';
-import RoleButtonRows from './RoleButtonRows';
 import type { AccountSource } from './accountSource';
 
 export interface AccountDetailHost {
@@ -127,9 +126,9 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
       <div style={avatarControlsStyle.notOwnerValue}>This wallet can't edit this account</div>
     </div>
   ) : undefined;
-  const roleButtons = viewOnly ? notOwnerRow : <RoleButtonRows submitLabel={form.submitLabel} removeLabel={accountSource?.removal?.label} destructive={accountSource?.removal?.destructive} removeDisabled={!!accountSource?.removal?.disabledReason} removeTitle={accountSource?.removal?.disabledReason} />;
+  const roleButtons = viewOnly ? notOwnerRow : undefined;
   // 2026-12-10 (owner, step 1): the two text rows under each table (not actionable); the buttons stay below them
-  const noteRows = viewOnly ? undefined : { first: [form.submitLabel, 'Revert Changes'] as [string, string], second: accountSource?.removal?.label };
+  const noteRows = viewOnly ? undefined : { first: [form.submitLabel, 'Revert Changes'] as [string, string], second: accountSource?.removal?.label, removeDisabled: !!accountSource?.removal?.disabledReason, removeRow: accountSource?.removal ? <RemoveAccountPanel inTable removal={accountSource.removal} balanceText={balanceText} account={{ address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }} onRemoved={(message) => host.onAccountRemoved?.(address, message)} /> : undefined };
   const loadingInputMessage = 'Loading or updating account data. Input is temporarily disabled.';
   const reveal = host.revealPrivateKey;
   const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
@@ -216,7 +215,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
                 <button type="button" onClick={host.connectWallet} style={accountDetailStyle.connect}>Connect Wallet</button>
               ) : undefined
             }
-            footer={accountSource?.removal ? <RemoveAccountPanel inTable removal={accountSource.removal} balanceText={balanceText} account={{ address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }} onRemoved={(message) => host.onAccountRemoved?.(address, message)} /> : undefined}
+            
           />
         </>
       )}

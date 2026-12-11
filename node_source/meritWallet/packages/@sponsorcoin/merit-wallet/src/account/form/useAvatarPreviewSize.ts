@@ -9,6 +9,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { watchRootZoom } from '../../platform/panelScroll';
 
 export interface AvatarSizingElements {
   sectionRef: RefObject<HTMLElement | null>;
@@ -344,15 +345,12 @@ export function useAvatarPreviewSize(
     window.addEventListener('resize', scheduleTransitionUpdates);
     // 2026-12-10 (owner: the picture kept its old size after the display size / page zoom changed): the root's CSS zoom changes every measurement in screen px but no element's own layout size, so no ResizeObserver
     // fires for it. The root's style attribute is watched, and the zoom change is measured again (and traced, so the ladybug shows why).
-    const rootWatcher = typeof MutationObserver !== 'undefined'
-      ? new MutationObserver(() => { trace?.append(`${traceSizingLabel ?? 'avatarSizing'}:rootStyleChanged`, { zoom: document.documentElement.style.zoom }); scheduleTransitionUpdates(); })
-      : undefined;
-    rootWatcher?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    const stopRootWatch = watchRootZoom((zoomNow) => { trace?.append(`${traceSizingLabel ?? 'avatarSizing'}:rootStyleChanged`, { zoom: zoomNow }); scheduleTransitionUpdates(); });
     window.visualViewport?.addEventListener('resize', scheduleTransitionUpdates);
 
     return () => {
       observer.disconnect();
-      rootWatcher?.disconnect();
+      stopRootWatch();
       observedElements.forEach((element) => {
         element.removeEventListener('transitionend', scheduleTransitionUpdates);
       });

@@ -43,6 +43,11 @@ interface Props {
     hideSaveButton?: boolean;
     /** 2026-12-08 (owner): rows drawn at the top of the table, above the grey Field Name / Value header (the account screen's "Display Account Meta Data" title and role boxes). */
     aboveHeader?: React.ReactNode;
+    /** 2026-12-10 (owner, step 1): two plain text rows at the end of the table, under the Description row (not actionable): `first` is one row of two cells, `second` one row spanning both columns. The buttons stay below. */
+    noteRows?: {
+        first: [string, string];
+        second?: string;
+    };
     /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
     hideFields?: boolean;
     /** 2026-12-10 (owner): the words of the grey header row ("Sponsor Field" | "Sponsor Value"); default Field Name | Value. */
@@ -63,5 +68,5 @@ interface Props {
     /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
     revertLabel?: string;
 }
-export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, hideFields, headLabels, hideActions, optionalPlaceholders, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
+export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, noteRows, hideFields, headLabels, hideActions, optionalPlaceholders, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
 export {};

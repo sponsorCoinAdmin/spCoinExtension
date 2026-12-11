@@ -66,6 +66,8 @@ export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId,
   const metaTableScale = useMetaTableScale();
   // 2026-11-24 (owner): a two-finger pinch on the meta table changes the Meta Table Size
   const pinch = usePinchMetaTable();
+  // the radio row under the picture pinches the same Meta Table Size as the table (its own listener: one hook serves one element)
+  const pinchRow = usePinchMetaTable();
   const setPanelVisible = useSetPanelVisible();
   const resizeSignal = [menuTabHeaderOpen, activeAccountHeaderOpen, resizeKey, metaTableScale].join(':');
   // 2026-11-09 (owner: no unnecessary wrappers): screen -> body -> block -> picture box -> picture. The screen is the <form> itself when it submits; the body is the shared stacked column; the logo block is DetailImageBlock.
@@ -84,7 +86,8 @@ export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId,
           resizeSignal={resizeSignal}
         />
       ) : null}
-      {metaVisible ? belowImage : null}
+      {/* 2026-12-10 (owner: the radio buttons scroll in sync with the table, by the Meta Table Size): the row between the picture and the table is zoomed by the same percent as the table */}
+      {metaVisible && belowImage ? <div ref={pinchRow.ref} style={mergeStyles({ width: '100%' }, metaTableScaleStyle.apply(metaTableScale, pinchRow.style))}>{belowImage}</div> : null}
       {metaVisible ? (
         <div id={metaId} ref={pinch.ref} style={mergeStyles(accountScreenStyle.metaBlock, metaTableScaleStyle.apply(metaTableScale, pinch.style))}>
           {table}

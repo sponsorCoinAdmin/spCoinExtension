@@ -25,6 +25,8 @@ export interface RoleMetaTableProps {
   children?: React.ReactNode;
   /** The group's own button rows, drawn last. */
   footer?: React.ReactNode;
+  /** 2026-12-10 (owner, step 1): two plain text rows under the table's last row (not actionable): one row of two cells, then one row spanning both columns. */
+  noteRows?: { first: [string, string]; second?: string };
 }
 
 const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
@@ -33,7 +35,7 @@ const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
   { field: 'description', label: 'Description:', word: 'Description' },
 ];
 
-export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer }: RoleMetaTableProps) {
+export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows }: RoleMetaTableProps) {
   ensureWalletPlaceholderCss();
   if (!visible) return null;
   return (
@@ -79,6 +81,15 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
         </>
       )}
       {children}
+      {noteRows ? (
+        <>
+          <div style={accountTableStyle.noteSplitRow}>
+            <div style={accountTableStyle.noteSplitCell}>{noteRows.first[0]}</div>
+            <div style={accountTableStyle.noteSplitCell}>{noteRows.first[1]}</div>
+          </div>
+          {noteRows.second ? <div style={accountTableStyle.noteRemoveRow}>{noteRows.second}</div> : null}
+        </>
+      ) : null}
       {footer}
     </div>
   );

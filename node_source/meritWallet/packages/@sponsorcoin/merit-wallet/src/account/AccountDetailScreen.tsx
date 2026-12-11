@@ -128,6 +128,8 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
     </div>
   ) : undefined;
   const roleButtons = viewOnly ? notOwnerRow : <RoleButtonRows submitLabel={form.submitLabel} removeLabel={accountSource?.removal?.label} destructive={accountSource?.removal?.destructive} removeDisabled={!!accountSource?.removal?.disabledReason} removeTitle={accountSource?.removal?.disabledReason} />;
+  // 2026-12-10 (owner, step 1): the two text rows under each table (not actionable); the buttons stay below them
+  const noteRows = viewOnly ? undefined : { first: [form.submitLabel, 'Revert Changes'] as [string, string], second: accountSource?.removal?.label };
   const loadingInputMessage = 'Loading or updating account data. Input is temporarily disabled.';
   const reveal = host.revealPrivateKey;
   const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
@@ -169,12 +171,13 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             optionalPlaceholders={{ email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }}
             belowButtons={(
               <>
-                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" footer={roleButtons} />
-                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" footer={roleButtons}>
+                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" noteRows={noteRows} footer={roleButtons} />
+                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" noteRows={noteRows} footer={roleButtons}>
                   <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={roleView === 'agent'} apiRef={agentApi} onPendingChange={setAgentPending} rowOffset={6} />
                 </RoleMetaTable>
               </>
             )}
+            noteRows={noteRows}
             aboveHeader={(
               <div style={accountTableStyle.contents}>
                 {sponsorShown ? <div id="ACCOUNT_ROLES_TITLE" style={accountTableStyle.yellowTitle}>Sponsor Account Meta Data</div> : null}

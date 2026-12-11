@@ -16,6 +16,7 @@ import AvatarPicture from './form/AvatarPicture';
 import { useAvatarPreviewSize } from './form/useAvatarPreviewSize';
 import { imageContentBox, type ImageContentBox } from './form/imageContentBox';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
+import { panelScrolledBy, scrollNearestPanelBy, watchPanelScroll } from '../platform/panelScroll';
 import { useCachedImage, type CachedImageKind } from '../refresh/refreshReact';
 
 /** What a screen decides about its picture; everything else (the limits, the boundary, the toggle's state) is the layout's. */
@@ -134,14 +135,11 @@ export default function DetailImageBlock({
   const [scrolledBy, setScrolledBy] = useState(0);
   useEffect(() => {
     const read = () => {
-      let total = 0;
-      let current = blockRef.current?.parentElement ?? null;
-      while (current && current !== document.body) { total += current.scrollTop; current = current.parentElement; }
+      const total = panelScrolledBy(blockRef.current);
       setScrolledBy((previous) => (previous === total ? previous : total));
     };
     read();
-    document.addEventListener('scroll', read, true);
-    return () => document.removeEventListener('scroll', read, true);
+    return watchPanelScroll(read);
   }, []);
   // The picture gives up 1px of height per 1px scrolled, down to its smallest width. The panel (picture + buttons) is moved down by the same amount, so it stays pinned at the top of the view, and the same amount is added under it,
   // so the table below still scrolls at the scroll's own speed and the block's total height never changes (no jump, no scroll clamping). Past the smallest size the shrinking stops and the panel scrolls away.
@@ -161,9 +159,7 @@ export default function DetailImageBlock({
       const { scrolledBy: scrolled, mostShrink: most, fullHeight } = pinchState.current;
       const nextShrink = Math.max(0, Math.min(most, fullHeight - (fullHeight - startShrink) * scale));
       // scroll the panel that scrolls (the nearest one with room to move) by the difference; the browser keeps it inside its own range
-      let scroller: HTMLElement | null = el.parentElement;
-      while (scroller && scroller !== document.body && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-      if (scroller && scroller !== document.body) scroller.scrollTop += nextShrink - scrolled;
+      scrollNearestPanelBy(el, nextShrink - scrolled);
     };
     let startDistance = 0;
     let startShrink = 0;

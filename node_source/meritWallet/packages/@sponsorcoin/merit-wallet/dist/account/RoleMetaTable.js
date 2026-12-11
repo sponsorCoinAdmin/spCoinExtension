@@ -10,7 +10,7 @@ const ROWS = [
     { field: 'website', label: 'Website', word: 'Web Site' },
     { field: 'description', label: 'Description:', word: 'Description' },
 ];
-export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer }) {
+export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows }) {
     ensureWalletPlaceholderCss();
     if (!visible)
         return null;
@@ -18,5 +18,5 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                         const zebra = (index + 3) % 2 === 0 ? 'a' : 'b';
                         const placeholder = `${role} ${word} ( ${hint} )`;
                         return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: label }), _jsx("div", { style: accountTableStyle.value(zebra), children: _jsx("input", { id: `${id}_${field}`, type: "text", name: `${role.toLowerCase()}.${field}`, value: data[field], readOnly: readOnly, placeholder: placeholder, title: placeholder, className: WALLET_PLACEHOLDER_CLASS.optional, style: accountTableStyle.input({}), onChange: (e) => onChange(field, e.target.value) }) })] }, field));
-                    })] })), children, footer] }));
+                    })] })), children, noteRows ? (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.noteSplitRow, children: [_jsx("div", { style: accountTableStyle.noteSplitCell, children: noteRows.first[0] }), _jsx("div", { style: accountTableStyle.noteSplitCell, children: noteRows.first[1] })] }), noteRows.second ? _jsx("div", { style: accountTableStyle.noteRemoveRow, children: noteRows.second }) : null] })) : null, footer] }));
 }

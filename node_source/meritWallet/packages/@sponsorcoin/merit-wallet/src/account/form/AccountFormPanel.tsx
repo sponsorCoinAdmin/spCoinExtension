@@ -64,6 +64,8 @@ interface Props {
   hideSaveButton?: boolean;
   /** 2026-12-08 (owner): rows drawn at the top of the table, above the grey Field Name / Value header (the account screen's "Display Account Meta Data" title and role boxes). */
   aboveHeader?: React.ReactNode;
+  /** 2026-12-10 (owner, step 1): two plain text rows at the end of the table, under the Description row (not actionable): `first` is one row of two cells, `second` one row spanning both columns. The buttons stay below. */
+  noteRows?: { first: [string, string]; second?: string };
   /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
   hideFields?: boolean;
   /** 2026-12-10 (owner): the words of the grey header row ("Sponsor Field" | "Sponsor Value"); default Field Name | Value. */
@@ -116,6 +118,7 @@ export default function CreateAccountFormPanel({
   revertLabel = 'Revert Changes',
   hideSaveButton = false,
   aboveHeader,
+  noteRows,
   hideFields = false,
   headLabels,
   hideActions = false,
@@ -177,7 +180,7 @@ export default function CreateAccountFormPanel({
           {topRowContent ? <div style={accountTableStyle.topRow(!!formHeading)}>{topRowContent}</div> : null}
         </div>
       ) : null}
-        <div style={accountTableStyle.table({ footer: !!footer, bare })} data-account-form-ready={isLoading ? 'false' : 'true'}>
+        <div style={accountTableStyle.table({ footer: !!footer, bare, flatTop: !!aboveHeader })} data-account-form-ready={isLoading ? 'false' : 'true'}>
           {aboveHeader}
           <div style={accountTableStyle.fieldsWrap(hideFields)}>
           <div style={accountTableStyle.contents}>
@@ -343,7 +346,7 @@ export default function CreateAccountFormPanel({
             </div>
           ))}
 
-          <div style={accountTableStyle.descriptionRow(zebraB, !!lastRow)}>
+          <div style={accountTableStyle.descriptionRow(zebraB, !!lastRow || !!noteRows)}>
             <div style={accountTableStyle.descriptionLabel}>Description:</div>
             <div style={accountTableStyle.descriptionBox}>
               <textarea
@@ -368,6 +371,15 @@ export default function CreateAccountFormPanel({
             </div>
           </div>
           {lastRow}
+          {noteRows ? (
+            <>
+              <div style={accountTableStyle.noteSplitRow}>
+                <div style={accountTableStyle.noteSplitCell}>{noteRows.first[0]}</div>
+                <div style={accountTableStyle.noteSplitCell}>{noteRows.first[1]}</div>
+              </div>
+              {noteRows.second ? <div style={accountTableStyle.noteRemoveRow}>{noteRows.second}</div> : null}
+            </>
+          ) : null}
 
           </div>
 

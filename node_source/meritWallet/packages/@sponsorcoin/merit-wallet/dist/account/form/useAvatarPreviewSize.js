@@ -8,6 +8,7 @@
 // The caller gives the elements it measures (the section the image sits in, the element whose width is the room across, the controls, an optional heading and selected row) and gets the preview's width back.
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { watchRootZoom } from '../../platform/panelScroll';
 export function useAvatarPreviewSize({ sectionRef, previewStageRef, controlsRef, headingRef, selectedRowRef }, { lockSectionHeight, maxPreviewSize, minPreviewSize, overflowMinPreviewSize, minInScreenPx, previewHeightBuffer, previewControlGapBuffer, previewSizeBuffer, sectionBottomBuffer, sizingBoundarySelector, traceSizingLabel, hasSelectedRow, resizeSignal, aspect, fitImageShape, imageBuffer, trace, }) {
     const [previewSize, setPreviewSize] = useState(560);
     const [sectionHeight, setSectionHeight] = useState(null);
@@ -250,14 +251,11 @@ export function useAvatarPreviewSize({ sectionRef, previewStageRef, controlsRef,
         window.addEventListener('resize', scheduleTransitionUpdates);
         // 2026-12-10 (owner: the picture kept its old size after the display size / page zoom changed): the root's CSS zoom changes every measurement in screen px but no element's own layout size, so no ResizeObserver
         // fires for it. The root's style attribute is watched, and the zoom change is measured again (and traced, so the ladybug shows why).
-        const rootWatcher = typeof MutationObserver !== 'undefined'
-            ? new MutationObserver(() => { trace?.append(`${traceSizingLabel ?? 'avatarSizing'}:rootStyleChanged`, { zoom: document.documentElement.style.zoom }); scheduleTransitionUpdates(); })
-            : undefined;
-        rootWatcher?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+        const stopRootWatch = watchRootZoom((zoomNow) => { trace?.append(`${traceSizingLabel ?? 'avatarSizing'}:rootStyleChanged`, { zoom: zoomNow }); scheduleTransitionUpdates(); });
         window.visualViewport?.addEventListener('resize', scheduleTransitionUpdates);
         return () => {
             observer.disconnect();
-            rootWatcher?.disconnect();
+            stopRootWatch();
             observedElements.forEach((element) => {
                 element.removeEventListener('transitionend', scheduleTransitionUpdates);
             });

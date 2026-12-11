@@ -110,7 +110,7 @@ await test('2026-11-09 (owner): the top yellow button is split; the second half 
   // 2026-12-10 (owner): the chevron at the right of Select Preview Image shows / hides everything below it (the meta flag decides)
   assert.doesNotMatch(screen, /metaOpen/);
   assert.match(read(PKG, 'src', 'account', 'form', 'AvatarControls.tsx'), /id="META_CHEVRON"/);
-  assert.match(read(PKG, 'src', 'account', 'DetailScreenLayout.tsx'), /metaVisible \? belowImage : null/);
+  assert.match(read(PKG, 'src', 'account', 'DetailScreenLayout.tsx'), /metaVisible && belowImage \?/);
   // 2026-12-10 (owner): each title row sits directly above its own table; the Recipient and Agent boxes are under the picture's button row
   assert.match(screen, /belowImage=\{<AccountRolesRow/);
   assert.match(screen, /aboveHeader=\{[\s\S]*?Sponsor Account Meta Data/);
@@ -140,7 +140,7 @@ await test('2026-11-09 (owner): the top yellow button is split; the second half 
 await test('2026-11-09 (owner): with the meta block hidden the logo block is the last one and gets the bottom padding that gives back the active body\'s -mb-[10px]; the image reserves the same room in both states', () => {
   const layout = read(PKG, 'src', 'account', 'DetailScreenLayout.tsx');
   assert.match(layout, /last=\{!metaVisible && activeBody\}/);
-  assert.match(layout, /sectionBottomBuffer=\{activeBody \? 18 : 8\}/);
+  assert.match(layout, /sectionBottomBuffer=\{activeBody \? 2 : 2\}/);
   const styles = fs.readFileSync(path.join(PKG, '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src', 'styles', 'meritWalletStyles.ts'), 'utf8').replace(/\r\n/g, '\n');
 });
 
@@ -149,7 +149,7 @@ await test('2026-11-09 (owner): the image is sized from the screen (or the frame
   assert.match(hook, /const contentSized = frameIndex >= 0;/);
   assert.match(hook, /frameMaxBottom - \(frame\.rect\.bottom - ancestor\.rect\.bottom\)/);
   assert.match(hook, /const sizingBottom = contentSized \? clipBottom : Math\.min\(measuredBoundaryBottom, clipBottom\);/);
-  assert.match(hook, /contentSized \? sizingBottom - boundaryRect\.top : Math\.min\(boundary\.clientHeight/);
+  assert.match(hook, /contentSized \? sizingBottom - boundaryTop : Math\.min\(boundary\.clientHeight/);
   assert.match(hook, /sizingAncestors\.indexOf\(ancestor\) <= frameIndex \? frameMaxBottom - \(frame\.rect\.bottom - ancestor\.rect\.bottom\) : ancestor\.rect\.bottom/);
   assert.match(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /useAvatarPreviewSize\(/);
   assert.doesNotMatch(read(PKG, 'src', 'account', 'form', 'AccountAvatarPanel.tsx'), /ResizeObserver|getSizingAncestors/, 'the sizing is not copied into the panel');
@@ -164,7 +164,7 @@ await test('2026-11-09 (owner): the layout takes optional tBuffer/bBuffer/rBuffe
   assert.match(layout, /tBuffer\?: number;\s+bBuffer\?: number;\s+rBuffer\?: number;\s+lBuffer\?: number;/);
   assert.match(layout, /export const DEFAULT_IMAGE_BUFFER = \{ t: 0, b: 0, l: 2, r: 2 \} as const;/);
   assert.match(layout, /imageBuffer=\{\{ t: tBuffer \?\? DEFAULT_IMAGE_BUFFER\.t, b: bBuffer \?\? DEFAULT_IMAGE_BUFFER\.b, r: rBuffer \?\? DEFAULT_IMAGE_BUFFER\.r, l: lBuffer \?\? DEFAULT_IMAGE_BUFFER\.l \}\}/);
-  assert.match(blockSrc(), /detailImagePanelStyle\.picture\(imageBuffer, previewSize\)/);
+  assert.match(blockSrc(), /detailImagePanelStyle\.picture\(imageBuffer, shownWidth\)/);
   assert.match(read(PKG, 'src', 'account', 'MetaDetailScreen.tsx'), /lBuffer=\{lBuffer\}/);
   // the network screen relies on the defaults: it sets none of its own
   assert.doesNotMatch(read(PKG, 'src', 'ConnectedNetworkPanel.tsx'), /[tblr]Buffer=/);

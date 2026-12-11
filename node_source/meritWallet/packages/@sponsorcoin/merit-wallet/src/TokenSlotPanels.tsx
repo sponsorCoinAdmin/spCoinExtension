@@ -17,6 +17,7 @@ import { useBuyTokenContract, useExchangeContext, usePanelVisible, defaultStatic
 import { getTokenMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
+import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 
 export function CopyBtn({ text }: { text: string }) {
@@ -94,7 +95,9 @@ function TokenContractDetailPanel({
 }: TokenContractDetailPanelProps) {
   const [hydratedRecord, setHydratedRecord] = useState<TokenContract | undefined>(undefined);
   const { exchangeContext } = useExchangeContext();
-  const { loadTokenRecord } = useWalletData();
+  // 2026-12-10 (owner): a host with no loader of its own (the stand-alone wallet) falls back to the token feed, so a bare record is filled in the same way everywhere
+  const { loadTokenRecord: hostLoadTokenRecord } = useWalletData();
+  const loadTokenRecord = hostLoadTokenRecord ?? loadTokenRecordFromFeed;
   const appChainId = exchangeContext?.apiCoreSyncedMembers?.network?.appChainId ?? 0;
   const needsHydration =
     !!tokenContract?.address && (!tokenContract.name || !tokenContract.symbol || !tokenContract.logoURL);
@@ -132,7 +135,7 @@ function TokenContractDetailPanel({
   }
 
   const displayContract: TokenContract =
-    hydratedRecord && hydratedRecord.address === tokenContract.address
+    hydratedRecord && hydratedRecord.address?.toLowerCase() === tokenContract.address?.toLowerCase()
       ? { ...tokenContract, ...hydratedRecord }
       : tokenContract;
 

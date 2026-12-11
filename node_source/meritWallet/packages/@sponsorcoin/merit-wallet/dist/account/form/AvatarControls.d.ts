@@ -1,6 +1,8 @@
 import React from 'react';
 export interface AvatarControlsProps {
     connected: boolean;
+    /** Shown but not editable by this wallet: the upload button is disabled, no connection notice. */
+    viewOnly?: boolean;
     isEditMode: boolean;
     inputLocked: boolean;
     previewButtonLabel: string;
@@ -26,4 +28,4 @@ export interface AvatarControlsProps {
     /** Receives the control element (the split box, the single button or the notice). */
     controlRef?: React.MutableRefObject<HTMLElement | null>;
 }
-export default function AvatarControls({ connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, acceptedInput, showButton, hideUpload, toggleLabel, toggleOn, actionButton, compactButton, compactStyle, onToggle, controlRef, }: AvatarControlsProps): React.JSX.Element;
+export default function AvatarControls({ connected, viewOnly, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, acceptedInput, showButton, hideUpload, toggleLabel, toggleOn, actionButton, compactButton, compactStyle, onToggle, controlRef, }: AvatarControlsProps): React.JSX.Element;

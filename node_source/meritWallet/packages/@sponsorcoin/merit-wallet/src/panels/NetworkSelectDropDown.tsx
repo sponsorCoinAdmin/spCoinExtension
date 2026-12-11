@@ -28,7 +28,6 @@
 'use client';
 
 import React from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { AssetSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 
 export interface NetworkSelectDropDownProps {
@@ -51,6 +50,8 @@ export interface NetworkSelectDropDownProps {
   onIconClick?: () => void;
   /** 2026-11-24 (owner): a right click / press and hold on the image (it opens NETWORK_PANEL by default); a host that must know about it passes this instead. */
   onIconContextMenu?: () => void;
+  /** Called after the image opened NETWORK_PANEL (the shared default). */
+  onIconOpened?: () => void;
   /** Flips the chevron to point up while the panel this opens is already
    *  showing — same chevronUp convention the real trigger-mode file uses.
    *  Defaults false (closed). */
@@ -73,6 +74,7 @@ export default function NetworkSelectDropDown({
   onSelectClick,
   onIconClick,
   onIconContextMenu,
+  onIconOpened,
   chevronUp = false,
   symbol,
   name,
@@ -120,7 +122,9 @@ export default function NetworkSelectDropDown({
       iconFitsText={iconFitsText}
       onIconClick={onIconClick ? () => onIconClick() : undefined}
       onIconContextMenu={onIconContextMenu ? () => onIconContextMenu() : undefined}
-      iconPanel={SP_COIN_DISPLAY.NETWORK_PANEL}
+      assetKind="network"
+      onIconOpened={onIconOpened}
+      assetId={twoLines ? id : undefined}
     />
   );
 }

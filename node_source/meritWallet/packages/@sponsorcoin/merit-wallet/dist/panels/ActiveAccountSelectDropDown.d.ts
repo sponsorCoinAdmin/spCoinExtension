@@ -18,5 +18,7 @@ export interface ActiveAccountSelectDropDownProps {
     onActivate?: (address: string) => void | Promise<void>;
     /** A right click on the avatar: handed to AccountSelectDropDown (which opens ACCOUNT_PANEL for the account). The host's own way of opening it (the wallet's account details) is passed here. */
     onIconContextMenu?: (address: string) => void;
+    /** Called after the image opened ACCOUNT_PANEL (the shared default). */
+    onIconOpened?: (address: string) => void;
 }
-export default function ActiveAccountSelectDropDown({ icon, address, symbol, name, placeholderLabel, onSelectClick, onIconClick, onActivate, onIconContextMenu }: ActiveAccountSelectDropDownProps): React.JSX.Element;
+export default function ActiveAccountSelectDropDown({ icon, address, symbol, name, placeholderLabel, onSelectClick, onIconClick, onActivate, onIconContextMenu, onIconOpened }: ActiveAccountSelectDropDownProps): React.JSX.Element;

@@ -1261,10 +1261,6 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const openAccountDetailRef = useRef(openAccountDetail);
     openAccountDetailRef.current = openAccountDetail;
     React.useEffect(() => registerAccountDetailOpener((address) => openAccountDetailRef.current(address)), []);
-    const openNetworkDetail = (id) => {
-        setNetworkDetailId(id);
-        openPanel(SP_COIN_DISPLAY.NETWORK_PANEL, 'MeritWallet:openNetworkDetail');
-    };
     const [showTestNets, setShowTestNets] = useState(false);
     // 2026-11-20 (owner): networks that are listed but not wired into the wallet yet are hidden until this is ticked
     const [showUnconnected, setShowUnconnected] = useState(false);
@@ -2219,10 +2215,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                     onNetworkRowSelect?.(row.id);
                 },
                 // 2026-11-24 (owner: press and hold any image to open its panel): a right click or a hold on a network's image opens NETWORK_PANEL for that network; a plain click still only selects the row
-                onIconContextMenu: () => {
-                    openNetworkDetail(row.id);
-                    onNetworkIconClick?.(row.id);
-                },
+                // 2026-12-10 (owner: no per-tab code for a dropdown's image): the shared default opens NETWORK_PANEL for this id; the host only gets told
+                networkId: row.id,
+                onIconOpened: () => { onNetworkIconClick?.(row.id); },
                 // 2026-09-17, on live report ("selecting the network.png in
                 // any row is supposed to return the network... but instead
                 // opens NETWORK_PANEL for every row") — was wired to
@@ -2707,7 +2702,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                                             ? 'Select Recipient to Receive Token'
                                                                                             : activeListMode === 'account'
                                                                                                 // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
-                                                                                                ? 'Select Active Sponsor Account'
+                                                                                                ? 'Select Active Wallet Account'
                                                                                                 : activeListMode === 'network'
                                                                                                     ? 'Select Network'
                                                                                                     : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST
@@ -2818,15 +2813,10 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                             })
                                                                             : undefined, onSelectClick: () => toggleList('network'), 
                                                                         // 2026-11-24 (owner): a single click on the header image no longer opens NETWORK_PANEL; only a press and hold (or a right click) does
-                                                                        onIconContextMenu: activeNetworkRow
-                                                                            ? () => {
-                                                                                openNetworkDetail(activeNetworkRow.id);
-                                                                                onNetworkIconClick?.(activeNetworkRow.id);
-                                                                            }
-                                                                            : undefined, chevronUp: activeListMode === 'network' || activeChild === SP_COIN_DISPLAY.NETWORK_LIST }), titleBadgeSrc: titleBadgeSrc, extraActions: _jsx(DebugBugButton, {}), onRefresh: onRefresh, refreshing: refreshBusy, onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc }) })), !passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER, children: _jsx(WalletAccountHeader, { icon: activeAccountEntry?.icon, address: activeAccountEntry?.address, symbol: activeAccountEntry?.symbol, name: activeAccountEntry?.name, placeholderLabel: "Select Account", onSelectClick: () => toggleList('account'), 
+                                                                        onIconOpened: activeNetworkRow ? () => { onNetworkIconClick?.(activeNetworkRow.id); } : undefined, chevronUp: activeListMode === 'network' || activeChild === SP_COIN_DISPLAY.NETWORK_LIST }), titleBadgeSrc: titleBadgeSrc, extraActions: _jsx(DebugBugButton, {}), onRefresh: onRefresh, refreshing: refreshBusy, onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc }) })), !passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER, children: _jsx(WalletAccountHeader, { icon: activeAccountEntry?.icon, address: activeAccountEntry?.address, symbol: activeAccountEntry?.symbol, name: activeAccountEntry?.name, placeholderLabel: "Select Account", onSelectClick: () => toggleList('account'), 
                                                                     // 2026-11-24 (owner): a single click on the header avatar no longer opens ACCOUNT_PANEL; only a press and hold (or a right click) does
-                                                                    onIconContextMenu: (address) => { if (!address)
-                                                                        return; openAccountDetail(address); onAccountIconClick?.(address); }, walletName: activeWalletName, roles: accountRoles, 
+                                                                    onIconOpened: (address) => { if (address)
+                                                                        onAccountIconClick?.(address); }, walletName: activeWalletName, roles: accountRoles, 
                                                                     // 2026-12-01 (owner: remove the S R A strip at the right of the header account title): the strip now sits beside the name in the pill (ACCOUNT_ROLE_COMPONENT inside the account dropdown), so nothing is drawn at the right edge
                                                                     roleSlot: null }) })), !passwordPanelShowing && (_jsx(AgentHeaderPanel, { agentName: agentAccount?.name, agentLogoURL: agentAccount?.logoURL, children: _jsx(ConnectedAgentSelectDropDown, {}) })), _jsxs("div", { style: walletFrameStyle.body, children: [!passwordPanelShowing && (_jsx(PanelGate, { panel: SP_COIN_DISPLAY.PANEL_TITLE, children: _jsx(PanelTitle, { title: panelTitle, onMenuClick: handleMenuClick, menuOpen: menuTabHeaderVisible, 
                                                                             // 2026-10-03, on request — on the Account Login / Create Account

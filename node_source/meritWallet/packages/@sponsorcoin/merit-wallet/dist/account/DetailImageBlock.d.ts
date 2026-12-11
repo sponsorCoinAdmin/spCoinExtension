@@ -6,6 +6,7 @@ export interface DetailAvatarProps {
     previewAlt?: string;
     /** The class of the picture's box (default: the navy box); a network logo is drawn without a fill. */
     connected: boolean;
+    viewOnly?: boolean;
     isEditMode: boolean;
     inputLocked: boolean;
     previewButtonLabel: string;
@@ -44,4 +45,4 @@ export interface DetailImageBlockProps extends DetailAvatarProps {
     /** Anything that changes the room for the picture (it is measured again when this changes). */
     resizeSignal: unknown;
 }
-export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt, connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, hideUpload, toggleLabel, actionButton, compactButton, compactStyle, imageKind, fitImageShape, imageBuffer, toggleOn, onToggle, sectionBottomBuffer, resizeSignal, }: DetailImageBlockProps): React.JSX.Element;
+export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt, connected, viewOnly, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, hideUpload, toggleLabel, actionButton, compactButton, compactStyle, imageKind, fitImageShape, imageBuffer, toggleOn, onToggle, sectionBottomBuffer, resizeSignal, }: DetailImageBlockProps): React.JSX.Element;

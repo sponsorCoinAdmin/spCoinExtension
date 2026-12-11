@@ -26,7 +26,7 @@ export function useWalletAccountListVisible() {
         return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
     }, readWalletAccountListVisible, () => false);
 }
-export default function ActiveAccountSelectDropDown({ icon, address, symbol, name, placeholderLabel, onSelectClick, onIconClick, onActivate, onIconContextMenu }) {
+export default function ActiveAccountSelectDropDown({ icon, address, symbol, name, placeholderLabel, onSelectClick, onIconClick, onActivate, onIconContextMenu, onIconOpened }) {
     const chevronUp = useWalletAccountListVisible();
     const [, setSelectedAccount] = useSelectedAccount();
     // activate first, then the AccountSelectDropDown actions
@@ -52,7 +52,7 @@ export default function ActiveAccountSelectDropDown({ icon, address, symbol, nam
         // activate first (above), then AccountSelectDropDown runs its own actions: it makes this the SELECTED account, then calls onSelectClick / onIconClick
         onSelected: address ? () => setSelectedAccount(buildSpCoinAccount({ address, ...(name ? { name } : {}), ...(symbol ? { symbol } : {}) })) : undefined, onSelectClick: onSelectClick || onActivate ? () => { activate(); onSelectClick?.(); } : undefined, 
         // 2026-11-25 (owner): a left click on the avatar runs ONLY the program the host forwarded (activate / onIconClick); with none it does nothing. It must always pass a handler: with none, AssetSelectDropDown falls back to the row click, which opened the account list.
-        onIconClick: () => { activate(); onIconClick?.(address ?? ''); }, onIconContextMenu: onIconContextMenu ? () => onIconContextMenu(address ?? '') : undefined, iconPanel: SP_COIN_DISPLAY.ACCOUNT_PANEL, addrPrePostSize: 4, 
+        onIconClick: () => { activate(); onIconClick?.(address ?? ''); }, onIconContextMenu: onIconContextMenu ? () => onIconContextMenu(address ?? '') : undefined, onIconOpened: onIconOpened ? () => onIconOpened(address ?? '') : undefined, addrPrePostSize: 4, 
         // 2026-11-13 (owner): the header's expanded address shows as much of itself as fits, not a clip at the end
         fitAddress: true }));
 }

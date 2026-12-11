@@ -23,6 +23,7 @@ export interface DetailAvatarProps {
   previewAlt?: string;
   /** The class of the picture's box (default: the navy box); a network logo is drawn without a fill. */
   connected: boolean;
+  viewOnly?: boolean;
   isEditMode: boolean;
   inputLocked: boolean;
   previewButtonLabel: string;
@@ -70,6 +71,7 @@ export default function DetailImageBlock({
   logoPreviewSrc,
   previewAlt = 'Logo preview',
   connected,
+  viewOnly,
   isEditMode,
   inputLocked,
   previewButtonLabel,
@@ -138,6 +140,7 @@ export default function DetailImageBlock({
       <div style={detailImagePanelStyle.controls}>
       <AvatarControls
         connected={connected}
+        viewOnly={viewOnly}
         isEditMode={isEditMode}
         inputLocked={inputLocked}
         previewButtonLabel={previewButtonLabel}

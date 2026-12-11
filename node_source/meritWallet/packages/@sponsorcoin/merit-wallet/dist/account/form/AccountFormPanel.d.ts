@@ -58,8 +58,10 @@ interface Props {
     belowButtons?: React.ReactNode;
     /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
     footerInTable?: boolean;
+    /** 2026-12-10 (owner): a last row drawn in the table (the account screen's "Not Account Owner" notice). */
+    lastRow?: React.ReactNode;
     /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
     revertLabel?: string;
 }
-export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, hideFields, headLabels, hideActions, optionalPlaceholders, belowButtons, footerInTable, }: Props): React.JSX.Element;
+export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, hideFields, headLabels, hideActions, optionalPlaceholders, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
 export {};

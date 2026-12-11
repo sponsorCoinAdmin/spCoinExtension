@@ -51,9 +51,11 @@ export interface ActiveAccountSelectDropDownProps {
   onActivate?: (address: string) => void | Promise<void>;
   /** A right click on the avatar: handed to AccountSelectDropDown (which opens ACCOUNT_PANEL for the account). The host's own way of opening it (the wallet's account details) is passed here. */
   onIconContextMenu?: (address: string) => void;
+  /** Called after the image opened ACCOUNT_PANEL (the shared default). */
+  onIconOpened?: (address: string) => void;
 }
 
-export default function ActiveAccountSelectDropDown({ icon, address, symbol, name, placeholderLabel, onSelectClick, onIconClick, onActivate, onIconContextMenu }: ActiveAccountSelectDropDownProps) {
+export default function ActiveAccountSelectDropDown({ icon, address, symbol, name, placeholderLabel, onSelectClick, onIconClick, onActivate, onIconContextMenu, onIconOpened }: ActiveAccountSelectDropDownProps) {
   const chevronUp = useWalletAccountListVisible();
   const [, setSelectedAccount] = useSelectedAccount();
   // activate first, then the AccountSelectDropDown actions
@@ -91,7 +93,7 @@ export default function ActiveAccountSelectDropDown({ icon, address, symbol, nam
       // 2026-11-25 (owner): a left click on the avatar runs ONLY the program the host forwarded (activate / onIconClick); with none it does nothing. It must always pass a handler: with none, AssetSelectDropDown falls back to the row click, which opened the account list.
       onIconClick={() => { activate(); onIconClick?.(address ?? ''); }}
       onIconContextMenu={onIconContextMenu ? () => onIconContextMenu(address ?? '') : undefined}
-      iconPanel={SP_COIN_DISPLAY.ACCOUNT_PANEL}
+      onIconOpened={onIconOpened ? () => onIconOpened(address ?? '') : undefined}
       addrPrePostSize={4}
       // 2026-11-13 (owner): the header's expanded address shows as much of itself as fits, not a clip at the end
       fitAddress

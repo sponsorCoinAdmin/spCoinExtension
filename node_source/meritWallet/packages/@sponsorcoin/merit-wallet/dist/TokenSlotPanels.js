@@ -16,6 +16,7 @@ import { useBuyTokenContract, useExchangeContext, usePanelVisible, defaultStatic
 import { getTokenMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
+import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 export function CopyBtn({ text }) {
     const { copy } = useCopyFeedback();
@@ -45,7 +46,9 @@ export function tokenDetailRows(contract) {
 function TokenContractDetailPanel({ containerId, panelVisible, metaFlag, logoFlag, tokenContract, emptyTitle, emptySubtitle = 'Select a token to view its details.', }) {
     const [hydratedRecord, setHydratedRecord] = useState(undefined);
     const { exchangeContext } = useExchangeContext();
-    const { loadTokenRecord } = useWalletData();
+    // 2026-12-10 (owner): a host with no loader of its own (the stand-alone wallet) falls back to the token feed, so a bare record is filled in the same way everywhere
+    const { loadTokenRecord: hostLoadTokenRecord } = useWalletData();
+    const loadTokenRecord = hostLoadTokenRecord ?? loadTokenRecordFromFeed;
     const appChainId = exchangeContext?.apiCoreSyncedMembers?.network?.appChainId ?? 0;
     const needsHydration = !!tokenContract?.address && (!tokenContract.name || !tokenContract.symbol || !tokenContract.logoURL);
     useEffect(() => {
@@ -72,7 +75,7 @@ function TokenContractDetailPanel({ containerId, panelVisible, metaFlag, logoFla
     if (!tokenContract) {
         return (_jsx("div", { id: containerId, children: _jsxs("div", { style: mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text), children: [_jsx("p", { style: tokenRowPartStyle.emptyTitle, children: emptyTitle }), _jsx("p", { style: tokenRowPartStyle.emptyText, children: emptySubtitle })] }) }));
     }
-    const displayContract = hydratedRecord && hydratedRecord.address === tokenContract.address
+    const displayContract = hydratedRecord && hydratedRecord.address?.toLowerCase() === tokenContract.address?.toLowerCase()
         ? { ...tokenContract, ...hydratedRecord }
         : tokenContract;
     const logoURL = (displayContract.logoURL ?? '').toString().trim();

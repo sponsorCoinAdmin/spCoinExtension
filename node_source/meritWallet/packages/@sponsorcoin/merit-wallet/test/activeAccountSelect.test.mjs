@@ -24,7 +24,7 @@ assert.match(hosted, /requestAccountDetail\(address\)/, 'the generic dropdown as
 assert.match(hosted, /openAccountComponent\(\{ account: recipientAccount, mode, activate: false/, 'with no wallet it falls back without activating');
 assert.match(active, /onIconContextMenu=\{onIconContextMenu \? \(\) => onIconContextMenu\(address \?\? ''\) : undefined\}/, 'the active pill passes the right click to AccountSelectDropDown');
 assert.match(read('MeritWallet.tsx'), /registerAccountDetailOpener\(\(address\) => openAccountDetailRef\.current\(address\)\)/, 'the wallet registers how it opens an account');
-assert.match(read('MeritWallet.tsx'), /onIconContextMenu=\{\(address\) => \{ if \(!address\) return; openAccountDetail\(address\); onAccountIconClick\?\.\(address\); \}\}/, 'the header pill opens the details on a right click or a press and hold (a single click no longer does, 2026-11-24, owner)');
+assert.match(read('MeritWallet.tsx'), /onIconOpened=\{\(address\) => \{ if \(address\) onAccountIconClick\?\.\(address\); \}\}/, 'the header pill only tells the host that the shared default opened ACCOUNT_PANEL (right click or press and hold; a single click does not, 2026-11-24 / 2026-12-10, owner)');
 console.log('PASS a right click on an account avatar opens ACCOUNT_PANEL without activating');
 
 // 2026-11-11 (owner): a copied private key leaves the clipboard again after 60 seconds, from a module-level timer

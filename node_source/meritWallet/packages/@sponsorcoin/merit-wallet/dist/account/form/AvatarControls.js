@@ -10,14 +10,14 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { avatarControlsStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import DisconnectedControl from './DisconnectedControl';
-export default function AvatarControls({ connected, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, acceptedInput, showButton = true, hideUpload = false, toggleLabel, toggleOn = true, actionButton, compactButton = false, compactStyle, onToggle, controlRef, }) {
+export default function AvatarControls({ connected, viewOnly = false, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, acceptedInput, showButton = true, hideUpload = false, toggleLabel, toggleOn = true, actionButton, compactButton = false, compactStyle, onToggle, controlRef, }) {
     const [isUploadHovered, setIsUploadHovered] = useState(false);
     const [isChevronHovered, setIsChevronHovered] = useState(false);
     const ref = (element) => {
         if (controlRef)
             controlRef.current = element;
     };
-    const upload = (style) => (_jsx("button", { type: "button", ref: toggleLabel || actionButton || compactButton ? undefined : ref, "aria-disabled": !connected, disabled: !connected, style: style, title: isLoading ? loadingInputMessage : previewButtonLabel, onClick: () => {
+    const upload = (style) => (_jsx("button", { type: "button", ref: toggleLabel || actionButton || compactButton ? undefined : ref, "aria-disabled": !connected || viewOnly, disabled: !connected || viewOnly, style: style, title: isLoading ? loadingInputMessage : previewButtonLabel, onClick: () => {
             if (!isEditMode || inputLocked)
                 return;
             if (!logoFileInputRef.current)

@@ -92,6 +92,8 @@ export interface WalletAccountHeaderProps {
   onActivate?: (address: string) => void | Promise<void>;
   /** 2026-11-11: a right click on the avatar (the host opens the account's details, ACCOUNT_PANEL). */
   onIconContextMenu?: (address: string) => void;
+  /** Called after the avatar's default action opened ACCOUNT_PANEL. */
+  onIconOpened?: (address: string) => void;
   /** The wallet that signs for the account (docs/design/accountAuthDesign.txt section 18 4.3), e.g. "Merit Wallet (Extension)": the header's tooltip, so the person can always see which wallet is about to approve. */
   walletName?: string;
 
@@ -141,7 +143,7 @@ function RoleCell({
 /** This package's own inert default pill — used only when the caller
  *  doesn't pass pillSlot (e.g. the extension, via MeritWallet.tsx, which
  *  still calls this with the old icon/address/symbol/... props). */
-function DefaultAccountPill(props: Pick<WalletAccountHeaderProps, 'icon' | 'address' | 'symbol' | 'name' | 'placeholderLabel' | 'onSelectClick' | 'onIconClick' | 'onActivate' | 'onIconContextMenu'>) {
+function DefaultAccountPill(props: Pick<WalletAccountHeaderProps, 'icon' | 'address' | 'symbol' | 'name' | 'placeholderLabel' | 'onSelectClick' | 'onIconClick' | 'onActivate' | 'onIconContextMenu' | 'onIconOpened'>) {
   // 2026-11-01: ActiveAccountSelectDropDown replaces AccountSelectDropDown here and decides its own chevron from the panel tree.
   return <ActiveAccountSelectDropDown {...props} />;
 }
@@ -187,6 +189,7 @@ export default function WalletAccountHeader({
   onIconClick,
   onActivate,
   onIconContextMenu,
+  onIconOpened,
   onRoleClick,
   walletName,
 }: WalletAccountHeaderProps) {
@@ -202,6 +205,7 @@ export default function WalletAccountHeader({
         onIconClick={onIconClick}
         onActivate={onActivate}
         onIconContextMenu={onIconContextMenu}
+        onIconOpened={onIconOpened}
       />
     );
   // roleSlot === null is an explicit "render nothing" — distinct from

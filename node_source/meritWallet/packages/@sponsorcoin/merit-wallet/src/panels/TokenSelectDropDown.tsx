@@ -92,7 +92,7 @@ export default function TokenSelectDropDown({
   label = 'Select Token',
   onSelectClick,
   onAddressClick,
-  iconPanel = SP_COIN_DISPLAY.TOKEN_PANEL,
+  iconPanel,
   showChevron = false,
   showDisplay,
   addrPrePostSize = 4,
@@ -159,6 +159,7 @@ export default function TokenSelectDropDown({
         onRowClick={handleRowClick}
         onAddressClick={onAddressClick}
         iconPanel={iconPanel}
+        assetKind="token"
         restrictRowClickToChevron={restrictRowClickToChevron}
         iconFitsText={iconFitsText}
         addrPrePostSize={addrPrePostSize}

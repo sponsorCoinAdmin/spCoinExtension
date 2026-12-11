@@ -63,8 +63,8 @@ function DefaultRoleTable({ roles = DEFAULT_ROLES, onRoleClick, activeOnly = tru
         return null;
     return (_jsx("div", { style: accountHeaderStyle.roleBox, children: _jsx("table", { style: accountHeaderStyle.roleTable, children: _jsx("tbody", { children: _jsx("tr", { children: shown.map((c, i) => c.node(i === shown.length - 1)) }) }) }) }));
 }
-export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, activeOnly, onSelectClick, onIconClick, onActivate, onIconContextMenu, onRoleClick, walletName, }) {
-    const resolvedPill = pillSlot ?? (_jsx(DefaultAccountPill, { icon: icon, address: address, symbol: symbol, name: name, placeholderLabel: placeholderLabel, onSelectClick: onSelectClick, onIconClick: onIconClick, onActivate: onActivate, onIconContextMenu: onIconContextMenu }));
+export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, activeOnly, onSelectClick, onIconClick, onActivate, onIconContextMenu, onIconOpened, onRoleClick, walletName, }) {
+    const resolvedPill = pillSlot ?? (_jsx(DefaultAccountPill, { icon: icon, address: address, symbol: symbol, name: name, placeholderLabel: placeholderLabel, onSelectClick: onSelectClick, onIconClick: onIconClick, onActivate: onActivate, onIconContextMenu: onIconContextMenu, onIconOpened: onIconOpened }));
     // roleSlot === null is an explicit "render nothing" — distinct from
     // undefined ("caller didn't pass one, use the default").
     const resolvedRole = roleSlot === null ? null : roleSlot ?? _jsx(DefaultRoleTable, { roles: roles, onRoleClick: onRoleClick, activeOnly: activeOnly });

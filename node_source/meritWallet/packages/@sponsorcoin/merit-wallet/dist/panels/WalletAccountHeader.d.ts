@@ -36,6 +36,8 @@ export interface WalletAccountHeaderProps {
     onActivate?: (address: string) => void | Promise<void>;
     /** 2026-11-11: a right click on the avatar (the host opens the account's details, ACCOUNT_PANEL). */
     onIconContextMenu?: (address: string) => void;
+    /** Called after the avatar's default action opened ACCOUNT_PANEL. */
+    onIconOpened?: (address: string) => void;
     /** The wallet that signs for the account (docs/design/accountAuthDesign.txt section 18 4.3), e.g. "Merit Wallet (Extension)": the header's tooltip, so the person can always see which wallet is about to approve. */
     walletName?: string;
     /** Defaults to every role false/inert — matches "no account, no roles"
@@ -49,4 +51,4 @@ export interface WalletAccountHeaderProps {
     /** 2026-12-01 (owner: activeOnly, default true): true shows only the roles the account HAS (the green boxes); false shows all three, a role it lacks in red. */
     activeOnly?: boolean;
 }
-export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, activeOnly, onSelectClick, onIconClick, onActivate, onIconContextMenu, onRoleClick, walletName, }: WalletAccountHeaderProps): React.JSX.Element;
+export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address, symbol, name, placeholderLabel, roles, activeOnly, onSelectClick, onIconClick, onActivate, onIconContextMenu, onIconOpened, onRoleClick, walletName, }: WalletAccountHeaderProps): React.JSX.Element;

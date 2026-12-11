@@ -16,6 +16,7 @@ import { defaultStaticImage, panelTreeOpenSourceStore, panelTreeTrace, useBuyTok
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { tokenDetailRows } from './TokenSlotPanels';
 import { useWalletData } from './walletData';
+import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
 /**
  * TokenPanel
  * - Single gate: TOKEN_PANEL
@@ -42,7 +43,9 @@ export default function TokenPanel(_props) {
     // known, so look the rest up instead of showing "N/A" for fields that can be resolved.
     const [hydratedRecord, setHydratedRecord] = useState(undefined);
     const { exchangeContext } = useExchangeContext();
-    const { loadTokenRecord } = useWalletData();
+    // 2026-12-10 (owner): a host with no loader of its own (the stand-alone wallet) falls back to the token feed, so a bare record is filled in the same way everywhere
+    const { loadTokenRecord: hostLoadTokenRecord } = useWalletData();
+    const loadTokenRecord = hostLoadTokenRecord ?? loadTokenRecordFromFeed;
     const appChainId = exchangeContext?.apiCoreSyncedMembers?.network?.appChainId ?? 0;
     const needsHydration = !!tokenContract?.address && (!tokenContract.name || !tokenContract.symbol || !tokenContract.logoURL);
     useEffect(() => {
@@ -64,7 +67,7 @@ export default function TokenPanel(_props) {
             cancelled = true;
         };
     }, [needsHydration, tokenContract?.address, tokenContract?.chainId, appChainId, loadTokenRecord]);
-    const displayContract = hydratedRecord && hydratedRecord.address === tokenContract?.address ? { ...tokenContract, ...hydratedRecord } : tokenContract;
+    const displayContract = hydratedRecord && hydratedRecord.address?.toLowerCase() === tokenContract?.address?.toLowerCase() ? { ...tokenContract, ...hydratedRecord } : tokenContract;
     // Clear preview state once TOKEN_PANEL closes, so a stale preview doesn't linger for the next time it opens.
     const prevVisibleRef = React.useRef(false);
     useEffect(() => {

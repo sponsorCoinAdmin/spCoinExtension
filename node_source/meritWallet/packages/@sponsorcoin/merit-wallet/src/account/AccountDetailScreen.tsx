@@ -7,7 +7,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { accountDetailStyle, accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
@@ -92,6 +92,8 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   }, [address, wantsBalance]);
   const balanceText = balance && balance.address.toLowerCase() === address.toLowerCase() ? balance.text : undefined;
   const editable = host.canEdit ? host.canEdit(address) : host.connected;
+  // 2026-12-10 (owner): an account the wallet cannot edit (another account's public profile) is shown read-only, with its address and data; "connection required" is for a wallet that is not connected, which is not this case.
+  const viewOnly = !editable && !!host.canEdit;
   // 2026-12-08 (owner: the Sponsor and Agent boxes must work): the Sponsor box shows or hides the sponsor data (sponsored amount); it starts from the account's saved Sponsor role, and the owner's own choice holds until another account is shown. The Agent box opens the agent trading section (inside the table, under the boxes).
   // 2026-12-09 (owner: no Save Agent Trading button): Update Account saves the agent fields first (one signed save), then the account's own.
   const agentApi = useRef<AgentTradingApi | null>(null);
@@ -119,7 +121,13 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
   if (!account) return null;
 
   // 2026-12-10 (owner): each group has its own button rows; the Recipient and Agent ones are not wired yet
-  const roleButtons = <RoleButtonRows submitLabel={form.submitLabel} removeLabel={accountSource?.removal?.label} destructive={accountSource?.removal?.destructive} removeDisabled={!!accountSource?.removal?.disabledReason} removeTitle={accountSource?.removal?.disabledReason} />;
+  const notOwnerRow = viewOnly ? (
+    <div id="NOT_ACCOUNT_OWNER" style={accountTableStyle.contents}>
+      <div style={avatarControlsStyle.notOwnerLabel}>Not Account Owner</div>
+      <div style={avatarControlsStyle.notOwnerValue}>This wallet can't edit this account</div>
+    </div>
+  ) : undefined;
+  const roleButtons = viewOnly ? notOwnerRow : <RoleButtonRows submitLabel={form.submitLabel} removeLabel={accountSource?.removal?.label} destructive={accountSource?.removal?.destructive} removeDisabled={!!accountSource?.removal?.disabledReason} removeTitle={accountSource?.removal?.disabledReason} />;
   const loadingInputMessage = 'Loading or updating account data. Input is temporarily disabled.';
   const reveal = host.revealPrivateKey;
   const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
@@ -138,8 +146,9 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
       metaId="ACCOUNT_META_DATA"
       toggleTrace="AccountDetailScreen:toggleAccountMeta"
       avatar={{
-        logoPreviewSrc: form.logoPreviewSrc,
-        connected: editable,
+        logoPreviewSrc: viewOnly ? (form.serverLogoURL || form.logoPreviewSrc) : form.logoPreviewSrc,
+        connected: editable || viewOnly,
+        viewOnly,
         isEditMode: form.isEditMode,
         inputLocked: !form.isEditMode,
         previewButtonLabel: 'Select Preview Image',
@@ -154,7 +163,8 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
         <>
           <AccountFormPanel
             hideFields={!sponsorShown}
-            hideActions={!sponsorShown}
+            hideActions={!sponsorShown || viewOnly}
+            lastRow={sponsorShown ? notOwnerRow : undefined}
             headLabels={{ name: 'Sponsor Field', value: 'Sponsor Value' }}
             optionalPlaceholders={{ email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }}
             belowButtons={(
@@ -174,7 +184,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
             footerInTable
             idPrefix="account-component-"
             formHeading=""
-            connected={editable}
+            connected={editable || viewOnly}
             publicKey={form.publicKey}
             publicKeyLocked
             formData={form.formData}

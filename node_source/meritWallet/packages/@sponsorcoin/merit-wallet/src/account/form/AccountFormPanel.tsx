@@ -76,6 +76,8 @@ interface Props {
   belowButtons?: React.ReactNode;
   /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
   footerInTable?: boolean;
+  /** 2026-12-10 (owner): a last row drawn in the table (the account screen's "Not Account Owner" notice). */
+  lastRow?: React.ReactNode;
   /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
   revertLabel?: string;
 }
@@ -120,6 +122,7 @@ export default function CreateAccountFormPanel({
   optionalPlaceholders,
   belowButtons,
   footerInTable = false,
+  lastRow,
 }: Props) {
   const [hoveredInput, setHoveredInput] = useState<string | null>(null);
   const [hoveringLinkTextField, setHoveringLinkTextField] = useState<
@@ -144,7 +147,7 @@ export default function CreateAccountFormPanel({
   const zebraB = 'b' as const;
   const disconnectedInputMessage =
     'Connection Required and input is prohibited until connection is established.';
-  const disconnectedMetaMaskMessage = 'MetaMask Connection Required';
+  const disconnectedMetaMaskMessage = 'Wallet Connection Required';
   const lockedInputMessage = isLoading ? loadingInputMessage : disconnectedInputMessage;
   const isLoadingField = (fieldName: string): boolean => isLoading && hoveredInput === fieldName;
   const fieldId = (fieldName: string) => `${idPrefix}${fieldName}`;
@@ -340,7 +343,7 @@ export default function CreateAccountFormPanel({
             </div>
           ))}
 
-          <div style={accountTableStyle.descriptionRow(zebraB)}>
+          <div style={accountTableStyle.descriptionRow(zebraB, !!lastRow)}>
             <div style={accountTableStyle.descriptionLabel}>Description:</div>
             <div style={accountTableStyle.descriptionBox}>
               <textarea
@@ -364,6 +367,7 @@ export default function CreateAccountFormPanel({
               ) : null}
             </div>
           </div>
+          {lastRow}
 
           </div>
 

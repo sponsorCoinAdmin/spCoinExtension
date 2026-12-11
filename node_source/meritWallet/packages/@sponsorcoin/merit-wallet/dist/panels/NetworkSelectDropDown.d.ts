@@ -11,6 +11,8 @@ export interface NetworkSelectDropDownProps {
     onIconClick?: () => void;
     /** 2026-11-24 (owner): a right click / press and hold on the image (it opens NETWORK_PANEL by default); a host that must know about it passes this instead. */
     onIconContextMenu?: () => void;
+    /** Called after the image opened NETWORK_PANEL (the shared default). */
+    onIconOpened?: () => void;
     /** Flips the chevron to point up while the panel this opens is already
      *  showing — same chevronUp convention the real trigger-mode file uses.
      *  Defaults false (closed). */
@@ -26,4 +28,4 @@ export interface NetworkSelectDropDownProps {
     /** The icon is as tall as the text beside it (see AssetSelectDropDown's iconFitsText). Default false. */
     iconFitsText?: boolean;
 }
-export default function NetworkSelectDropDown({ icon, label, onSelectClick, onIconClick, onIconContextMenu, chevronUp, symbol, name, id, rootId, restrictRowClickToChevron, iconFitsText, }: NetworkSelectDropDownProps): React.JSX.Element;
+export default function NetworkSelectDropDown({ icon, label, onSelectClick, onIconClick, onIconContextMenu, onIconOpened, chevronUp, symbol, name, id, rootId, restrictRowClickToChevron, iconFitsText, }: NetworkSelectDropDownProps): React.JSX.Element;

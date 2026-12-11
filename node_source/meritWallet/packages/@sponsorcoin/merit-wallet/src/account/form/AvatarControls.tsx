@@ -13,6 +13,8 @@ import DisconnectedControl from './DisconnectedControl';
 
 export interface AvatarControlsProps {
   connected: boolean;
+  /** Shown but not editable by this wallet: the upload button is disabled, no connection notice. */
+  viewOnly?: boolean;
   isEditMode: boolean;
   inputLocked: boolean;
   previewButtonLabel: string;
@@ -41,6 +43,7 @@ export interface AvatarControlsProps {
 
 export default function AvatarControls({
   connected,
+  viewOnly = false,
   isEditMode,
   inputLocked,
   previewButtonLabel,
@@ -68,8 +71,8 @@ export default function AvatarControls({
     <button
       type="button"
       ref={toggleLabel || actionButton || compactButton ? undefined : ref}
-      aria-disabled={!connected}
-      disabled={!connected}
+      aria-disabled={!connected || viewOnly}
+      disabled={!connected || viewOnly}
       style={style}
       title={isLoading ? loadingInputMessage : previewButtonLabel}
       onClick={() => {

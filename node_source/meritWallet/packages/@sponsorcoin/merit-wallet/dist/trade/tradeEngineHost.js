@@ -130,7 +130,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
     }
     setSwapFunctionsHook(useVaultSwapFunctions);
     setUniswapSwapIoHook(useVaultUniswapSwapIo);
-    // no hosted trading provider and no 0x price service: the on-chain Uniswap price still runs
+    // no hosted trading provider: the 0x price and 1inch come from the hosted app (see setQuoteService below), the on-chain Uniswap price runs here
     setApiProviderHook(() => undefined);
     // 2026-12-07 (1inch): the 1inch proxy routes (they hold the API key) live on the hosted app; the base comes from the same setting the extension uses (localStorage swapQuoteBaseUrl), same origin when unset
     const engineBase = () => { try {
@@ -140,8 +140,16 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
         return '';
     } };
     setQuoteService({
-        getPrice: async () => undefined,
+        // 2026-12-10 (owner: Zero X never resolved a receive amount): the 0x price comes from the hosted app's /api/0x/price proxy (it holds the key), asked of the same base as 1inch (same origin when none is set: the dev wallet forwards /api/0x to :3000)
+        getPrice: async (params, opts) => {
+            const base = engineBase();
+            const query = {};
+            for (const [k, v] of Object.entries(params ?? {}))
+                if (v !== undefined && v !== null)
+                    query[k] = String(v);
+            return fetchEngineJson(base, '/api/0x/price', query, opts);
+        },
         getEngineJson: (path, query, opts) => fetchEngineJson(engineBase(), path, query, opts),
-        serverLabel: 'no quote service',
+        serverLabel: 'the hosted quote service',
     });
 }

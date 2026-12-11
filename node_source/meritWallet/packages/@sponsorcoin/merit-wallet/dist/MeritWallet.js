@@ -1836,6 +1836,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                             uniSelectVisible: uniPanelVisible,
                             onUniswapEngineChange: (checked) => {
                                 setRealPanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
+                                // 2026-12-10 (owner: the engine boxes must survive a reload): the engine's own token drop-down is a child too; left on, the boot's ancestor rule opens the engine again from it (the 0x box already did this)
+                                setRealPanelVisible(SP_COIN_DISPLAY.UNI_TOKEN_SELECT_DROP_DOWN, checked, 'WalletConfig:uniswapEngine');
                                 setRealPanelVisible(SP_COIN_DISPLAY.UNI_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
                                 setRealPanelVisible(SP_COIN_DISPLAY.UNI_RECIPIENT_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
                                 setRealPanelVisible(SP_COIN_DISPLAY.UNI_SPONSOR_CONNECT_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
@@ -1843,7 +1845,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                             },
                             oneInchEngineVisible: oneInchPanelVisible,
                             onOneInchEngineChange: (checked) => {
-                                for (const panel of [SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_TRADE_BUTTON, SP_COIN_DISPLAY.ONE_INCH_RECIPIENT_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_SPONSOR_CONNECT_TRADE_BUTTON])
+                                for (const panel of [SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_TOKEN_SELECT_DROP_DOWN, SP_COIN_DISPLAY.ONE_INCH_TRADE_BUTTON, SP_COIN_DISPLAY.ONE_INCH_RECIPIENT_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_SPONSOR_CONNECT_TRADE_BUTTON])
                                     setRealPanelVisible(panel, checked, 'WalletConfig:oneInchEngine');
                             },
                             zeroXEngineVisible: zeroXVisible,
@@ -1963,7 +1965,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [appChainId, nativeMeta?.chainId, nativeMeta?.symbol, nativeMeta?.decimals, knownSpCoinAddress, knownSpCoinSymbol, knownSpCoinDecimals, activeNetworkRow?.id, activeAccountEntry?.address]);
     // 2026-11-29 (owner: "yes", apply the defaults): the saved sell and buy defaults become the Swap tab's trading pair when the page loads, ONLY into an empty field and ONCE per network per page load (a field the person clears afterwards stays cleared, and a pair restored from before is never replaced).
-    // The sell token goes to the sell field and the buy token to each engine's buy field (Zero X and Uniswap). A default without decimals is not applied: a token without them cannot be used in an amount.
+    // The sell token goes to the sell field and the buy token to each engine's buy field (Zero X, Uniswap and 1inch). A default without decimals is not applied: a token without them cannot be used in an amount.
     const appliedDefaults = useRef({});
     useEffect(() => {
         if (!appChainId || activeTab !== 'SWAP')
@@ -1993,8 +1995,16 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                 setUniBuyTokenContract(buy);
             }
         }
+        // 2026-12-10 (owner: the 1inch buy token was empty after a reload on :3101): the third engine gets the same default as the other two
+        if (buy && applied.oneInchBuy !== appChainId) {
+            applied.oneInchBuy = appChainId;
+            if (!oneInchBuyTokenContract) {
+                engineTrace('MeritWallet:defaultsApply', { side: 'buy|OneInch', address: String(buy.address) });
+                setOneInchBuyTokenContract(buy);
+            }
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [appChainId, activeTab, walletDefaults.defaults, sellTokenContract?.address, buyTokenContract?.address, uniBuyTokenContract?.address]);
+    }, [appChainId, activeTab, walletDefaults.defaults, sellTokenContract?.address, buyTokenContract?.address, uniBuyTokenContract?.address, oneInchBuyTokenContract?.address]);
     // 2026-09-24, ASSET_SELECT_LIST_PANEL real container (on request, after
     // discussion) — this whole block used to jump straight from
     // `activeListMode` to AssetListTable/AccountListRewardsPanel/

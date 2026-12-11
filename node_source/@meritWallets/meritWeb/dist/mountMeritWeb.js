@@ -11,6 +11,7 @@ import { resolveWalletType } from './walletType';
 import { disableBrowserZoom } from './disableBrowserZoom';
 import { closeWallet } from './closeWindow';
 import CloseConfirm from './CloseConfirm';
+import { bootstrapPanelVisibility } from '@sponsorcoin/spcoin-exchange-engine';
 import { mountPiecesFromInjectables } from './injectables';
 // 2026-11-27 (owner): the X asks first, then closes the way closeWindow.ts says; a host that injects its own close (the extension, the phones) keeps its own behaviour with no question.
 function ClosableWallet({ close, children }) {
@@ -20,6 +21,8 @@ function ClosableWallet({ close, children }) {
 export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }) {
     // 2026-11-25 (owner): no browser pinch zoom; the wallet's own pinch (Display Size, Meta Table Size) still works
     disableBrowserZoom();
+    // 2026-12-10 (owner: the Trading Engines boxes in Config were not remembered): which panels are open (the engine checkboxes among them) is saved under its own key and read back BEFORE the first render, the way the extension's sidepanel does and the web app's providers do. Nothing wired it for the browser wallet, so every reload started from the defaults.
+    bootstrapPanelVisibility();
     // 2026-11-26 (owner: "just do your best estimate and open once, stop the flashing"): a window opened from Config -> Test Sites is NOT resized, hidden or measured. It only tells the opener where it landed (rq = the width the opener asked window.open for), so the opener's estimate for the next window gets better.
     try {
         const requested = Number(new URLSearchParams(window.location.search).get('rq'));

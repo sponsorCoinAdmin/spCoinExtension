@@ -7,7 +7,9 @@
 'use client';
 import React, { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DisplayStackProvider, ExchangeProviderCore, PanelBootstrap, useActiveSpCoin, buildDefaultExchangeContext, clone as cloneContext, deriveStandardBootPanelState, disableHostApi, } from '@sponsorcoin/spcoin-exchange-engine';
+import { DisplayStackProvider, ExchangeProviderCore, PanelBootstrap, useActiveSpCoin, buildDefaultExchangeContext, clone as cloneContext, deriveStandardBootPanelState, disableHostApi, readPersistedPanelVisibility, webAppExchangeContextStorageExtensions, webAppExchangeContextWriteExtensions, } from '@sponsorcoin/spcoin-exchange-engine';
+// 2026-12-10: read ONCE, when this module loads (before the panel store starts writing): the store flushes its first, partial state to the same key as soon as it mounts, so a read made later (at boot) sees that and not what the owner chose.
+const SAVED_PANELS_AT_LOAD = readPersistedPanelVisibility();
 /** 2026-11-23 (owner: new wallets had no active spCoin, and the sponsor quote ran against the stale fallback address, so it said "No Pool"): loads the chain's active spCoin into the exchange context, the same way the web app's AppBootstrap and the extension's ActiveSpCoinLoader do. No UI. */
 function ActiveSpCoinLoader() {
     useActiveSpCoin();
@@ -23,6 +25,11 @@ export default function BrowserProviders({ chainId, address, children }) {
             base.settings = base.settings ?? {};
             base.apiCoreSyncedMembers = base.apiCoreSyncedMembers ?? buildDefaultExchangeContext(id).apiCoreSyncedMembers;
             base.apiCoreSyncedMembers = { ...base.apiCoreSyncedMembers, network: { ...base.apiCoreSyncedMembers.network, appChainId: id } };
+            // 2026-12-10 (owner: Config's Trading Engines boxes were not remembered): this wallet keeps no saved exchange context, so the boot derivation started from the authored defaults and wrote them over the panels saved under spcoin_panel_visibility. The saved flags are handed to it as the stored list (apiCoreSyncedMembers.displayPanels, where the boot reads it; the default context carries an authored list, so the saved one replaces it), so the same boot the web app runs keeps what the owner chose.
+            const saved = SAVED_PANELS_AT_LOAD;
+            const members = base.apiCoreSyncedMembers;
+            if (saved)
+                members.displayPanels = Object.entries(saved).map(([panel, visible]) => ({ panel: Number(panel), visible: !!visible }));
             return base;
         },
         isMeritAuth: () => false,
@@ -30,5 +37,7 @@ export default function BrowserProviders({ chainId, address, children }) {
         features: { hydrateActiveAccount: false, hydrateRoleAccounts: false, tokenRegistryRefresh: false, injectedWalletListener: false, followWalletMinimal: true },
     }));
     const walletSource = { ready: true, address: address, isConnected: !!address, chainId };
-    return React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(ExchangeProviderCore, { walletSource, bootExtensions: { derivePanelState: deriveStandardBootPanelState }, host }, React.createElement(PanelBootstrap), React.createElement(ActiveSpCoinLoader), children));
+    return React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(ExchangeProviderCore, { walletSource, bootExtensions: { derivePanelState: deriveStandardBootPanelState },
+        // 2026-12-10 (owner: the web app (:3000) keeps its trading pair across a reload, the browser wallet (:3101) did not): the same saved exchange context the web app keeps (the buy tokens of each engine, the sell token, the panels), read at boot and written on every change, under the same key
+        storageExtensions: webAppExchangeContextStorageExtensions, writeExtensions: webAppExchangeContextWriteExtensions, host }, React.createElement(PanelBootstrap), React.createElement(ActiveSpCoinLoader), children));
 }

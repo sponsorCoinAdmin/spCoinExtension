@@ -48,7 +48,8 @@
   ],
   "host_permissions": [
     "http://localhost:3000/*",
-    "https://sponsorcoin.org/*"
+    "https://sponsorcoin.org/*",
+    "https://wallet.sponsorcoin.org/*"
   ],
   "content_scripts": [
     {

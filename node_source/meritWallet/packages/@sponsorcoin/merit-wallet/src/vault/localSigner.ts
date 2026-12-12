@@ -68,7 +68,7 @@ export class LocalSigner {
    * Queue a personal_sign style message; resolves with the signature after the user approves. `message` is text, or { raw } bytes (what
    * personal_sign carries; EIP-191 signing of raw bytes and of the same text are identical).
    */
-  signMessage(params: { address: string; message: string | { raw: Hex }; origin?: string }): Promise<Hex> {
+  signMessage(params: { address: string; message: string | { raw: Hex }; origin?: string; display?: unknown }): Promise<Hex> {
     const { account } = this.requireAccount(params.address);
     const shown = typeof params.message === 'string' ? params.message : rawToDisplay(params.message.raw);
     return this.o.approvals.request<Hex>(
@@ -76,7 +76,7 @@ export class LocalSigner {
         kind: 'sign',
         origin: params.origin ?? 'wallet',
         summary: `Sign a message with ${account.address}`,
-        details: { address: account.address, message: shown },
+        details: { address: account.address, message: shown, ...(params.display ? { display: params.display } : {}) },
       },
       async () => {
         if (!this.o.session.isUnlocked()) throw new VaultLockedError();

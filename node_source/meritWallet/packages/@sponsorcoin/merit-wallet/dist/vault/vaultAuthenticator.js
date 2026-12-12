@@ -40,9 +40,9 @@ export function createVaultAuthenticator(options) {
         async accounts() {
             return accounts();
         },
-        async signMessage(address, message) {
+        async signMessage(address, message, display) {
             try {
-                return await signer.signMessage({ address, message, origin });
+                return await signer.signMessage({ address, message, origin, display });
             }
             catch (error) {
                 return translate(error);

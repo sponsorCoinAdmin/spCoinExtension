@@ -106,8 +106,24 @@ function ApprovalPill({ rootId, icon, address, symbol, name, copy, parts = PILL_
 
 const imageIcon = (src?: string): React.ReactNode => (src ? <img src={src} alt="" style={fitImageStyle} /> : undefined);
 
+// 2026-12-11 (owner: make the cross-site warning obvious): a request that publishes to another site carries "CORS operation / To site: / From site:" lines in its text. They are lifted out of the plain message and drawn as a banner the person cannot miss.
+const CROSS_SITE = /\n*CORS operation\s*\nTo site: ([^\n]+)\nFrom site: ([^\n]+)/;
+const crossSiteBannerStyle: React.CSSProperties = { border: '2px solid #f59e0b', background: '#3b2a05', color: '#fde68a', borderRadius: 8, padding: '8px 10px', margin: '6px 8px', fontSize: 14, lineHeight: 1.35, overflowWrap: 'anywhere' };
+const crossSiteTitleStyle: React.CSSProperties = { fontWeight: 800, color: '#fbbf24', letterSpacing: 0.5, marginBottom: 4 };
+function CrossSiteBanner({ to, from }: { to: string; from: string }) {
+  return (
+    <div role="alert" data-testid="CROSS_SITE_WARNING" style={crossSiteBannerStyle}>
+      <div style={crossSiteTitleStyle}>{'\u26A0 CORS operation: this request goes to another site'}</div>
+      <div><b>To site:</b> {to}</div>
+      <div><b>From site:</b> {from}</div>
+    </div>
+  );
+}
+
 export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, busy = false, onApprove, onReject }: TransactionApprovalScreenProps) {
-  const view = describeApproval(info, nativeSymbol);
+  const described = describeApproval(info, nativeSymbol);
+  const crossSite = CROSS_SITE.exec(described.message);
+  const view = crossSite ? { ...described, message: described.message.replace(CROSS_SITE, '') } : described;
   const gas = useGasEstimate(info, rpcUrl, nativeSymbol);
   // the request's own account rows and the stake's account pills, each with its icon / name from the saved account record (one lookup for all of them)
   const accountPills = (view.pills ?? []).filter((p) => p.kind === 'account');
@@ -147,6 +163,8 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
     : undefined;
   const gasRows = swap && gas ? [{ label: 'Gas Limit:', value: gas.limit }, ...(gas.price ? [{ label: 'Gas Price:', value: gas.price }] : []), ...(gas.fee ? [{ label: 'Gas Fee:', value: gas.fee }] : [])] : undefined;
   return (
+    <>
+    {crossSite ? <CrossSiteBanner to={crossSite[1]} from={crossSite[2]} /> : null}
     <TransactionConfirmPanel
       title={view.title}
       message={swap || (view.method && view.message === view.method) ? undefined : view.message}
@@ -168,5 +186,6 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
       onApprove={onApprove}
       onReject={onReject}
     />
+    </>
   );
 }

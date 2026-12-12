@@ -40,6 +40,7 @@ export declare class LocalSigner {
             raw: Hex;
         };
         origin?: string;
+        display?: unknown;
     }): Promise<Hex>;
     /** Queue EIP-712 typed data (eth_signTypedData_v4); resolves with the signature after the user approves. */
     signTypedData(params: {

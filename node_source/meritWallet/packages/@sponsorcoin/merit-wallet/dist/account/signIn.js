@@ -13,7 +13,7 @@ export async function signInForToken({ baseUrl = '', address, signMessage, fetch
     if (!nonceResponse.ok) {
         const error = await responseFailure(nonceResponse, `Nonce request failed (HTTP ${nonceResponse.status})`);
         // a server that gave no reason of its own: say what its status means
-        const hint = nonceResponse.status === 429 ? 'Too many auth attempts. Please wait and try again.' : nonceResponse.status === 503 ? 'Server auth is not configured.' : '';
+        const hint = nonceResponse.status === 429 ? 'Too many auth attempts. Please wait and try again.' : nonceResponse.status === 503 ? 'Server auth is not configured.' : nonceResponse.status === 404 ? `No account service answers at ${baseUrl || 'this page'}, so this account cannot be published from here. Set the wallet's account service address.` : '';
         throw new Error(hint && error.message.startsWith('Nonce request failed') ? hint : error.message);
     }
     const noncePayload = (await nonceResponse.json());

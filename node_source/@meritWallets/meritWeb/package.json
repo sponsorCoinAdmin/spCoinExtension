@@ -20,7 +20,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node test/walletType.test.mjs && node test/injectables.test.mjs && node test/browserWallet.test.mjs && node test/browserSend.test.mjs",
+    "test": "node test/walletType.test.mjs && node test/injectables.test.mjs && node test/browserWallet.test.mjs && node test/browserSend.test.mjs && node test/resourceBundle.test.mjs && node --experimental-strip-types test/topTokensUpdate.test.mjs && node --experimental-strip-types test/remoteTokens.test.mjs && node --experimental-strip-types test/topTokensShare.test.mjs",
     "clean": "rm -rf dist",
     "dev": "vite",
     "preview": "vite preview",

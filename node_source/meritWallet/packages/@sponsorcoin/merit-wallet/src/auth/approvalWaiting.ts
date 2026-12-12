@@ -5,7 +5,7 @@
 // authenticator so every request that needs the person's decision is registered for as long as it is open, success or failure, and nothing else about the authenticator changes.
 // 2026-10-13 (docs/design/accountAuthDesign.txt section 17 item 10): when a request ENDS in a refusal or a failure, the notice also says so for a few seconds ("Merit extension did not approve: User rejected the request."), because the status panel that used to carry that
 // message lives in the docked wallet popup and is hidden behind its lock screen. A wallet whose own screen already asks the person (the browser wallet) can be wrapped with showWaiting: false: it then reports only how a request ended, never "waiting".
-import { authenticatorName, type Authenticator, type AuthenticatorTransaction } from './authenticator';
+import { authenticatorName, type Authenticator, type AuthenticatorDisplay, type AuthenticatorTransaction } from './authenticator';
 
 export type ApprovalAction = 'connect' | 'sign a message' | 'sign typed data' | 'send a transaction';
 
@@ -135,7 +135,7 @@ export function withApprovalNotice(authenticator: Authenticator, store: Approval
     }
   };
   const wrapped: Authenticator = Object.create(authenticator);
-  Object.defineProperty(wrapped, 'signMessage', { value: (address: string, message: string) => track('sign a message', () => authenticator.signMessage(address, message)) });
+  Object.defineProperty(wrapped, 'signMessage', { value: (address: string, message: string, display?: AuthenticatorDisplay) => track('sign a message', () => authenticator.signMessage(address, message, display)) });
   Object.defineProperty(wrapped, 'sendTransaction', { value: (tx: AuthenticatorTransaction) => track('send a transaction', () => authenticator.sendTransaction(tx)) });
   if (authenticator.signTypedData) {
     Object.defineProperty(wrapped, 'signTypedData', { value: (address: string, typedData: unknown) => track('sign typed data', () => authenticator.signTypedData!(address, typedData)) });

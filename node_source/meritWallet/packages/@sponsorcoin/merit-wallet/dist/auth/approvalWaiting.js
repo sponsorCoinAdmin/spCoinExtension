@@ -102,7 +102,7 @@ export function withApprovalNotice(authenticator, store = approvalWaiting, optio
         }
     };
     const wrapped = Object.create(authenticator);
-    Object.defineProperty(wrapped, 'signMessage', { value: (address, message) => track('sign a message', () => authenticator.signMessage(address, message)) });
+    Object.defineProperty(wrapped, 'signMessage', { value: (address, message, display) => track('sign a message', () => authenticator.signMessage(address, message, display)) });
     Object.defineProperty(wrapped, 'sendTransaction', { value: (tx) => track('send a transaction', () => authenticator.sendTransaction(tx)) });
     if (authenticator.signTypedData) {
         Object.defineProperty(wrapped, 'signTypedData', { value: (address, typedData) => track('sign typed data', () => authenticator.signTypedData(address, typedData)) });

@@ -1,0 +1,99 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+// File: src/DataSourcePanel.tsx
+//
+// 2026-12-12 (docs/design/topTokensDesign.txt): the Config tab's Update Top Tokens section. Tick the sites to update; the site this wallet is open on (the Popup on localhost, Prod on sponsorcoin.org) is ticked to start with. With ONE site ticked the list is built on that site. With SEVERAL, it is built once on the open site (or the first ticked one when the open site is not ticked) and then SENT to each other ticked site (src/topTokensShare.ts), not built again there. The work shows in MESSAGE_PANEL, newest line first: the job's log, then "PUSHING to <site>" for every send. (This replaced the Source dropdown: the wallet reads and publishes accounts to the site it is open on.)
+import { useState } from 'react';
+import { STATUS } from '@sponsorcoin/spcoin-common/context';
+import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
+import { invalidateTokenListCache, useExchangeContext, usePanelTree } from '@sponsorcoin/spcoin-exchange-engine';
+import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSitesStyle } from '@sponsorcoin/spcoin-common/styles';
+import { activeSiteId, dataSourceUrl, updateSites } from './accountServer';
+import { progressMessage, readTopTokensProgress, readTopTokensStatus, startTopTokensUpdate } from './topTokensUpdate';
+import { shareTopTokens } from './topTokensShare';
+let runToken = 0;
+const siteName = (id) => updateSites().find((s) => s.id === id)?.name ?? id;
+const siteLabel = (id) => `${siteName(id)} (${dataSourceUrl(id).replace(/^https?:\/\//, '')})`;
+/** which ticked site builds and which receive the copy */
+export function planUpdate(ticked, active) {
+    if (ticked.length === 0)
+        return null;
+    const build = ticked.length === 1 ? ticked[0] : ticked.includes(active) ? active : ticked[0];
+    return { build, send: ticked.filter((t) => t !== build) };
+}
+function TopTokensUpdate({ signIn }) {
+    const active = activeSiteId();
+    const [ticked, setTicked] = useState([active]);
+    const [busy, setBusy] = useState(false);
+    const [line, setLine] = useState(null);
+    const { setErrorMessage } = useExchangeContext();
+    const { openPanel } = usePanelTree();
+    const toggle = (id) => { setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id])); setLine(null); };
+    // opening MESSAGE_PANEL hides Config, which unmounts this component: the work below must not depend on it, so the run is keyed by a module-level token
+    const run = async () => {
+        const plan = planUpdate(ticked, active);
+        if (!plan) {
+            setLine({ ok: false, message: 'Tick at least one site.' });
+            return;
+        }
+        const me = ++runToken;
+        const all = [];
+        const title = `Update Top Tokens: ${plan.send.length ? `${siteName(plan.build)} -> ${plan.send.map(siteName).join(', ')}` : siteName(plan.build)}`;
+        let opened = false;
+        const show = (running) => {
+            if (me !== runToken)
+                return;
+            setErrorMessage({ errCode: 0, msg: progressMessage(title, all, running), source: 'TopTokensUpdate', status: STATUS.INFO });
+            if (!opened) {
+                openPanel(SP.MESSAGE_PANEL, 'TopTokensUpdate');
+                opened = true;
+            }
+        };
+        const buildUrl = dataSourceUrl(plan.build);
+        setBusy(true);
+        const started = await startTopTokensUpdate(buildUrl);
+        setLine(started);
+        // 429: the site finished a run a moment ago; its lists are current, so sharing goes on
+        if (!started.ok && started.status !== 429) {
+            setBusy(false);
+            return;
+        }
+        all.push(started.status === 429 ? `${siteName(plan.build)} was built a moment ago; using its current lists` : `Building on ${siteName(plan.build)}`);
+        show(true);
+        let since = 0;
+        for (;;) {
+            const answer = await readTopTokensProgress(buildUrl, since);
+            if (me !== runToken)
+                return;
+            since = answer.next;
+            all.push(...answer.lines);
+            show(true);
+            if (!answer.ok || !answer.running)
+                break;
+            await new Promise((r) => setTimeout(r, 1500));
+        }
+        invalidateTokenListCache();
+        for (const id of plan.send) {
+            if (me !== runToken)
+                return;
+            if (!signIn) {
+                all.push(`${siteName(id)}: this wallet cannot sign in, nothing sent`);
+                continue;
+            }
+            await shareTopTokens(buildUrl, { name: siteName(id), url: dataSourceUrl(id) }, { sign: signIn, log: (l) => { all.push(l); show(true); } });
+        }
+        show(false);
+        setBusy(false);
+    };
+    const check = async () => {
+        setBusy(true);
+        const answers = await Promise.all(ticked.map(async (id) => `${siteName(id)}: ${(await readTopTokensStatus(dataSourceUrl(id))).message}`));
+        setLine({ ok: true, message: answers.join('\n') });
+        setBusy(false);
+    };
+    const s = smallYellowButton;
+    const button = (id, label, onClick) => (_jsx("button", { type: "button", id: id, disabled: busy, onClick: onClick, style: smallYellowButtonStyle.button(s.background, s.color, s.fontSize, s.lineHeight, s.fontWeight, s.borderRadius, s.padding, busy), children: label }));
+    return (_jsxs("div", { id: "TOP_TOKENS_UPDATE", style: configSectionStyle.column(6), children: [_jsxs("p", { style: configSectionStyle.note, children: ["Tick the sites to update. One site: its top-100 Ethereum and Base lists (icons and details) are built there. Several: built once on ", siteName(active), " and sent to the others."] }), _jsx("div", { style: { ...configSectionStyle.column(4), paddingLeft: 8 }, role: "group", "aria-label": "Sites to update", children: updateSites().map((site) => (_jsxs("label", { style: testSitesStyle.check, children: [_jsx("input", { type: "checkbox", name: "topTokensSite", value: site.id, checked: ticked.includes(site.id), onChange: () => toggle(site.id) }), siteLabel(site.id), site.id === active ? ' - open site' : ''] }, site.id))) }), _jsxs("div", { style: configSectionStyle.buttonsWrap, children: [button('TOP_TOKENS_UPDATE_BUTTON', 'Update Top Tokens', () => void run()), button('TOP_TOKENS_STATUS_BUTTON', 'Check', () => void check())] }), line ? _jsx("p", { id: "TOP_TOKENS_UPDATE_RESULT", style: { ...(line.ok ? configSectionStyle.good : configSectionStyle.bad), whiteSpace: 'pre-line' }, children: line.message }) : null] }));
+}
+export default function DataSourcePanel(props) {
+    return _jsx("div", { id: "DATA_SOURCE_SECTION", style: configSectionStyle.column(2), children: _jsx(TopTokensUpdate, { ...props }) });
+}

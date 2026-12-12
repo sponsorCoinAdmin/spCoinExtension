@@ -4,7 +4,7 @@
 // wallet and the extension (and the web app). A host hands it the request it is holding (the same ApprovalRequestInfo shape the vault's queue uses) and what to do on Approve / Reject; it works out the text (describeApproval), asks the
 // chain for a gas estimate, and draws TransactionConfirmPanel (a swap or approval with its token pills and gas lines, a plain send, a signature, a connect).
 'use client';
-import { jsx as _jsx } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useState } from 'react';
 import { createPublicClient, formatEther, formatUnits, http } from 'viem';
 import { TransactionConfirmPanel, AssetSelectDropDown, ASSET_SELECT_DISPLAY, TokenLogo } from '@sponsorcoin/spcoin-panels';
@@ -77,8 +77,17 @@ function ApprovalPill({ rootId, icon, address, symbol, name, copy, parts = PILL_
     return (_jsx(AssetSelectDropDown, { rootId: rootId, hasEntity: true, icon: icon, address: address, symbol: symbol, name: name, copyLabel: "Copy Address", showDisplay: parts | (copy ? ASSET_SELECT_DISPLAY.COPY : 0) }));
 }
 const imageIcon = (src) => (src ? _jsx("img", { src: src, alt: "", style: fitImageStyle }) : undefined);
+// 2026-12-11 (owner: make the cross-site warning obvious): a request that publishes to another site carries "CORS operation / To site: / From site:" lines in its text. They are lifted out of the plain message and drawn as a banner the person cannot miss.
+const CROSS_SITE = /\n*CORS operation\s*\nTo site: ([^\n]+)\nFrom site: ([^\n]+)/;
+const crossSiteBannerStyle = { border: '2px solid #f59e0b', background: '#3b2a05', color: '#fde68a', borderRadius: 8, padding: '8px 10px', margin: '6px 8px', fontSize: 14, lineHeight: 1.35, overflowWrap: 'anywhere' };
+const crossSiteTitleStyle = { fontWeight: 800, color: '#fbbf24', letterSpacing: 0.5, marginBottom: 4 };
+function CrossSiteBanner({ to, from }) {
+    return (_jsxs("div", { role: "alert", "data-testid": "CROSS_SITE_WARNING", style: crossSiteBannerStyle, children: [_jsx("div", { style: crossSiteTitleStyle, children: '\u26A0 CORS operation: this request goes to another site' }), _jsxs("div", { children: [_jsx("b", { children: "To site:" }), " ", to] }), _jsxs("div", { children: [_jsx("b", { children: "From site:" }), " ", from] })] }));
+}
 export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, busy = false, onApprove, onReject }) {
-    const view = describeApproval(info, nativeSymbol);
+    const described = describeApproval(info, nativeSymbol);
+    const crossSite = CROSS_SITE.exec(described.message);
+    const view = crossSite ? { ...described, message: described.message.replace(CROSS_SITE, '') } : described;
     const gas = useGasEstimate(info, rpcUrl, nativeSymbol);
     // the request's own account rows and the stake's account pills, each with its icon / name from the saved account record (one lookup for all of them)
     const accountPills = (view.pills ?? []).filter((p) => p.kind === 'account');
@@ -117,5 +126,5 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
         ].filter((r) => !!r)
         : undefined;
     const gasRows = swap && gas ? [{ label: 'Gas Limit:', value: gas.limit }, ...(gas.price ? [{ label: 'Gas Price:', value: gas.price }] : []), ...(gas.fee ? [{ label: 'Gas Fee:', value: gas.fee }] : [])] : undefined;
-    return (_jsx(TransactionConfirmPanel, { title: view.title, message: swap || (view.method && view.message === view.method) ? undefined : view.message, method: swap ? swap.method : view.method, methodLabel: swap ? (swap.method.startsWith('ERC20 Approve') ? 'Approve Method:' : 'Method:') : view.method === 'ERC20 Approve' ? 'Approve Method:' : 'Method:', accounts: accounts, tokens: swap ? undefined : view.tokens, amount: swap ? undefined : view.amount, amounts: view.amounts, chainId: view.chainId, contractAddress: view.contractAddress, networkSlot: networkSlot, pillRows: swapRows ?? pillRows, rows: gasRows, contractSlot: swap ? _jsx(ApprovalPill, { rootId: "APPROVAL_CONTRACT", icon: swapIcon(swap.contract), address: swap.contract.address, symbol: swap.contract.symbol, name: swap.contract.name, copy: true }) : contractSlot, accountSlot: accountSlot, busy: busy, embedded: true, onApprove: onApprove, onReject: onReject }));
+    return (_jsxs(_Fragment, { children: [crossSite ? _jsx(CrossSiteBanner, { to: crossSite[1], from: crossSite[2] }) : null, _jsx(TransactionConfirmPanel, { title: view.title, message: swap || (view.method && view.message === view.method) ? undefined : view.message, method: swap ? swap.method : view.method, methodLabel: swap ? (swap.method.startsWith('ERC20 Approve') ? 'Approve Method:' : 'Method:') : view.method === 'ERC20 Approve' ? 'Approve Method:' : 'Method:', accounts: accounts, tokens: swap ? undefined : view.tokens, amount: swap ? undefined : view.amount, amounts: view.amounts, chainId: view.chainId, contractAddress: view.contractAddress, networkSlot: networkSlot, pillRows: swapRows ?? pillRows, rows: gasRows, contractSlot: swap ? _jsx(ApprovalPill, { rootId: "APPROVAL_CONTRACT", icon: swapIcon(swap.contract), address: swap.contract.address, symbol: swap.contract.symbol, name: swap.contract.name, copy: true }) : contractSlot, accountSlot: accountSlot, busy: busy, embedded: true, onApprove: onApprove, onReject: onReject })] }));
 }

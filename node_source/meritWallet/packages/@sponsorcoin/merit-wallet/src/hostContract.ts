@@ -56,7 +56,7 @@ export type HostActions = Pick<
 export type HostSlots = Pick<
   MeritWalletProps,
   | 'manageRadioPanels'
-  | 'configPasswordResetPanelContent' | 'configSecurityPanelContent' | 'configRecoverySettingsContent' | 'configRecoveryCodeContent' | 'configRecoveryFileContent' | 'configRecoveryPasskeyContent' | 'configRecoveryQuestionsContent' | 'configBackupPanelContent' | 'configTestAccountsContent' | 'configTestSitesContent' | 'configDisplaySizeContent' | 'configResetPanelsContent' | 'configHostSectionsContent'
+  | 'configPasswordResetPanelContent' | 'configSecurityPanelContent' | 'configRecoverySettingsContent' | 'configRecoveryCodeContent' | 'configRecoveryFileContent' | 'configRecoveryPasskeyContent' | 'configRecoveryQuestionsContent' | 'configBackupPanelContent' | 'configTestAccountsContent' | 'configTestSitesContent' | 'configDataSourceContent' | 'configDisplaySizeContent' | 'configResetPanelsContent' | 'configHostSectionsContent'
 >;
 
 /** The lock screen: the vault is locked or being set up (MetaMask's gate is the lock state). */

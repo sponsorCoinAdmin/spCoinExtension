@@ -1,0 +1,55 @@
+export const DATA_SOURCES = [
+    { id: 'test', name: 'Test', url: 'https://sponsorcoin.org:8444' },
+    { id: 'prod', name: 'Prod', url: 'https://sponsorcoin.org:8443' },
+    { id: 'local', name: 'Local', url: 'http://localhost:3000' },
+    { id: 'popup', name: 'Popup', url: 'http://localhost:3101' },
+];
+const KEY = 'merit.dataSource.v1';
+const listeners = new Set();
+const onLocalhost = () => typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+const isId = (v) => v === 'test' || v === 'prod' || v === 'local' || (v === 'popup' && onLocalhost());
+/** The sources this page may choose from, in the order the Config lists them: Popup only on a localhost page. */
+export function availableDataSources() {
+    return DATA_SOURCES.filter((s) => s.id !== 'popup' || onLocalhost());
+}
+/** The data source in force: the saved choice, else Local on a localhost page and Prod anywhere else. */
+export function readDataSourceId() {
+    try {
+        const saved = window.localStorage.getItem(KEY);
+        if (isId(saved))
+            return saved;
+        return /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? 'local' : 'prod';
+    }
+    catch {
+        return 'prod';
+    }
+}
+export function writeDataSourceId(id) {
+    try {
+        window.localStorage.setItem(KEY, id);
+    }
+    catch { /* storage unavailable: the default stays */ }
+    listeners.forEach((l) => l());
+}
+export function subscribeDataSource(listener) {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+}
+export function dataSourceUrl(id) {
+    if (id === 'popup' && typeof window !== 'undefined')
+        return window.location.origin; // the page's own address
+    return (DATA_SOURCES.find((s) => s.id === id) ?? DATA_SOURCES[1]).url;
+}
+/** The address of the account service in use (the chosen data source). */
+export function accountServiceUrl() {
+    return dataSourceUrl(readDataSourceId());
+}
+/** The site this wallet is open on: the Popup on a localhost page, Prod (sponsorcoin.org) anywhere else. */
+export function activeSiteId() {
+    return onLocalhost() ? 'popup' : 'prod';
+}
+/** The sites the Update Top Tokens section can tick: Popup only on a localhost page; Local is the same server as the Popup, so it is not offered. */
+export function updateSites() {
+    const mine = activeSiteId();
+    return DATA_SOURCES.filter((s) => s.id !== 'local' && (s.id !== 'popup' || onLocalhost())).sort((a, b) => (a.id === mine ? 0 : 1) - (b.id === mine ? 0 : 1)); // the open site first
+}

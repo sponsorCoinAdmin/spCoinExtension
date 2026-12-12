@@ -90,6 +90,10 @@ import { makeFetchBalance } from './src/fetchBalance';
 import { rpcUrlForChain } from './src/chainRpc';
 import { SPOIN_STAKE_ABI } from './src/spCoinStakeAbi';
 import { executeClaimTransaction, SPOIN_CLAIM_ABI } from './src/executeClaimTransaction';
+import { installServerPictures } from './src/serverPictures';
+
+// 2026-12-12 (data centralization, row C5): account avatars and chain/token logos come from the server, not from the extension's files (src/serverPictures.ts)
+installServerPictures(getServerUrl);
 
 
 // 2026-10-13 (docs/connectionDesign.txt item 12): bring a Ledger the person granted earlier back after a reload (no prompt).

@@ -50,7 +50,7 @@ export class LocalSigner {
             kind: 'sign',
             origin: params.origin ?? 'wallet',
             summary: `Sign a message with ${account.address}`,
-            details: { address: account.address, message: shown },
+            details: { address: account.address, message: shown, ...(params.display ? { display: params.display } : {}) },
         }, async () => {
             if (!this.o.session.isUnlocked())
                 throw new VaultLockedError();

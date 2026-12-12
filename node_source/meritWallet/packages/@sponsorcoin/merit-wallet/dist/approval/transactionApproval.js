@@ -88,9 +88,10 @@ export function describeApproval(info, nativeSymbol) {
             approve,
         };
     }
+    const signShown = info.kind === 'sign' ? d.display : undefined;
     return {
-        title: info.kind === 'sign' ? 'Signature Request' : 'Approval Request',
-        message: d.message ? `${info.summary}\n\n${d.message}` : info.summary,
+        title: signShown?.title ?? (info.kind === 'sign' ? 'Signature Request' : 'Approval Request'),
+        message: signShown?.message ? `${signShown.message}\n\n${info.summary}` : d.message ? `${info.summary}\n\n${d.message}` : info.summary,
         accounts: d.address ? [{ role: 'SIGNER', address: d.address }] : undefined,
         chainId: d.chainId,
     };

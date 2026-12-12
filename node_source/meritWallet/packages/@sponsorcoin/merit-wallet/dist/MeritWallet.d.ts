@@ -293,6 +293,8 @@ export interface MeritWalletProps {
     configTestAccountsContent?: React.ReactNode;
     /** 2026-11-24 (owner): the Config tab's Test Sites section (open a test site in its own window). Test code: only a test project passes it. */
     configTestSitesContent?: React.ReactNode;
+    /** 2026-12-12 (data centralization, row S7): the Config tab's Data Source dropdown (Test, Prod, Local), from a host that chooses where its account data lives. */
+    configDataSourceContent?: React.ReactNode;
     /** 2026-11-20: the Config tab's Display Size slider, built by a host that can scale its page (the browser host). Absent: no section. */
     configDisplaySizeContent?: React.ReactNode;
     /** 2026-10-08: how this wallet authenticates locally: KEYSTORE (web app, server keystore) or VAULT (extension). Set by the host. */

@@ -6,8 +6,11 @@
 // It supplies: first-run setup (create / import / restore), unlock and lock, the vault's account list and active account, balances, Send, Swap and the approval page. The Rewards tab and the Sponsor tab's staking list read the chain through browserSponsor.ts.
 'use client';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { accountServiceUrl, dataSourceUrl, readDataSourceId, subscribeDataSource } from './accountServer';
+import DataSourcePanel from './DataSourcePanel';
+import { loadResourceBundle } from './resourceBundle';
 import { walletFrameClassName, walletFrameStyle } from '@sponsorcoin/spcoin-common/styles';
-import { MeritWalletType, accountDetailHostFromProfile, ensureAbsoluteAssetURL, MeritWalletHostView, createSecuritySetup, createBalanceReader, domPlatform, meritDebug } from '@sponsorcoin/merit-wallet';
+import { MeritWalletType, accountDetailHostFromProfile, signInForToken, ensureAbsoluteAssetURL, MeritWalletHostView, createSecuritySetup, createBalanceReader, domPlatform, meritDebug } from '@sponsorcoin/merit-wallet';
 import { DisplaySizePanel, DisplayScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { DISPLAY_PERCENT_MAX, DISPLAY_PERCENT_MIN, useDisplayScale } from './displayScale';
 import { reloadFromServer } from './reloadFromServer';
@@ -138,6 +141,10 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     // the ladybug's dump: the chain the wallet is on now and where its endpoint came from (host only)
     const chainRef = useRef(chain);
     chainRef.current = chain;
+    // 2026-12-12 (docs/design/dataCentralizationDesign.txt row C1): the startup call to the resource API, once per chain. The kept answer is used at once; a failed call changes nothing the person sees.
+    // 2026-12-12 (row S7): the chosen data source; a change in the Config dropdown re-renders the wallet with the new address
+    const dataSourceId = React.useSyncExternalStore(subscribeDataSource, readDataSourceId, () => 'prod');
+    useEffect(() => { void loadResourceBundle(chain.chainId, dataSourceUrl(dataSourceId)); }, [chain.chainId, dataSourceId]);
     useState(() => meritDebug.setSection('zoomProbe', zoomProbe));
     useState(() => meritDebug.setSection('network', () => {
         const c = chainRef.current;
@@ -249,7 +256,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
             const url = String((await loadAccountRecord(a).catch(() => undefined))?.logoURL ?? '');
             return url ? ensureAbsoluteAssetURL(url) : undefined;
         },
-        signMessage: (a, message) => core.authenticator.signMessage(a, message, { title: 'Save account profile', message: 'Sign in to the account service to publish this account profile. This does not send a transaction.' }),
+        signMessage: (a, message) => core.authenticator.signMessage(a, message, { title: 'Save account profile', message: `Sign in to the account service to publish this account profile. This does not send a transaction.\n\nCORS operation\nTo site: ${accountServiceUrl()}\nFrom site: ${window.location.origin}` }),
     }), [core]);
     // 2026-11-24 (owner: the Accounts drop-down (Add Account / Import Account / Import Wallet) did nothing here while the extension opened its screens): the wallet draws those screens only when the host supplies this. It adds to THIS browser's vault: the next account of its recovery phrase, or one imported by private key.
     const addAccountHost = useMemo(() => ({
@@ -308,11 +315,16 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
             layout: { walletType, docked, fullWidth, onClose, onRefresh, refreshing: reloading, onNavigationChange, seedTabOnStack: true },
             data: { wallet: core.wallet, nativeWalletId: 'browserVault', approverHost,
                 // the account list is the vault's (approverHost); giving the empty list up front stops the component asking a hosted app for test accounts (the "falling back to sample data" error)
-                accountGroups: [], chainId: chain.chainId, baseUrl: '', activeAccountAddress: address ?? '', fetchBalance, rewardsHost: sponsorHosts.rewardsHost, stakingHost: sponsorHosts.stakingHost },
+                accountGroups: [], chainId: chain.chainId, baseUrl: '', accountServiceUrl: dataSourceUrl(dataSourceId), activeAccountAddress: address ?? '', fetchBalance, rewardsHost: sponsorHosts.rewardsHost, stakingHost: sponsorHosts.stakingHost },
             selection: { approvalPage, onNetworkRowSelect, accountDetailHost, addAccountHost },
             slots: {
                 configTestAccountsContent,
                 configTestSitesContent,
+                configDataSourceContent: React.createElement(DataSourcePanel, {
+                    // 2026-12-12: sending the top-token list to another site is an owner/admin write: sign in to that site with the active account (approval screen shows "CORS operation / To site / From site")
+                    signIn: (baseUrl) => { const from = addressRef.current ?? ''; if (!from)
+                        return Promise.reject(new Error('no active account')); return signInForToken({ baseUrl, address: from, signMessage: (message) => core.authenticator.signMessage(from, message, { title: 'Send top tokens', message: `Sign in to ${baseUrl} to send it the top-token list. This does not send a transaction.\n\nCORS operation\nTo site: ${baseUrl}\nFrom site: ${window.location.origin}` }) }); },
+                }),
                 configDisplaySizeContent: React.createElement(DisplaySizePanel, { percent: displayScale.percent, onPercentChange: (next) => (next === displayScale.defaultPercent ? displayScale.reset() : displayScale.setPercent(next)), defaultPercent: displayScale.defaultPercent, min: DISPLAY_PERCENT_MIN, max: DISPLAY_PERCENT_MAX }),
             },
             actions: { sendAmount, onSendAmountChange: setSendAmount, sendBusy, onSendSubmit, tradeHost },

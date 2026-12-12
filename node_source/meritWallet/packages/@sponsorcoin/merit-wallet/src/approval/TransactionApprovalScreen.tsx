@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPublicClient, formatEther, formatUnits, http, type PublicClient } from 'viem';
 import { TransactionConfirmPanel, AssetSelectDropDown, ASSET_SELECT_DISPLAY, TokenLogo } from '@sponsorcoin/spcoin-panels';
-import { fitImageStyle } from '@sponsorcoin/spcoin-common/styles';
+import { fitImageStyle, crossSiteBannerStyle, crossSiteTitleStyle } from '@sponsorcoin/spcoin-common/styles';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import { loadAccountRecord, useExchangeContext } from '@sponsorcoin/spcoin-exchange-engine';
 import { ensureAbsoluteAssetURL } from '../account/form/formHelpers';
@@ -108,8 +108,6 @@ const imageIcon = (src?: string): React.ReactNode => (src ? <img src={src} alt="
 
 // 2026-12-11 (owner: make the cross-site warning obvious): a request that publishes to another site carries "CORS operation / To site: / From site:" lines in its text. They are lifted out of the plain message and drawn as a banner the person cannot miss.
 const CROSS_SITE = /\n*CORS operation\s*\nTo site: ([^\n]+)\nFrom site: ([^\n]+)/;
-const crossSiteBannerStyle: React.CSSProperties = { border: '2px solid #f59e0b', background: '#3b2a05', color: '#fde68a', borderRadius: 8, padding: '8px 10px', margin: '6px 8px', fontSize: 14, lineHeight: 1.35, overflowWrap: 'anywhere' };
-const crossSiteTitleStyle: React.CSSProperties = { fontWeight: 800, color: '#fbbf24', letterSpacing: 0.5, marginBottom: 4 };
 function CrossSiteBanner({ to, from }: { to: string; from: string }) {
   return (
     <div role="alert" data-testid="CROSS_SITE_WARNING" style={crossSiteBannerStyle}>

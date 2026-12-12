@@ -1,6 +1,6 @@
 export const DATA_SOURCES = [
-    { id: 'test', name: 'Test', url: 'https://sponsorcoin.org:8444' },
-    { id: 'prod', name: 'Prod', url: 'https://sponsorcoin.org:8443' },
+    { id: 'test', name: 'Test', url: 'https://test.sponsorcoin.org' },
+    { id: 'prod', name: 'Prod', url: 'https://sponsorcoin.org' },
     { id: 'local', name: 'Local', url: 'http://localhost:3000' },
     { id: 'popup', name: 'Popup', url: 'http://localhost:3101' },
 ];

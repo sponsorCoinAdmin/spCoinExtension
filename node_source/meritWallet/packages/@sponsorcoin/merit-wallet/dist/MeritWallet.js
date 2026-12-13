@@ -1746,7 +1746,10 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                 recipientSymbol: selections.sendRecipient?.symbol,
                 recipientAddress: selections.sendRecipient?.address,
                 // 2026-10-22 (owner report): iconFromSrc returned undefined with no recipient picked, leaving the pill's icon slot empty — AccountAvatar renders unconditionally and falls back to ANONYMOUS_ACCOUNT_AVATAR_URL on its own, matching every other account-style pill.
+                // 2026-12-13 (owner: the hover said ACCOUNT): this is the RECIPIENT row, so its avatar names that role, and with nobody picked yet it says what a click does
                 recipientIcon: React.createElement(AccountAvatar, {
+                    mode: SP_COIN_DISPLAY.RECIPIENT_ACCOUNT,
+                    ...(selections.sendRecipient?.address ? {} : { title: 'Select a Recipient Account' }),
                     logoURL: selections.sendRecipient?.iconSrc,
                     symbol: selections.sendRecipient?.symbol,
                     name: selections.sendRecipient?.name,

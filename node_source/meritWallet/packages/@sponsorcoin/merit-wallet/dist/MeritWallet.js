@@ -128,6 +128,7 @@ const TAB_KEY_BY_PANEL_ID = Object.fromEntries(Object.entries(TAB_PANEL_IDS).map
 import { RADIO_PANEL_GROUPS_WITH_FALLBACKS, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 import { PersistedTimeoutPicker } from './walletConfigPanelProps';
 import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/DebugBug';
+import { PanelSystemConfigSection } from './debug/PanelSystemConfigSection';
 import { installRpcGate } from './platform/rpcGateDevice';
 // 2026-12-06: from the first request on, every JSON-RPC call is paced and retried by the gate (see chain/rpcGate.ts)
 installRpcGate();
@@ -1863,7 +1864,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                             },
                             resetPanelsContent: configResetPanelsContent,
                             // 2026-11-27 (owner): the Debug card sits at the bottom of the Exchange Context Layout section
-                            debugPanelContent: React.createElement(DebugConfigSection),
+                            debugPanelContent: React.createElement(React.Fragment, null, React.createElement(PanelSystemConfigSection), React.createElement(DebugConfigSection)),
                             extensionChannel: configExtensionChannel,
                             onExtensionChannelChange: onConfigExtensionChannelChange,
                             extensionDownloadPath: configExtensionDownloadPath,

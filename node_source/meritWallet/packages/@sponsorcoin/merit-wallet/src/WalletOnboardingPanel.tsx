@@ -5,7 +5,8 @@
 // continuing) or import an existing phrase. Host-independent: the host supplies two async calls and gets told when setup is finished.
 'use client';
 
-import { formKitStyle } from '@sponsorcoin/spcoin-common/styles';
+import { formKitStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { useState } from 'react';
 import PasswordField from './PasswordField';
 import { usePlatform } from './platform/platform';
@@ -61,6 +62,10 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
   const [recoveryCode, setRecoveryCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // 2026-12-12 (owner): the setup pages size with the Message Panels slider and a pinch / ctrl + wheel, like MESSAGE_PANEL
+  const messageScale = useMessagePanelsScale();
+  const pinch = usePinchMessagePanels();
+  const zoomBox = mergeStyle(box, mergeStyle(tableDataScaleZoomStyle(messageScale), pinch.style));
 
   // 2026-12-03 (owner): every setup panel has the same centered title and the back arrow at the top left (the PanelTitle of the wallet), not a Back button at the bottom.
   const goChoose = () => { setError(''); setStep('choose'); };
@@ -80,7 +85,8 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
     return (
       <form
         id="WALLET_ONBOARDING_CREATE"
-        style={box}
+        ref={pinch.ref}
+        style={zoomBox}
         onSubmit={(e) => {
           e.preventDefault();
           const problem = passwordProblem();
@@ -147,7 +153,8 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
     return (
       <form
         id="WALLET_ONBOARDING_RESTORE"
-        style={box}
+        ref={pinch.ref}
+        style={zoomBox}
         onSubmit={(e) => {
           e.preventDefault();
           if (!backupText) return setError('Choose a backup file first.');
@@ -190,7 +197,8 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
     return (
       <form
         id="WALLET_ONBOARDING_IMPORT"
-        style={box}
+        ref={pinch.ref}
+        style={zoomBox}
         onSubmit={(e) => {
           e.preventDefault();
           setBusy(true);
@@ -234,7 +242,7 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
   }
 
   return (
-    <div id="WALLET_ONBOARDING" style={box}>
+    <div id="WALLET_ONBOARDING" ref={pinch.ref} style={zoomBox}>
       {title('Set up your wallet', false)}
       <p style={muted}>This wallet keeps your keys on this device, encrypted with your password.</p>
       <button type="button" style={primary} onClick={() => { setError(''); setStep('create'); }}>Create a new wallet</button>

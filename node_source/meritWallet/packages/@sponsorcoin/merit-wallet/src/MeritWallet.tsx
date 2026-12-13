@@ -3946,7 +3946,9 @@ function MeritWalletWired(props: MeritWalletProps) {
 /** 2026-11-18: the first-run setup screen with its own debug runtime (hotkey, saved switch, error capture) and ladybug: the wallet proper is not mounted yet, so nothing else would provide them. */
 function SetupScreen(props: WalletOnboardingPanelProps) {
   useDebugRuntime();
-  return React.createElement('div', { style: debugBugStyle.setupBox }, React.createElement('div', { style: debugBugStyle.setupCorner }, React.createElement(DebugBugButton)), React.createElement(WalletOnboardingPanel, props));
+  // 2026-12-12 (owner): the setup pages (create wallet, Secret Recovery Phrase) size with the Message Panels slider and a pinch, like MESSAGE_PANEL; the wallet's own provider is not mounted yet, so this one supplies it
+  const messagePanelsScale = useMessagePanelsScale();
+  return React.createElement(MessagePanelsScaleProvider, { percent: messagePanelsScale.percent, onChange: messagePanelsScale.setPercent, min: MESSAGE_SCALE_MIN, max: MESSAGE_SCALE_MAX }, React.createElement('div', { style: debugBugStyle.setupBox }, React.createElement('div', { style: debugBugStyle.setupCorner }, React.createElement(DebugBugButton)), React.createElement(WalletOnboardingPanel, props)));
 }
 
 /** 2026-11-21 (owner): the Test / Prod choice (Dev Settings on the Config tab) is offered in every build until production is released; the owner tests on sponsorcoin.org. Set this to false at the production release and the choice disappears. */

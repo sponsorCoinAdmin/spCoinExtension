@@ -6,7 +6,8 @@
 'use client';
 
 import { useState } from 'react';
-import { recoveryPhraseStyle, walletPartClass } from '@sponsorcoin/spcoin-common/styles';
+import { recoveryPhraseStyle, walletPartClass, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { useCopyFeedback } from './platform/useCopyFeedback';
 import PanelTitle from './panels/PanelTitle';
 import { NEW_PHRASE_SHOWN_MAX_MS, useSecretClearing } from './security/secretClearing';
@@ -51,8 +52,11 @@ export default function RecoveryPhraseScreen({ recoveryPhrase, recoveryCode, onC
     ? (phraseHidden ? 'The phrase was hidden for your safety (the page was hidden or the screen was open for a while). Your wallet is created: show the phrase again in Security, with your password.' : 'The phrase is hidden automatically if the page is hidden or this screen stays open for a while. It can be shown again in Security, with your password.')
     : 'The phrase is shown only now and is not stored, so it cannot be shown again later. Anyone who has it can take everything: keep it somewhere safe.';
   const words = phrase ? phrase.split(' ') : [];
+  // 2026-12-12 (owner): this screen sizes with the Message Panels slider and a pinch / ctrl + wheel, like MESSAGE_PANEL
+  const messageScale = useMessagePanelsScale();
+  const pinch = usePinchMessagePanels();
   return (
-    <div id="WALLET_ONBOARDING_PHRASE" style={recoveryPhraseStyle.scrollBox}>
+    <div id="WALLET_ONBOARDING_PHRASE" ref={pinch.ref} style={mergeStyle(recoveryPhraseStyle.scrollBox, mergeStyle(tableDataScaleZoomStyle(messageScale), pinch.style))}>
       {/* 2026-12-03 (owner): the same centered title bar as every setup panel; the info icon (info.png) is a small notation at the top right of the title text, not a button in a corner (the debug bug sits there). The back arrow is only drawn when the host gives onBack: the wallet already exists at this point. */}
       <PanelTitle
         title={

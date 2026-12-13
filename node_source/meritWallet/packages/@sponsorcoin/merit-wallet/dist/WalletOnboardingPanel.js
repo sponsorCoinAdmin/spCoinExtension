@@ -5,7 +5,8 @@
 // continuing) or import an existing phrase. Host-independent: the host supplies two async calls and gets told when setup is finished.
 'use client';
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-import { formKitStyle } from '@sponsorcoin/spcoin-common/styles';
+import { formKitStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { useState } from 'react';
 import PasswordField from './PasswordField';
 import { usePlatform } from './platform/platform';
@@ -41,13 +42,17 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
     const [recoveryCode, setRecoveryCode] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    // 2026-12-12 (owner): the setup pages size with the Message Panels slider and a pinch / ctrl + wheel, like MESSAGE_PANEL
+    const messageScale = useMessagePanelsScale();
+    const pinch = usePinchMessagePanels();
+    const zoomBox = mergeStyle(box, mergeStyle(tableDataScaleZoomStyle(messageScale), pinch.style));
     // 2026-12-03 (owner): every setup panel has the same centered title and the back arrow at the top left (the PanelTitle of the wallet), not a Back button at the bottom.
     const goChoose = () => { setError(''); setStep('choose'); };
     const title = (text, back = true) => _jsx(PanelTitle, { title: text, onBackClick: back ? goChoose : undefined, hideBackButton: !back, hideMenuButton: true });
     const passwordProblem = () => password.length < MIN_WALLET_PASSWORD_LENGTH ? `Password must be at least ${MIN_WALLET_PASSWORD_LENGTH} characters.` : password !== confirm ? 'Passwords do not match.' : '';
     const passwordFields = (_jsxs(_Fragment, { children: [_jsx(PasswordField, { autoComplete: "new-password", placeholder: "Password", value: password, onChange: setPassword }), _jsx(PasswordField, { autoComplete: "new-password", placeholder: "Confirm password", value: confirm, onChange: setConfirm })] }));
     if (step === 'create') {
-        return (_jsxs("form", { id: "WALLET_ONBOARDING_CREATE", style: box, onSubmit: (e) => {
+        return (_jsxs("form", { id: "WALLET_ONBOARDING_CREATE", ref: pinch.ref, style: zoomBox, onSubmit: (e) => {
                 e.preventDefault();
                 const problem = passwordProblem();
                 if (problem)
@@ -88,7 +93,7 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
             } });
     }
     if (step === 'restore' && restoreBackup) {
-        return (_jsxs("form", { id: "WALLET_ONBOARDING_RESTORE", style: box, onSubmit: (e) => {
+        return (_jsxs("form", { id: "WALLET_ONBOARDING_RESTORE", ref: pinch.ref, style: zoomBox, onSubmit: (e) => {
                 e.preventDefault();
                 if (!backupText)
                     return setError('Choose a backup file first.');
@@ -112,7 +117,7 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
     }
     if (step === 'import') {
         const normalized = normalizeMnemonic(phraseInput);
-        return (_jsxs("form", { id: "WALLET_ONBOARDING_IMPORT", style: box, onSubmit: (e) => {
+        return (_jsxs("form", { id: "WALLET_ONBOARDING_IMPORT", ref: pinch.ref, style: zoomBox, onSubmit: (e) => {
                 e.preventDefault();
                 setBusy(true);
                 setError('');
@@ -147,5 +152,5 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
                 })();
             }, children: [title('Import wallet'), _jsx("style", { children: SETUP_CSS }), _jsx("p", { style: muted, children: "Enter your 12-word Secret Recovery Phrase, then choose a password for this device." }), _jsx("textarea", { rows: 3, placeholder: "Secret Recovery Phrase", value: phraseInput, onChange: (e) => setPhraseInput(e.target.value), style: formKitStyle.inputNoResize }), passwordFields, error && _jsx("p", { style: err, children: error }), _jsx("button", { type: "submit", disabled: busy || !phraseInput.trim(), style: formKitStyle.primaryDim(busy || !phraseInput.trim()), children: busy ? 'Importing…' : 'Import wallet' })] }));
     }
-    return (_jsxs("div", { id: "WALLET_ONBOARDING", style: box, children: [title('Set up your wallet', false), _jsx("p", { style: muted, children: "This wallet keeps your keys on this device, encrypted with your password." }), _jsx("button", { type: "button", style: primary, onClick: () => { setError(''); setStep('create'); }, children: "Create a new wallet" }), _jsx("button", { type: "button", style: ghost, onClick: () => { setError(''); setStep('import'); }, children: "I already have a Secret Recovery Phrase" }), restoreBackup ? _jsx("button", { type: "button", style: ghost, onClick: () => { setError(''); setStep('restore'); }, children: "Restore from a backup file" }) : null] }));
+    return (_jsxs("div", { id: "WALLET_ONBOARDING", ref: pinch.ref, style: zoomBox, children: [title('Set up your wallet', false), _jsx("p", { style: muted, children: "This wallet keeps your keys on this device, encrypted with your password." }), _jsx("button", { type: "button", style: primary, onClick: () => { setError(''); setStep('create'); }, children: "Create a new wallet" }), _jsx("button", { type: "button", style: ghost, onClick: () => { setError(''); setStep('import'); }, children: "I already have a Secret Recovery Phrase" }), restoreBackup ? _jsx("button", { type: "button", style: ghost, onClick: () => { setError(''); setStep('restore'); }, children: "Restore from a backup file" }) : null] }));
 }

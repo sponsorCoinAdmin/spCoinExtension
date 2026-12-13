@@ -13,10 +13,10 @@ const panels = require(path.join(HERE, '..', '..', '..', '..', '..', 'spCoinComm
 const { SP_COIN_DISPLAY: SP, writeFlatTree, flattenPersistedPanelTree, LINKED_PANEL_GROUPS, LINKED_PANEL_CHILDREN } = panels;
 const KNOWN = new Set(Object.values(SP).filter((v) => typeof v === 'number'));
 
-const ctxWith = (flags) => ({ apiCoreSyncedMembers: { displayPanels: Object.entries(flags).map(([panel, visible]) => ({ id: Number(panel), panel: Number(panel), visible, name: SP[panel] })) } });
-const read = (ctx) => Object.fromEntries(flattenPersistedPanelTree(ctx.apiCoreSyncedMembers.displayPanels, KNOWN).map((e) => [Number(e.panel), e.visible]));
+const ctxWith = (flags) => ({ apiCoreSyncedMembers: { displayPanelsOLD: Object.entries(flags).map(([panel, visible]) => ({ id: Number(panel), panel: Number(panel), visible, name: SP[panel] })) } });
+const read = (ctx) => Object.fromEntries(flattenPersistedPanelTree(ctx.apiCoreSyncedMembers.displayPanelsOLD, KNOWN).map((e) => [Number(e.panel), e.visible]));
 const write = (prev, changes) => {
-  const flat = flattenPersistedPanelTree(prev.apiCoreSyncedMembers.displayPanels, KNOWN).map((e) => (changes[Number(e.panel)] === undefined ? e : { ...e, visible: changes[Number(e.panel)] }));
+  const flat = flattenPersistedPanelTree(prev.apiCoreSyncedMembers.displayPanelsOLD, KNOWN).map((e) => (changes[Number(e.panel)] === undefined ? e : { ...e, visible: changes[Number(e.panel)] }));
   return read(writeFlatTree(prev, flat));
 };
 

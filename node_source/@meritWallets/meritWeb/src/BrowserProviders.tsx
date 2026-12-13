@@ -51,10 +51,10 @@ export default function BrowserProviders({ chainId, address, children }: Browser
       base.settings = base.settings ?? {};
       base.apiCoreSyncedMembers = base.apiCoreSyncedMembers ?? buildDefaultExchangeContext(id).apiCoreSyncedMembers;
       base.apiCoreSyncedMembers = { ...base.apiCoreSyncedMembers, network: { ...base.apiCoreSyncedMembers.network, appChainId: id } };
-      // 2026-12-10 (owner: Config's Trading Engines boxes were not remembered): this wallet keeps no saved exchange context, so the boot derivation started from the authored defaults and wrote them over the panels saved under spcoin_panel_visibility. The saved flags are handed to it as the stored list (apiCoreSyncedMembers.displayPanels, where the boot reads it; the default context carries an authored list, so the saved one replaces it), so the same boot the web app runs keeps what the owner chose.
+      // 2026-12-10 (owner: Config's Trading Engines boxes were not remembered): this wallet keeps no saved exchange context, so the boot derivation started from the authored defaults and wrote them over the panels saved under spcoin_panel_visibility. The saved flags are handed to it as the stored list (apiCoreSyncedMembers.displayPanelsOLD, where the boot reads it; the default context carries an authored list, so the saved one replaces it), so the same boot the web app runs keeps what the owner chose.
       const saved = SAVED_PANELS_AT_LOAD;
-      const members = base.apiCoreSyncedMembers as { displayPanels?: unknown };
-      if (saved) members.displayPanels = Object.entries(saved).map(([panel, visible]) => ({ panel: Number(panel), visible: !!visible }));
+      const members = base.apiCoreSyncedMembers as { displayPanelsOLD?: unknown };
+      if (saved) members.displayPanelsOLD = Object.entries(saved).map(([panel, visible]) => ({ panel: Number(panel), visible: !!visible }));
       return base;
     },
     isMeritAuth: () => false,

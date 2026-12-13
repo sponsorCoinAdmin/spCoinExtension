@@ -15,7 +15,7 @@ const MAX_LINES = 150;
 const MAX_LINE_CHARS = 200;
 const MAX_ERRORS = 50;
 /** Events that fire many times a second and say nothing about a number: kept out of the trace so the useful lines stay on screen. */
-const NOISE = /useStepPanel:(hide|hostMounted|hostUnmounted)|TradeButtonSlot:|useConfirmPopupFlow:|SellSelectPanelLayoutContainer:balance|setExchangeContext:write.*"changedTopLevelKeys":\["displayPanels"\]/;
+const NOISE = /useStepPanel:(hide|hostMounted|hostUnmounted)|TradeButtonSlot:|useConfirmPopupFlow:|SellSelectPanelLayoutContainer:balance|setExchangeContext:write.*"changedTopLevelKeys":\["displayPanelsOLD"\]/;
 const SECRET_KEY = /password|passphrase|mnemonic|phrase|private|secret|seed|keystore|totp|credential|recovery.?code|factor.?input/i;
 function redactText(text) {
     return text

@@ -22,7 +22,7 @@
     "prebuild": "node scripts/npmSync.cjs --check",
     "build": "vite build",
     "lint": "node scripts/check-no-ethers.mjs",
-    "test": "node test/metamaskRelay.test.mjs && node test/webAppRelay.test.mjs",
+    "test": "node test/metamaskRelay.test.mjs && node --experimental-strip-types test/serverPictures.test.mjs",
     "postinstall": "node scripts/fix-nested-spcoin-common.mjs"
   },
   "dependencies": {

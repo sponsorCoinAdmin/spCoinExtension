@@ -51,12 +51,12 @@ function pickEnum<T extends string>(value: unknown, allowed: readonly T[], fallb
 function pickBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
-/** The persisted-password time limit in hours, kept between 1 minute and 24 hours; a value that is not a finite number is 1 hour. The ONE clamp: the Config picker, the stored config, the persisted password and the idle timer all call it (docs/meritMigration.txt row 21). */
+/** The persisted-password time limit in hours, kept between 1 minute and 24 hours; a value that is not a finite number is 1 hour. The ONE clamp: the Config picker, the stored config, the persisted password and the idle timer all call it (docs/re-architect_WIP/meritMigration.txt row 21). */
 export function clampPersistedPasswordTimeoutHours(hours: number): number {
   if (!Number.isFinite(hours)) return 1;
   return Math.min(24, Math.max(1 / 60, hours));
 }
-/** The idle limit in milliseconds for a time limit in hours: whole minutes, never under one minute or over 24 hours (docs/meritMigration.txt row 24: the web's idle timer, now the one rule). */
+/** The idle limit in milliseconds for a time limit in hours: whole minutes, never under one minute or over 24 hours (docs/re-architect_WIP/meritMigration.txt row 24: the web's idle timer, now the one rule). */
 export function persistedTimeoutMs(hours: number): number {
   return Math.round(clampPersistedPasswordTimeoutHours(hours) * 60) * 60_000;
 }

@@ -46,7 +46,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { SP_COIN_DISPLAY, ACTIVE_LIST_PANEL_MODES } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY, ACTIVE_LIST_PANEL_MODES } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom, type FoundDefaults } from './settings/walletDefaults';
@@ -55,7 +55,7 @@ import type { APP_TYPE } from '@sponsorcoin/spcoin-common';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
 import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
-import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
+import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, visibilityLogDump } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
 import {
   usePanelTree,
@@ -184,6 +184,72 @@ import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/Deb
 import { PanelSystemConfigSection } from './debug/PanelSystemConfigSection';
 import { installRpcGate } from './platform/rpcGateDevice';
 
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('ASSET_SELECT_LIST_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('ACCOUNT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('ZERO_X_CONFIG_SLIPPAGE_PANEL', { parent: 'ZERO_X_BUY_SELECT_PANEL', nonIndexed: true });
+addPageMapping('MESSAGE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('SELL_SELECT_PANEL', { parent: 'EXCHANGE_TRADING_PAIR', defaultVisible: true });
+addPageMapping('SWAP_ARROW_BUTTON', { parent: 'EXCHANGE_TRADING_PAIR', defaultVisible: true });
+addPageMapping('TOKEN_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('MENU_TAB_HEADER_BAR', { parent: 'MERIT_WALLET', defaultVisible: true });
+addPageMapping('MERIT_WALLET', { defaultVisible: true, forceOnBoot: true });
+addPageMapping('ACCOUNT_LOGO', { parent: 'ACCOUNT_PANEL', defaultVisible: true });
+addPageMapping('ACCOUNT_META_DATA', { parent: 'ACCOUNT_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_LOGO', { parent: 'TOKEN_PANEL', defaultVisible: true });
+addPageMapping('WALLET_NETWORK_HEADER', { parent: 'MERIT_WALLET', defaultVisible: true });
+addPageMapping('SELL_TOKEN_SELECT_DROP_DOWN', { parent: 'SELL_SELECT_PANEL', defaultVisible: true });
+addPageMapping('SPONSOR_STAKING_LIST', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('PANEL_TITLE', { parent: 'MERIT_WALLET', defaultVisible: true });
+addPageMapping('ADD_WALLET_ACCOUNT', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true });
+addPageMapping('IMPORT_A_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
+addPageMapping('IMPORT_AN_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
+addPageMapping('MERIT_INFO_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('CREATE_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
+addPageMapping('PASSWORD_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('AGENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('SPONSOR_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('RECIPIENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('ASSET_RADIO_PANELS', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('AGENT_LOGO', { parent: 'AGENT_PANEL', defaultVisible: true });
+addPageMapping('AGENT_META_DATA', { parent: 'AGENT_PANEL', defaultVisible: true });
+addPageMapping('SPONSOR_LOGO', { parent: 'SPONSOR_PANEL', defaultVisible: true });
+addPageMapping('SPONSOR_META_DATA', { parent: 'SPONSOR_PANEL', defaultVisible: true });
+addPageMapping('RECIPIENT_LOGO', { parent: 'RECIPIENT_PANEL', defaultVisible: true });
+addPageMapping('RECIPIENT_META_DATA', { parent: 'RECIPIENT_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_BUY_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_BUY_LOGO', { parent: 'TOKEN_BUY_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_BUY_META_DATA', { parent: 'TOKEN_BUY_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_SELL_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_SELL_LOGO', { parent: 'TOKEN_SELL_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_SELL_META_DATA', { parent: 'TOKEN_SELL_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_BUY_SWAP_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_BUY_SWAP_LOGO', { parent: 'TOKEN_BUY_SWAP_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_BUY_SWAP_META_DATA', { parent: 'TOKEN_BUY_SWAP_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_SELL_SWAP_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_SELL_SWAP_LOGO', { parent: 'TOKEN_SELL_SWAP_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_SELL_SWAP_META_DATA', { parent: 'TOKEN_SELL_SWAP_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_SEND_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_SEND_LOGO', { parent: 'TOKEN_SEND_PANEL', defaultVisible: true });
+addPageMapping('TOKEN_SEND_META_DATA', { parent: 'TOKEN_SEND_PANEL', defaultVisible: true });
+addPageMapping('PANEL_TREE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('WALLET_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('WALLET_LOGO', { parent: 'WALLET_PANEL', defaultVisible: true });
+addPageMapping('WALLET_META_DATA', { parent: 'WALLET_PANEL', defaultVisible: true });
+addPageMapping('WALLET_LIST_SELECT_PANEL', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true });
+addPageMapping('VALIDATE_REMOTE_CONNECT', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('IMPORT_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
+addPageMapping('IMPORT_NETWORK', { parent: 'NETWORK_LIST', stackComponent: true });
+addPageMapping('SECURITY_PASSKEY_PANEL', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('SECURITY_AUTHENTICATOR_PANEL', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('PASSWORD_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('RECOVERY_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('RECOVERY_CODE_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('RECOVERY_FILE_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('RECOVERY_PASSKEY_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('RECOVERY_QUESTIONS_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+
+
 // 2026-12-06: from the first request on, every JSON-RPC call is paced and retried by the gate (see chain/rpcGate.ts)
 installRpcGate();
 
@@ -241,7 +307,7 @@ type ActiveListMode = WalletListSelectionSlot | null;
 // recipient picker. Preserved here as two distinct private ids
 // (MERIT_WALLET_SEND_RECIPIENT_LIST_OVERLAY vs.
 // MERIT_WALLET_SPONSOR_RECIPIENT_LIST_OVERLAY) for the same reason.
-// Both since retired (2026-10-23, docs/meritFixes.txt §13-14) — neither
+// Both since retired (2026-10-23, docs/re-architect_WIP/meritFixes.txt §13-14) — neither
 // name exists in the enum anymore; sendRecipient now opens the real
 // REMOTE_ACCOUNT_SEND_LIST, sponsorRecipient's own mode was removed
 // earlier still (2026-10-11) when the Sponsor tab moved onto
@@ -259,7 +325,7 @@ function toChecksumAddress(address?: string): string | undefined {
   }
 }
 
-// 2026-10-22/23, owner investigation (docs/meritFixes.txt) — attempted
+// 2026-10-22/23, owner investigation (docs/re-architect_WIP/meritFixes.txt) — attempted
 // switching all six modes to the real shared ids at once; found Merit
 // Wallet already mounts AssetSelectListPanel internally (sharedListHost)
 // for the Sponsor tab's own shared-id pickers, and its render-priority
@@ -548,7 +614,7 @@ export interface MeritWalletProps {
    * 2026-10-09 -- lets the user edit the public profile of the wallet's own accounts from Account Details (name, symbol, email, website, description, avatar), the web
    * app's account editor over the host's signer. Omit and Account Details stays read-only.
    */
-  /** docs/meritMigration.txt row 14: the account detail screen (avatar, profile table, Private Key row) over this host's data and functions. */
+  /** docs/re-architect_WIP/meritMigration.txt row 14: the account detail screen (avatar, profile table, Private Key row) over this host's data and functions. */
   accountDetailHost?: AccountDetailHost;
   /** 2026-10-10 (docs/design/accountAuthDesign.txt section 17 item 2): what the shared Add a Wallet/Account flow does for this host. When given, the list's button opens the shared flow; otherwise onAddAccount is called as before. */
   addAccountHost?: AddAccountHost;
@@ -566,7 +632,7 @@ export interface MeritWalletProps {
   // unchanged, since they're the same entity shape.
   // 2026-10-23 — onTokenIconClick (the token-row equivalent) removed:
   // its only caller was Merit's own "Select a Token" list rendering,
-  // which this same date's redesign (docs/meritFixes.txt §11) replaced
+  // which this same date's redesign (docs/re-architect_WIP/meritFixes.txt §11) replaced
   // with the shared package's generic PanelListSelectWrapper — nothing
   // calls this anymore.
   // 2026-10-26 — `tokenDetail` itself removed too: TOKEN_PANEL's own
@@ -751,7 +817,7 @@ export interface MeritWalletProps {
   /** 2026-11-13 (owner: optional MFA after the phrase): when set, the phrase screen's Continue opens the optional "Protect your wallet" screen (authenticator app / passkey) before onRecoveryPhraseSaved fires; Skip is always there. Omitted: no such step. */
   securitySetup?: SecuritySetupHost;
   /**
-   * 2026-10-19 (docs/meritMigration.txt rows 27 / 28: a host passes data and functions, it never draws a wallet screen): first-run setup. While this is set the component draws the
+   * 2026-10-19 (docs/re-architect_WIP/meritMigration.txt rows 27 / 28: a host passes data and functions, it never draws a wallet screen): first-run setup. While this is set the component draws the
    * "Set up your wallet" screen (create a wallet, import by recovery phrase, restore a backup) INSTEAD of the wallet, and the host only supplies what the screen calls. The host clears it
    * (sets undefined) when onDone fires and the vault exists.
    */
@@ -869,7 +935,7 @@ export interface MeritWalletProps {
   onConfigDeleteAccount?: () => void;
   /** The Config tab's Delete Wallet button (below Reset Password); the host asks for the password and wipes. */
   onConfigDeleteWallet?: () => void;
-  /** docs/meritMigration.txt row 18: Reset Password and wallet deletion over host functions; the component draws the dialogs. */
+  /** docs/re-architect_WIP/meritMigration.txt row 18: Reset Password and wallet deletion over host functions; the component draws the dialogs. */
   walletSession?: WalletSessionHost;
 }
 
@@ -1020,7 +1086,7 @@ function MeritWalletInner({
   // standalone backdrop over everything — see that hook's own doc comment
   // for why this call's return value (void) isn't what wires it up.
   useMeritApprovalMessagePanel(approvalHost);
-  // 2026-10-23, owner investigation (docs/meritFixes.txt) — the sell/buy/
+  // 2026-10-23, owner investigation (docs/re-architect_WIP/meritFixes.txt) — the sell/buy/
   // send token pickers now open through the SAME mechanism Group 2's
   // pickers (Sell/BuySelectPanelLayoutContainer.tsx, AgentSelectDropDown.tsx,
   // RecipientSelectDropDown.tsx) already use successfully, instead of the
@@ -1188,6 +1254,12 @@ function MeritWalletInner({
     if (plan.uniTakesPart) setUniBuyTokenContract(plan.nextUniBuy as any);
     if (plan.oneInchTakesPart) setOneInchBuyTokenContract(plan.nextOneInchBuy as any);
   }, [sellTokenContract, buyTokenContract, uniBuyTokenContract, oneInchBuyTokenContract, zeroXVisible, uniPanelVisible, oneInchPanelVisible, setSellTokenContract, setBuyTokenContract, setUniBuyTokenContract, setOneInchBuyTokenContract]);
+  // 2026-12-13 (visibility re-architecture): the two panel systems side by side, and the transaction log of every visibility change. Every host that renders the wallet shows both.
+  useEffect(() => {
+    meritDebug.setSection('panelSystems', panelSystemsDump);
+    meritDebug.setSection('visibilityLog', () => visibilityLogDump());
+    return () => { meritDebug.setSection('panelSystems', undefined); meritDebug.setSection('visibilityLog', undefined); };
+  }, []);
   useEffect(() => {
     meritDebug.setSection('swapArrow', () => ({ arrowPanelVisible: swapArrowPanelVisible, arrowShown: swapArrowVisible, zeroXBuyPanelVisible: zeroXVisible, uniBuyPanelVisible: uniPanelVisible, sell: String((sellTokenContract as any)?.address ?? ''), zeroXBuy: String((buyTokenContract as any)?.address ?? ''), uniBuy: String((uniBuyTokenContract as any)?.address ?? ''), lastClick: swapDebug.current }));
     return () => meritDebug.setSection('swapArrow', undefined);
@@ -1201,7 +1273,7 @@ function MeritWalletInner({
   useEnforceRadioPanelGroups(manageRadioPanels ? RADIO_PANEL_GROUPS_WITH_FALLBACKS : EMPTY_RADIO_PANEL_GROUPS);
   useEnforcePanelAncestorVisibility();
   // 2026-11-01 (owner rule): closing a panel closes just that panel. The container enforcement that used to run here (it force-closed a group's
-  // members when their container closed) is removed. See docs/meritFixes.txt, "PANEL CLOSE RULE".
+  // members when their container closed) is removed. See docs/re-architect_WIP/meritFixes.txt, "PANEL CLOSE RULE".
   // 2026-09-25, on request ("migrate AGENT_HEADER_PANEL") — useAgentAccount
   // is genuinely portable (already in @sponsorcoin/spcoin-exchange-engine),
   // so agentAccount here is real, live, shared state — not a placeholder —
@@ -1398,7 +1470,7 @@ function MeritWalletInner({
   // is exactly the bug: it remembers a tab that is no longer on top).
   const { displayStackIds } = useDisplayStack();
   const topOfStackId = displayStackIds.length > 0 ? displayStackIds[displayStackIds.length - 1] : undefined;
-  const highlightedTab: MenuTabKey | null = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[topOfStackId] ?? null : null;
+  const highlightedTab: MenuTabKey | null = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[topOfStackId as SP_COIN_DISPLAY] ?? null : null;
   // 2026-11-22 (owner report: closing the Send receipt landed on the Swap tab): a receipt opens in MESSAGE_PANEL, which replaces the tab's own panel in its radio group,
   // and when it closes the group falls back to its default (Swap, TRADING_STATION_PANEL). Remember the tab that was up when the message opened and, if the message closes
   // and the fallback is what is left, put that tab back. Not done when the user clicked a tab while it was open, or when something else (an account list, a detail) took over.
@@ -1433,7 +1505,7 @@ function MeritWalletInner({
   );
   const listPanelIdFor = (mode: Exclude<ActiveListMode, null>): SP_COIN_DISPLAY =>
     LIST_PANEL_ID_FOR_MODE[mode];
-  // 2026-10-23 (docs/meritFixes.txt §15-16) — the single source of truth for
+  // 2026-10-23 (docs/re-architect_WIP/meritFixes.txt §15-16) — the single source of truth for
   // "which ACTIVE_LIST_PANEL_MODES member is really active right now,"
   // already ANDed against ASSET_SELECT_LIST_PANEL's own visibility (see
   // useActiveListPanelChild's own doc comment for why that AND-gate, not an
@@ -1988,7 +2060,7 @@ function MeritWalletInner({
   // 2026-10-23 — openTokenDetail (the token-row equivalent of
   // openAccountDetail/openNetworkDetail below) removed: its only caller was
   // Merit's own "Select a Token" list rendering, replaced by the shared
-  // package's generic PanelListSelectWrapper (docs/meritFixes.txt §11),
+  // package's generic PanelListSelectWrapper (docs/re-architect_WIP/meritFixes.txt §11),
   // which sets previewToken (usePreviewTokenContract) instead of calling
   // anything here. TOKEN_PANEL/tokenDetailVisible stay; the
   // tokenDetailAddress local state this comment used to also point to, and
@@ -2214,7 +2286,8 @@ function MeritWalletInner({
   const remoteCancel = remoteSelection?.onCancel;
   useEffect(() => {
     if (!remoteCancel) return;
-    return registerPreOpenAction((panel) => {
+    return registerPreOpenAction((panelNumber) => {
+      const panel = panelNumber as SP_COIN_DISPLAY;
       engineTrace('remoteSelection:preOpen', { panel: SP_COIN_DISPLAY[panel], closesSelector: !!TAB_KEY_BY_PANEL_ID[panel] });
       if (TAB_KEY_BY_PANEL_ID[panel]) remoteCancel();
     });
@@ -2228,13 +2301,13 @@ function MeritWalletInner({
   // 2026-10-23 — commitSelection (the "commit this pick" step PickableSlot's
   // own doc comment above describes) removed: its only callers were
   // buildAddressBar's own typed-address-entry preview rows, already removed
-  // alongside it (docs/meritFixes.txt §15-16) — paramsForMode below already
+  // alongside it (docs/re-architect_WIP/meritFixes.txt §15-16) — paramsForMode below already
   // inlines the equivalent commit logic per mode, keyed on `mode` itself
   // rather than this function's activeListMode-read (see that function's
   // own doc comment for why that distinction mattered, a real stale-closure
   // bug once).
 
-  // 2026-10-23, owner investigation (docs/meritFixes.txt §11-12) — what
+  // 2026-10-23, owner investigation (docs/re-architect_WIP/meritFixes.txt §11-12) — what
   // setActiveList hands to openActiveListPanel for each mode. sellToken/
   // buyToken/sendToken went first (see the stale-closure bug writeup this
   // function's own history carried, now folded in below): onCommit is
@@ -2766,7 +2839,7 @@ function MeritWalletInner({
   // resolveAssetAddress/entryResolution/addressRowsRef/addressInput: its
   // only callers were those same four modes' old Merit-local list
   // rendering, already replaced by the shared package's own
-  // PanelListSelectWrapper (docs/meritFixes.txt §11-12), which has its own
+  // PanelListSelectWrapper (docs/re-architect_WIP/meritFixes.txt §11-12), which has its own
   // equivalent typed-entry handling — nothing in this file needs this
   // apparatus anymore. account/network never used it (no addressBar prop
   // on their own AssetListSelectPanel calls below).
@@ -3008,7 +3081,7 @@ function MeritWalletInner({
       const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp, style: activeTab === 'REWARDS' ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined, children: tabBody });
 
   // 2026-10-10: the shared Add a Wallet/Account flow (the host's addAccountHost), shown over the wallet like the profile editor.
-  // docs/meritMigration.txt row 19 (found by the deep walk, 2026-10-20, in BOTH apps): backing out of the Add a Wallet/Account screens left the tab's title over a BLANK body. "Add a Wallet" closes the account-list overlay and then opens the add flow, so when the flow is
+  // docs/re-architect_WIP/meritMigration.txt row 19 (found by the deep walk, 2026-10-20, in BOTH apps): backing out of the Add a Wallet/Account screens left the tab's title over a BLANK body. "Add a Wallet" closes the account-list overlay and then opens the add flow, so when the flow is
   // popped there is no invoker for the panel tree to restore and no radio panel is visible; clicking the tab you are already on does nothing by rule (handleTabClick), so the blank stayed until another tab was chosen.
   // When the add flow has CLOSED (checked after the pop is applied: calling openPanel in the same tick as the pop raced with it and made the first tap on Go back do nothing), the active tab's own panel is shown again.
   const prevAddFlowTopRef = useRef(addFlowTop);
@@ -3075,7 +3148,7 @@ function MeritWalletInner({
   const addAccountOverlay = addFlowTop != null && addAccountHost
     ? React.createElement(AddAccountFlow, { host: addAccountHost, wallet, activeAddress: activeAccountAddress, nativeWalletId, walletConnection, onDisconnectWallet, onDone: () => closePanel(addFlowTop, 'MeritWallet:addAccountFlow:done') })
     : null;
-  // docs/meritMigration.txt row 14: the one account detail screen (avatar, profile table, Private Key row); the host's accountDetailHost says how a save is signed and how a key is revealed.
+  // docs/re-architect_WIP/meritMigration.txt row 14: the one account detail screen (avatar, profile table, Private Key row); the host's accountDetailHost says how a save is signed and how a key is revealed.
   const roleAccounts = roleContext?.apiCoreSyncedMembers?.accounts;
   const roleDetail = agentPanelVisible
     ? { role: SP_COIN_DISPLAY.AGENT_ACCOUNT as const, account: roleAccounts?.agentAccount, empty: 'No agent selected.' }
@@ -3086,7 +3159,7 @@ function MeritWalletInner({
     : undefined;
   // The active account's detail: the address picked from a list, else the active account (the panel opened from the header).
   const detailAddress = accountDetailAddress ?? String((activeAccountForDetail as { address?: string } | undefined)?.address ?? '').trim() ?? undefined;
-  // 2026-11-08 (docs/design/removeAccountPlan.txt rows 3 and 5): the screen asks who holds the account (the wallet answers) and leaves when the account was removed
+  // 2026-11-08 (docs/design/meritWalletDesign.txt appendix A rows 3 and 5): the screen asks who holds the account (the wallet answers) and leaves when the account was removed
   // 2026-11-23 (owner: the account image's right click showed an empty Account Details in the browser wallet): a wallet whose host injects no account detail host still shows the account, read-only (no editing, no key reveal)
   const hostForDetail: AccountDetailHost = accountDetailHost ?? READ_ONLY_ACCOUNT_DETAIL_HOST;
   const detailHost: AccountDetailHost | undefined = hostForDetail && wallet
@@ -3105,7 +3178,7 @@ function MeritWalletInner({
             }
           : undefined),
         onAccountRemoved: (address: string, message?: string) => {
-          // 2026-11-10 (docs/design/removeAccountPlan.txt row 9): the removal is traced and confirmed in MESSAGE_PANEL; the lists re-read when the wallet announces the change
+          // 2026-11-10 (docs/design/meritWalletDesign.txt appendix A row 9): the removal is traced and confirmed in MESSAGE_PANEL; the lists re-read when the wallet announces the change
           engineTrace('account:removed', { address, message });
           if (message) accountNoticeStore.publish(message, [address]);
           setAccountDetailAddress(null);

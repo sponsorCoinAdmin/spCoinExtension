@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/session/activeAccountCore.ts
 //
-// docs/meritMigration.txt row 24 (walletState.tsx): the pure decisions inside selectAccount and selectNetwork, written once for every host. The web provider (and, later, any other host) calls them;
+// docs/re-architect_WIP/meritMigration.txt row 24 (walletState.tsx): the pure decisions inside selectAccount and selectNetwork, written once for every host. The web provider (and, later, any other host) calls them;
 // React state, the exchange context setter and the sync push stay with the host. Behaviour is the original inline code's (scripts/test/buildNextActiveAccount.characterize.cjs and selectNetworkPure.characterize.cjs pin it).
 /**
  * The account to make active. The current active account's fields are reused ONLY when it is the same address being re-selected: falling back across a real

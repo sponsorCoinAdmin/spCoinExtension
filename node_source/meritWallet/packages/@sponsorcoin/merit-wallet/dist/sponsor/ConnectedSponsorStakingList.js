@@ -52,7 +52,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose })
     const decimals = host.decimals ?? 18;
     const globalListMode = useStakingListMode();
     const listMode = headless ? HEADLESS_MODE : globalListMode;
-    // 2026-11-16 (docs/meritFixes.txt, ISSUE 1: the Recipient and Agent Claim screens came up empty): the account this list is FOR. A Claim list opened from the Rewards tab is for the account the Rewards pill shows (listMode.account, the picked account);
+    // 2026-11-16 (docs/re-architect_WIP/meritFixes.txt, ISSUE 1: the Recipient and Agent Claim screens came up empty): the account this list is FOR. A Claim list opened from the Rewards tab is for the account the Rewards pill shows (listMode.account, the picked account);
     // everything else (the Unstake list, a Claim list with no picked account) is for the active account. The name `sponsor` is kept for the account all the code below reads and claims for: its stakes, its Claim rows and the claim target `who`.
     // The claim is still SENT by the active account's wallet (the hosts' claim takes this account as the contract's argument); the contract does not check the sender.
     const sponsor = listMode.kind === 'claim' && listMode.account ? listMode.account.trim() : activeAccountAddress;

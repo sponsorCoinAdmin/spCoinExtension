@@ -15,13 +15,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { defaultStaticImage, previewNetworkStore, useExchangeContext, usePanelVisible, usePreviewNetworkChainId, } from '@sponsorcoin/spcoin-exchange-engine';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import { getNetworkMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
 import RpcSpeedPicker from './chain/RpcSpeedPicker';
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('NETWORK_META_DATA', { parent: 'NETWORK_PANEL', defaultVisible: true });
+addPageMapping('NETWORK_LOGO', { parent: 'NETWORK_PANEL', defaultVisible: true });
 /** A NetworkElement for a chain id straight from the registry (the default for previewing a chain other than the live one). */
 export function networkElementFromRegistry(chainId) {
     const cfg = getNetworkConfiguration(chainId);

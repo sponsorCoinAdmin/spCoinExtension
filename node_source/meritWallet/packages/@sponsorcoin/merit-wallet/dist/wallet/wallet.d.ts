@@ -56,7 +56,7 @@ export interface Wallet {
     /** The vault of the backend for `address`, or undefined (a signing-only backend, or nothing registered). */
     vaultFor(address: string): VaultCapability | undefined;
     /**
-     * 2026-11-10 (docs/design/removeAccountPlan.txt row 3): REMOVE one account, choosing the path (rules X3, X5). Another wallet's account: that wallet disconnects it if needed and forgets it here (Authenticator.removeAccount). A local account: the vault
+     * 2026-11-10 (docs/design/meritWalletDesign.txt appendix A row 3): REMOVE one account, choosing the path (rules X3, X5). Another wallet's account: that wallet disconnects it if needed and forgets it here (Authenticator.removeAccount). A local account: the vault
      * checks the credential and deletes it (VaultCapability.removeAccount). `groupId` is the wallet group of the row the person opened (the same address can sit in two groups). Rejects with a readable message when nobody can.
      */
     removeAccount(address: string, options?: {

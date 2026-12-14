@@ -11,7 +11,7 @@
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
 import {
   defaultStaticImage,
@@ -30,6 +30,11 @@ import MetaDetailScreen from './account/MetaDetailScreen';
 import { tokenDetailRows } from './TokenSlotPanels';
 import { useWalletData } from './walletData';
 import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
+
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('TOKEN_META_DATA', { parent: 'TOKEN_PANEL', defaultVisible: true });
+addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL' });
+
 
 /**
  * TokenPanel

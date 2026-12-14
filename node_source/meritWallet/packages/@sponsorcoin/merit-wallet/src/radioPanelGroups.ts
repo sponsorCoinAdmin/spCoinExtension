@@ -36,7 +36,7 @@ import { SP_COIN_DISPLAY, RADIO_PANEL_GROUPS } from '@sponsorcoin/spcoin-common/
 // "exactly 0 or 1 visible" group in panelGroups.ts (ACCOUNT_PANEL_MODES,
 // REWARDS_GROUP_MODES, ...) — 0 visible is a legitimate state, not a bug to
 // self-heal.
-// 2026-11-01 (owner rule, docs/meritFixes.txt "PANEL CLOSE RULE"): closing a panel closes just that panel, nothing else. No group here has a
+// 2026-11-01 (owner rule, docs/re-architect_WIP/meritFixes.txt "PANEL CLOSE RULE"): closing a panel closes just that panel, nothing else. No group here has a
 // `container` any more: the two that did (ASSET_RADIO_PANELS, ACTIVE_LIST_PANEL_MODES) used to have their members force-closed when the container
 // closed (useEnforceRadioPanelContainers, now deleted). Notes below that describe that containment are history.
 export const RADIO_PANEL_GROUPS_WITH_FALLBACKS = RADIO_PANEL_GROUPS.map((group) => {
@@ -54,7 +54,7 @@ export const RADIO_PANEL_GROUPS_WITH_FALLBACKS = RADIO_PANEL_GROUPS.map((group) 
   if (group.name === 'ASSET_RADIO_PANELS') {
     return group;
   }
-  // 2026-10-23 (docs/meritFixes.txt §15-16, live report: popping
+  // 2026-10-23 (docs/re-architect_WIP/meritFixes.txt §15-16, live report: popping
   // ASSET_SELECT_LIST_PANEL off the display stack left NETWORK_LIST still
   // showing) — same shape as ASSET_RADIO_PANELS above: ACTIVE_LIST_PANEL_MODES'
   // own members (NETWORK_LIST, LOCAL_ACCOUNT_WALLET_LIST, REMOTE_TOKEN_LIST,

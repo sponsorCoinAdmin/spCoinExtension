@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/sync/syncToken.ts
 //
-// docs/meritMigration.txt row 32. The policy for the token that authorizes pushing the ExchangeContext to the sync server, written once (it was the web app's lib/structure/exchangeContextCore/client/ensureSyncToken.ts):
+// docs/re-architect_WIP/meritMigration.txt row 32. The policy for the token that authorizes pushing the ExchangeContext to the sync server, written once (it was the web app's lib/structure/exchangeContextCore/client/ensureSyncToken.ts):
 // ONE token per active account, kept until 90 s before it expires and then replaced; two callers asking at the same time share one mint; when sync is turned off the token and its refresh are dropped and asking fails;
 // after a mint a refresh is scheduled for 90 s before expiry and a failed refresh just forgets the token (the next caller mints again). The token's expiry is read from its own text (four dot-separated parts, the second the
 // expiry in milliseconds in base 36).

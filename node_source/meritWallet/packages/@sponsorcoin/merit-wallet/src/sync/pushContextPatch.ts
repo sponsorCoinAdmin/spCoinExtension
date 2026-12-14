@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/sync/pushContextPatch.ts
 //
-// docs/meritMigration.txt row 32. The one best-effort push of a changed ExchangeContext field to the sync server, written once. Four places each carried their own copy of these lines (the web's walletState for an account or network switch, and the three
+// docs/re-architect_WIP/meritMigration.txt row 32. The one best-effort push of a changed ExchangeContext field to the sync server, written once. Four places each carried their own copy of these lines (the web's walletState for an account or network switch, and the three
 // useCrossProcess hooks for active tokens, show-test-nets and package access managers): get a sync token, push the patch under the account's key, treat any failure as non-fatal (the local change has already been made and must keep working whether or not the
 // sync server is reachable: wallet locked, signature rejected, network down), and ALWAYS clear the settled Merit approval afterwards. That last step matters: getting a token goes through the same write-approval gate every transaction uses, which normally clears
 // when the message panel reports an outcome; a silent background push never opens it, so without the clear the wallet title stays on "Signing Authorize Sync" for up to a minute (found live 2026-09-04 and 2026-09-07).

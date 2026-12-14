@@ -49,7 +49,7 @@ const collapsibleSectionStyle = {
     list: { margin: '6px 0 0 0', paddingLeft: 22, listStyleType: 'disc', whiteSpace: 'normal' },
     item: { margin: '0 0 4px 0' },
 };
-/** How long a shown private key stays on screen (docs/design/removeAccountPlan.txt P1). */
+/** How long a shown private key stays on screen (docs/design/meritWalletDesign.txt appendix A P1). */
 export const KEY_SHOW_MS = 30000;
 /** What the key box shows while the key is hidden (the same stars as the Private Key row of the details table). */
 const KEY_MASK = '***...***';

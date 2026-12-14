@@ -219,7 +219,7 @@ export function useAvatarPreviewSize({ sectionRef, previewStageRef, controlsRef,
             window.cancelAnimationFrame(animationFrame);
             animationFrame = window.requestAnimationFrame(updatePreviewSize);
         };
-        // docs/meritMigration.txt row 37: re-measure when the layout says it changed (the ResizeObserver on the section, its ancestors and the stage, and transitionend), not on four guessed delays after it (60, 140, 260, 420 ms).
+        // docs/re-architect_WIP/meritMigration.txt row 37: re-measure when the layout says it changed (the ResizeObserver on the section, its ancestors and the stage, and transitionend), not on four guessed delays after it (60, 140, 260, 420 ms).
         const scheduleTransitionUpdates = scheduleUpdate;
         const getObservedLayoutElements = () => {
             const elements = new Set([section, stage, controls]);

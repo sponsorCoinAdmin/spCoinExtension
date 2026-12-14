@@ -40,7 +40,7 @@ export interface WalletVaultContents {
   names: Record<string, string>;
   /** Lower-case address of the active account, if one was chosen. */
   active?: string;
-  /** 2026-11-10 (docs/design/removeAccountPlan.txt P2): phrase-derived accounts the person deleted. They are only hidden (the Secret Recovery Phrase still derives them); they are not listed, shown, or signed with. */
+  /** 2026-11-10 (docs/design/meritWalletDesign.txt appendix A P2): phrase-derived accounts the person deleted. They are only hidden (the Secret Recovery Phrase still derives them); they are not listed, shown, or signed with. */
   hidden?: string[];
   /** 2026-12-03 (owner: Reveal Recovery Code / Email on the Config page): the one-time recovery code and the recovery email, kept inside the password-encrypted vault so they can be shown again after the password is asked. Absent in every vault made before. */
   recoveryCode?: string;
@@ -271,7 +271,7 @@ export class WalletAccounts {
   }
 
   /**
-   * 2026-11-10 (docs/design/removeAccountPlan.txt rows 7 and 8, P2): DELETE an account from this wallet. An imported key is erased. A phrase-derived account cannot be erased (the phrase derives it again), so it is hidden: not listed, not shown, not signed with.
+   * 2026-11-10 (docs/design/meritWalletDesign.txt appendix A rows 7 and 8, P2): DELETE an account from this wallet. An imported key is erased. A phrase-derived account cannot be erased (the phrase derives it again), so it is hidden: not listed, not shown, not signed with.
    * The ACTIVE account is refused (X2). The password is checked by the caller (the vault), never here.
    */
   async removeAccount(address: string): Promise<{ erased: boolean }> {

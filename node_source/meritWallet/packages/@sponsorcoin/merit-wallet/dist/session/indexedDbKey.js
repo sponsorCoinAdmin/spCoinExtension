@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/session/indexedDbKey.ts
 //
-// docs/meritMigration.txt row 21. Where the persisted-password AES key lives: ONE record in an IndexedDB store, created the first time as a NON-EXTRACTABLE AES-GCM key (a script on the page can use it but cannot read its bytes).
+// docs/re-architect_WIP/meritMigration.txt row 21. Where the persisted-password AES key lives: ONE record in an IndexedDB store, created the first time as a NON-EXTRACTABLE AES-GCM key (a script on the page can use it but cannot read its bytes).
 // This was the web app's openKeyDB / getOrCreateKey; the extension's pages have IndexedDB too, so both hosts call this with their own database name. Pass the IndexedDB and crypto implementations in tests.
 /** A function that returns the wallet's key, creating and saving it the first time. Rejects when IndexedDB is not available (the caller treats that as "not persisted"). */
 export function createIndexedDbKeyProvider({ dbName, storeName, recordId, version = 1, indexedDBImpl = typeof indexedDB === 'undefined' ? undefined : indexedDB, cryptoImpl = globalThis.crypto }) {

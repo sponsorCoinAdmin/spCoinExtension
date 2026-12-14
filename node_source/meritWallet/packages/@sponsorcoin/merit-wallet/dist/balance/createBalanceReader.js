@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/balance/createBalanceReader.ts
 //
-// docs/meritMigration.txt row 27. The wallet's balance reader (the `fetchBalance` prop of MeritWallet), written once. The web app had one (lib/wagmi/fetchWalletBalance.ts, over wagmi's public client) and the extension had another
+// docs/re-architect_WIP/meritMigration.txt row 27. The wallet's balance reader (the `fetchBalance` prop of MeritWallet), written once. The web app had one (lib/wagmi/fetchWalletBalance.ts, over wagmi's public client) and the extension had another
 // (src/fetchBalance.ts, over its own viem client): the same two reads, native balance and ERC-20 balanceOf, with ONE difference that is now settled: the web checked that a token address really has contract code on the chain
 // and answered 0 when it does not, while the extension called balanceOf straight away and got a failed read (a balance shown as unavailable) for a token that exists on another chain only. The code check is kept (a token that
 // is not on this chain holds nothing here), and the address is normalised to lower case first, as the web did.

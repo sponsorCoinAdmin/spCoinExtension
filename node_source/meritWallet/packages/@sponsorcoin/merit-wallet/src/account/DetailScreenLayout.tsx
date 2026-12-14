@@ -11,11 +11,24 @@
 
 import React from 'react';
 import { accountScreenStyle, mergeStyles, metaTableScaleStyle } from '@sponsorcoin/spcoin-common/styles';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible, useSetPanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { useMetaTableScale, usePinchMetaTable } from '@sponsorcoin/spcoin-panels';
 import DetailImageBlock, { type DetailAvatarProps } from './DetailImageBlock';
 import { RefreshBranch } from '../refresh/refreshReact';
+
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('AFFILIATE_FEE', { parent: 'TRADING_STATION_PANEL' });
+addPageMapping('EXCHANGE_TRADING_PAIR', { parent: 'TRADING_STATION_PANEL', defaultVisible: true });
+addPageMapping('TRADING_STATION_PANEL', { parent: 'WALLET_RADIO_PANELS', defaultVisible: true, tabOrder: 0, overlay: true, stackComponent: true });
+addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 4, overlay: true, stackComponent: true });
+addPageMapping('WALLET_RADIO_PANELS', { parent: 'MERIT_WALLET', defaultVisible: true });
+addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true });
+addPageMapping('SEND_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
+addPageMapping('SEND_ADDRESS_HEADER_BAR', { parent: 'SEND_PANEL', defaultVisible: true });
+addPageMapping('SEND_BUTTON', { parent: 'SEND_PANEL', defaultVisible: true });
+addPageMapping('ACTIVE_ACCOUNT_ADDRESS_EXPANDED', { parent: 'SEND_ADDRESS_HEADER_BAR', defaultVisible: true });
+
 
 export type { DetailAvatarProps };
 

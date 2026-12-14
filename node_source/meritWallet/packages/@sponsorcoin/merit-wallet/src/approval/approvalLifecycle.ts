@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/approval/approvalLifecycle.ts
 //
-// docs/meritMigration.txt row 28. What happens to a write-approval request around the wallet window, written once for every host (it was the web app's MeritApprovalOrchestrator): a NEW request opens the wallet; a request that has
+// docs/re-architect_WIP/meritMigration.txt row 28. What happens to a write-approval request around the wallet window, written once for every host (it was the web app's MeritApprovalOrchestrator): a NEW request opens the wallet; a request that has
 // moved on to "settling" is cleared as soon as the message panel shows the outcome, or after SETTLING_FALLBACK_MS if no message panel ever does (a silent background push never opens it, so without the timer the wallet title stays
 // on "Signing ..." for good). The store itself (request, subscribe, clear) is ./meritApproval; the host passes only how to open its wallet and whether its message panel is showing.
 import { useEffect, useRef, useState } from 'react';

@@ -1,6 +1,6 @@
 // File: src/session/validateLogin.ts
 //
-// 2026-10-13 (docs/passwordSecurityToDo.txt P2 / P3; docs/design/passwordSecurity.txt section 7): the login state and ValidateLogin.
+// 2026-10-13 (docs/re-architect_WIP/passwordSecurityToDo.txt P2 / P3; docs/design/passwordSecurity.txt section 7): the login state and ValidateLogin.
 //
 // ValidateLogin answers ONE question, cheaply, on every panel change and every write: what must happen before this request may proceed? It is a PURE, constant-time function of
 // (password mode, login state, request kind, the mandatory flags). It reads nothing else: no storage, no server, no password, nothing async. Everything slow belongs to the EVENT

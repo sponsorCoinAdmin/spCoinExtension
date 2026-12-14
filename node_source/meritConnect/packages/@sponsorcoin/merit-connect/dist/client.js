@@ -198,7 +198,7 @@ function createSideClient(side, config) {
         }
     }
     /**
-     * 2026-11-08 (owner, docs/design/removeAccountPlan.txt X3, X4): REMOVE one account of the other wallet from this wallet's list. The other wallet is told to disconnect it first (it must be reachable, else it would bring the account back at the next handshake),
+     * 2026-11-08 (owner, docs/design/meritWalletDesign.txt appendix A X3, X4): REMOVE one account of the other wallet from this wallet's list. The other wallet is told to disconnect it first (it must be reachable, else it would bring the account back at the next handshake),
      * then the account is forgotten here: it is no longer shared, no longer kept disconnected, so it is not listed. It returns only when the other wallet connects it again. The other wallet keeps the account itself.
      */
     async function forgetAccount(address) {

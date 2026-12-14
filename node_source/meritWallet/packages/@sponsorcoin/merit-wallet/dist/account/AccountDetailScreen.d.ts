@@ -20,7 +20,7 @@ export interface AccountDetailHost {
     canReveal?(address: string): boolean;
     /** Connect a wallet (the connect button shown while nothing is connected); omitted = no button. */
     connectWallet?(): void;
-    /** 2026-11-08 (docs/design/removeAccountPlan.txt rows 5 to 7): who holds this account and whether it can be removed. An account another wallet holds: the Private Key row says "Held by <wallet>" and, when that wallet can remove accounts, a Remove button is shown. Omitted: nothing changes. */
+    /** 2026-11-08 (docs/design/meritWalletDesign.txt appendix A rows 5 to 7): who holds this account and whether it can be removed. An account another wallet holds: the Private Key row says "Held by <wallet>" and, when that wallet can remove accounts, a Remove button is shown. Omitted: nothing changes. */
     accountSource?(address: string, symbol?: string): Promise<AccountSource | undefined>;
     /** The account's balance as a line of words ("Balance: 1.5"), or undefined when it is zero or cannot be read: shown in the local delete dialog (rule X5). */
     accountBalance?(address: string): Promise<string | undefined>;

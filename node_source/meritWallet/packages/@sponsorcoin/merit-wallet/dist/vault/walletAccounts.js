@@ -217,7 +217,7 @@ export class WalletAccounts {
         });
     }
     /**
-     * 2026-11-10 (docs/design/removeAccountPlan.txt rows 7 and 8, P2): DELETE an account from this wallet. An imported key is erased. A phrase-derived account cannot be erased (the phrase derives it again), so it is hidden: not listed, not shown, not signed with.
+     * 2026-11-10 (docs/design/meritWalletDesign.txt appendix A rows 7 and 8, P2): DELETE an account from this wallet. An imported key is erased. A phrase-derived account cannot be erased (the phrase derives it again), so it is hidden: not listed, not shown, not signed with.
      * The ACTIVE account is refused (X2). The password is checked by the caller (the vault), never here.
      */
     async removeAccount(address) {

@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/panels/DetailRow.tsx
 //
-// docs/meritMigration.txt row 31: one label and value row of a detail card (network and token details drew it twice, identically).
+// docs/re-architect_WIP/meritMigration.txt row 31: one label and value row of a detail card (network and token details drew it twice, identically).
 import React from 'react';
 import { detailPanelStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCopyFeedback } from '../platform/useCopyFeedback';

@@ -8,7 +8,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // It reads the panel tree itself: the host passes no chevron state, so the pill cannot disagree with what is drawn.
 import { useSyncExternalStore } from 'react';
 import { SP_COIN_DISPLAY, PARENT_OF, isSubChildOf } from '@sponsorcoin/spcoin-common/panels';
-import { panelStore, engineTrace, useSelectedAccount, buildSpCoinAccount } from '@sponsorcoin/spcoin-exchange-engine';
+import { panelNav, engineTrace, useSelectedAccount, buildSpCoinAccount } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 /** LOCAL_ACCOUNT_WALLET_LIST and everything nested under it, any depth. */
 const ACCOUNT_LIST_PANELS = [
@@ -17,12 +17,12 @@ const ACCOUNT_LIST_PANELS = [
         .map((id) => Number(id))
         .filter((id) => isSubChildOf(SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST, id)),
 ];
-const readWalletAccountListVisible = () => panelStore.getPanelSnapshot(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL) &&
-    ACCOUNT_LIST_PANELS.some((panel) => panelStore.getPanelSnapshot(panel));
+const readWalletAccountListVisible = () => panelNav.getPanelSnapshot(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL) &&
+    ACCOUNT_LIST_PANELS.some((panel) => panelNav.getPanelSnapshot(panel));
 /** WalletAccountListVisible (see the header comment). */
 export function useWalletAccountListVisible() {
     return useSyncExternalStore((callback) => {
-        const unsubscribers = [SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL, ...ACCOUNT_LIST_PANELS].map((panel) => panelStore.subscribePanel(panel, callback));
+        const unsubscribers = [SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL, ...ACCOUNT_LIST_PANELS].map((panel) => panelNav.subscribePanel(panel, callback));
         return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
     }, readWalletAccountListVisible, () => false);
 }

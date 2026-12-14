@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/account/AccountDetailScreen.tsx
 //
-// docs/meritMigration.txt row 14 -- the account detail screen of the wallet (avatar, the profile table with the role chips, the Private Key row, the sponsored and staked amounts), written once in the package. It was the web app's
+// docs/re-architect_WIP/meritMigration.txt row 14 -- the account detail screen of the wallet (avatar, the profile table with the role chips, the Private Key row, the sponsored and staked amounts), written once in the package. It was the web app's
 // AccountPanelContent: the same screen now reaches every app that imports the wallet. What differs per app comes in through AccountDetailHost, which is data and functions only: how a save is signed (the web app's keystore or
 // MetaMask, the extension's vault), whether the wallet may edit right now, how a key is revealed, and how to connect a wallet. The role (the active account, a sponsor, a recipient, an agent) picks which pair of panel-tree flags
 // shows the avatar and the table.
@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@sponsorcoin/spcoin-common/styles';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
 import { takePendingAccountRole, subscribeAccountRole } from '@sponsorcoin/spcoin-exchange-engine';
@@ -21,6 +21,13 @@ import AgentTradingSection, { type AgentTradingApi } from './AgentTradingSection
 import AccountRolesRow, { type AccountRoleView } from './AccountRolesRow';
 import RoleMetaTable from './RoleMetaTable';
 import type { AccountSource } from './accountSource';
+
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('ACTIVE_ACCOUNT', {});
+addPageMapping('AGENT_ACCOUNT', {});
+addPageMapping('RECIPIENT_ACCOUNT', {});
+addPageMapping('SPONSOR_ACCOUNT', {});
+
 
 export interface AccountDetailHost {
   /** How a save is signed, who may edit whom, and how the picked avatar is processed. */
@@ -40,7 +47,7 @@ export interface AccountDetailHost {
   canReveal?(address: string): boolean;
   /** Connect a wallet (the connect button shown while nothing is connected); omitted = no button. */
   connectWallet?(): void;
-  /** 2026-11-08 (docs/design/removeAccountPlan.txt rows 5 to 7): who holds this account and whether it can be removed. An account another wallet holds: the Private Key row says "Held by <wallet>" and, when that wallet can remove accounts, a Remove button is shown. Omitted: nothing changes. */
+  /** 2026-11-08 (docs/design/meritWalletDesign.txt appendix A rows 5 to 7): who holds this account and whether it can be removed. An account another wallet holds: the Private Key row says "Held by <wallet>" and, when that wallet can remove accounts, a Remove button is shown. Omitted: nothing changes. */
   accountSource?(address: string, symbol?: string): Promise<AccountSource | undefined>;
   /** The account's balance as a line of words ("Balance: 1.5"), or undefined when it is zero or cannot be read: shown in the local delete dialog (rule X5). */
   accountBalance?(address: string): Promise<string | undefined>;

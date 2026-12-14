@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts';
 import { ImportWallet, ImportWalletForm, PrivateKeyField, WalletListPanel, useAddWalletFlow, useWalletListed, walletListedStore } from '@sponsorcoin/spcoin-panels';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { panelStore, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
+import { panelNav, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { pendingApprovalMessageStore } from '../approval/pendingApprovalMessageStore';
 import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { firstAddressOfMnemonic, isValidMnemonic, normalizeMnemonic } from '../vault/walletAccounts';
@@ -63,7 +63,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
         if (!menuVisible)
             return undefined;
         const timer = setTimeout(() => {
-            if (panelStore.isVisible(SP.ADD_WALLET_ACCOUNT) && !panelStore.isVisible(SP.IMPORT_A_WALLET) && !panelStore.isVisible(SP.IMPORT_WALLET) && !panelStore.isVisible(SP.IMPORT_AN_ACCOUNT) && !panelStore.isVisible(SP.CREATE_ACCOUNT) && !panelStore.isVisible(SP.WALLET_LIST_SELECT_PANEL))
+            if (panelNav.isVisible(SP.ADD_WALLET_ACCOUNT) && !panelNav.isVisible(SP.IMPORT_A_WALLET) && !panelNav.isVisible(SP.IMPORT_WALLET) && !panelNav.isVisible(SP.IMPORT_AN_ACCOUNT) && !panelNav.isVisible(SP.CREATE_ACCOUNT) && !panelNav.isVisible(SP.WALLET_LIST_SELECT_PANEL))
                 flow.clearAddWalletFlow('AddAccountFlow:noMenu');
         }, 0);
         return () => clearTimeout(timer);
@@ -210,7 +210,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
     const nativeSlug = nativeSlugOf(nativeWalletId);
     // 2026-10-31 (owner question): every wallet is listed in every host, Merit (Web App) in the extension too (it used to be hidden there, which made the two lists differ)
     const walletSlugs = Object.keys(WALLET_SLUG_ID);
-    // 2026-11-07 (owner, docs/design/meritConnectRules.txt W1 to W6): the wallet list no longer connects or disconnects anything. Each row has a CHECK BOX: a checked wallet is a group on the Active Account Selection page, where its
+    // 2026-11-07 (owner, docs/design/meritConnectDesign.txt section 14 W1 to W6): the wallet list no longer connects or disconnects anything. Each row has a CHECK BOX: a checked wallet is a group on the Active Account Selection page, where its
     // Connect / Disconnect now live (MeritWallet's group badge). Nothing is checked at first; each app keeps its own choice (walletListedStore). The wallet this app IS is always listed (checked, locked).
     const listed = useWalletListed();
     const { setErrorMessage } = useExchangeContext();

@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/account/accountSource.ts
 //
-// 2026-11-08 (owner, docs/design/removeAccountPlan.txt rows 3, 5, 7; rules X2, X3, X7): who HOLDS an account, as the Account Details screen needs to know it.
+// 2026-11-08 (owner, docs/design/meritWalletDesign.txt appendix A rows 3, 5, 7; rules X2, X3, X7): who HOLDS an account, as the Account Details screen needs to know it.
 //   - held by a wallet that keeps keys itself (a vault: the web keystore, the extension's vault): a LOCAL account. Its removal is the local delete (a later row); nothing is offered here;
 //   - held only by other wallets (MetaMask, the other Merit wallet): the Private Key row reads "Held by <wallet>" (we never have that key), and when that wallet can remove accounts (Authenticator.removeAccount) the screen offers "Remove from Merit".
 // The ACTIVE account is never removable (X2). Pure over the wallet: the screen asks, nothing here draws.
@@ -53,7 +53,7 @@ export async function resolveAccountSource(wallet: Wallet, address: string, acti
   const app = authenticatorName(wallet.registry.list().find((a) => !!a.vault) ?? holders[0]);
   const what = symbol && symbol !== 'N/A' ? symbol : 'Account';
   if (isLocal) {
-    // 2026-11-10 (docs/design/removeAccountPlan.txt rows 7 and 8, rules X2, X5, X6): the LOCAL delete. The wallet password is asked in the dialog, the vault checks it and deletes (an imported key is erased, a phrase-derived account is hidden).
+    // 2026-11-10 (docs/design/meritWalletDesign.txt appendix A rows 7 and 8, rules X2, X5, X6): the LOCAL delete. The wallet password is asked in the dialog, the vault checks it and deletes (an imported key is erased, a phrase-derived account is hidden).
     const vault = (opened ?? holders.find((a) => !!a.vault))?.vault;
     const canDelete = !!vault?.removeAccount && vault.capabilities.removeAccount === true;
     // 2026-11-10 (owner: the button was disabled and the reason was unclear): why the Remove button is or is not usable

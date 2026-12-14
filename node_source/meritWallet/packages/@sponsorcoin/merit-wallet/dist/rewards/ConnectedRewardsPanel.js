@@ -14,9 +14,11 @@ import ConnectedSponsorStakingList from '../sponsor/ConnectedSponsorStakingList'
 import { createChainClock } from './chainClock';
 import { meritDebug } from '../debug/debugStore';
 import { withRoleFlags } from './accountRoleFlags';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { AssetSelectDisplayProvider, AssetSelectProvider, useExchangeContext, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { AddressSelect, AccountSelectDropDown, ASSET_SELECT_DISPLAY, ManageSponsorshipsPanel, createAccountRecordSource, runRewardScript as runRewardScriptCall, useManageSponsorshipsData, useManageSponsorshipsNavigation, } from '@sponsorcoin/spcoin-panels';
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('MANAGE_PENDING_REWARDS', { parent: 'MANAGE_SPONSORSHIPS_PANEL' });
 const noopRegisterRefresh = () => undefined;
 const noopSubscribe = () => () => undefined;
 const AUTO_REFRESH_KEY = 'spcoin_rewards_auto_refresh';

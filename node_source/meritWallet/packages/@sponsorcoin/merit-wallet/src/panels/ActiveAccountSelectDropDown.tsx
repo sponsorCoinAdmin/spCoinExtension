@@ -7,7 +7,7 @@
 // It reads the panel tree itself: the host passes no chevron state, so the pill cannot disagree with what is drawn.
 import React, { useSyncExternalStore } from 'react';
 import { SP_COIN_DISPLAY, PARENT_OF, isSubChildOf } from '@sponsorcoin/spcoin-common/panels';
-import { panelStore, engineTrace, useSelectedAccount, buildSpCoinAccount } from '@sponsorcoin/spcoin-exchange-engine';
+import { panelNav, engineTrace, useSelectedAccount, buildSpCoinAccount } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 
 /** LOCAL_ACCOUNT_WALLET_LIST and everything nested under it, any depth. */
@@ -19,14 +19,14 @@ const ACCOUNT_LIST_PANELS: readonly SP_COIN_DISPLAY[] = [
 ];
 
 const readWalletAccountListVisible = (): boolean =>
-  panelStore.getPanelSnapshot(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL) &&
-  ACCOUNT_LIST_PANELS.some((panel) => panelStore.getPanelSnapshot(panel));
+  panelNav.getPanelSnapshot(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL) &&
+  ACCOUNT_LIST_PANELS.some((panel) => panelNav.getPanelSnapshot(panel));
 
 /** WalletAccountListVisible (see the header comment). */
 export function useWalletAccountListVisible(): boolean {
   return useSyncExternalStore(
     (callback) => {
-      const unsubscribers = [SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL, ...ACCOUNT_LIST_PANELS].map((panel) => panelStore.subscribePanel(panel, callback));
+      const unsubscribers = [SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL, ...ACCOUNT_LIST_PANELS].map((panel) => panelNav.subscribePanel(panel, callback));
       return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
     },
     readWalletAccountListVisible,

@@ -36,9 +36,14 @@
 
 import { accountHeaderStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useState } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { PanelGate, usePinchDisplay } from '@sponsorcoin/spcoin-panels';
 import ActiveAccountSelectDropDown from './ActiveAccountSelectDropDown';
+
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('WALLET_ACCOUNT_HEADER', { parent: 'MERIT_WALLET', defaultVisible: true });
+addPageMapping('ACCOUNT_ROLE_COMPONENT', { parent: 'WALLET_ACCOUNT_HEADER', defaultVisible: true });
+
 
 
 export interface WalletAccountHeaderRoles {

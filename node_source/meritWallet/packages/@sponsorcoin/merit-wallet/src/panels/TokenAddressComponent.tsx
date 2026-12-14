@@ -26,8 +26,14 @@ import { tokenAddressStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styl
 import React, { useState } from 'react';
 import { useCopyFeedback } from '../platform/useCopyFeedback';
 import { Copy, Check, ChevronDown } from 'lucide-react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
+
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('TOKEN_ADDRESS_COMPONENT', {});
+addPageMapping('ACTIVE_LIST_PANEL', { parent: 'ASSET_SELECT_LIST_PANEL' });
+addPageMapping('NETWORK_LIST', { parent: 'ACTIVE_LIST_PANEL' });
+
 
 export interface TokenAddressComponentProps {
   panelId?: SP_COIN_DISPLAY;

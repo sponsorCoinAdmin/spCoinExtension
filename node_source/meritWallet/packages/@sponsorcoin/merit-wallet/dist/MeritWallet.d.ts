@@ -124,7 +124,7 @@ export interface MeritWalletProps {
      * 2026-10-09 -- lets the user edit the public profile of the wallet's own accounts from Account Details (name, symbol, email, website, description, avatar), the web
      * app's account editor over the host's signer. Omit and Account Details stays read-only.
      */
-    /** docs/meritMigration.txt row 14: the account detail screen (avatar, profile table, Private Key row) over this host's data and functions. */
+    /** docs/re-architect_WIP/meritMigration.txt row 14: the account detail screen (avatar, profile table, Private Key row) over this host's data and functions. */
     accountDetailHost?: AccountDetailHost;
     /** 2026-10-10 (docs/design/accountAuthDesign.txt section 17 item 2): what the shared Add a Wallet/Account flow does for this host. When given, the list's button opens the shared flow; otherwise onAddAccount is called as before. */
     addAccountHost?: AddAccountHost;
@@ -244,7 +244,7 @@ export interface MeritWalletProps {
     /** 2026-11-13 (owner: optional MFA after the phrase): when set, the phrase screen's Continue opens the optional "Protect your wallet" screen (authenticator app / passkey) before onRecoveryPhraseSaved fires; Skip is always there. Omitted: no such step. */
     securitySetup?: SecuritySetupHost;
     /**
-     * 2026-10-19 (docs/meritMigration.txt rows 27 / 28: a host passes data and functions, it never draws a wallet screen): first-run setup. While this is set the component draws the
+     * 2026-10-19 (docs/re-architect_WIP/meritMigration.txt rows 27 / 28: a host passes data and functions, it never draws a wallet screen): first-run setup. While this is set the component draws the
      * "Set up your wallet" screen (create a wallet, import by recovery phrase, restore a backup) INSTEAD of the wallet, and the host only supplies what the screen calls. The host clears it
      * (sets undefined) when onDone fires and the vault exists.
      */
@@ -318,7 +318,7 @@ export interface MeritWalletProps {
     onConfigDeleteAccount?: () => void;
     /** The Config tab's Delete Wallet button (below Reset Password); the host asks for the password and wipes. */
     onConfigDeleteWallet?: () => void;
-    /** docs/meritMigration.txt row 18: Reset Password and wallet deletion over host functions; the component draws the dialogs. */
+    /** docs/re-architect_WIP/meritMigration.txt row 18: Reset Password and wallet deletion over host functions; the component draws the dialogs. */
     walletSession?: WalletSessionHost;
 }
 export default function MeritWallet(props: MeritWalletProps): React.FunctionComponentElement<MeritWalletProps> | React.FunctionComponentElement<React.ProviderProps<MeritPlatform>>;

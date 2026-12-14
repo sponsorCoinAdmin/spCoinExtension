@@ -1,5 +1,5 @@
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
-import { panelStore } from '@sponsorcoin/spcoin-exchange-engine';
+import { panelNav } from '@sponsorcoin/spcoin-exchange-engine';
 
 export interface EngineVisibility {
   uniSelectVisible: boolean;
@@ -26,7 +26,7 @@ export function getEngineSetters(): EngineSetters | null {
 
 export function readEngineVisibility(): EngineVisibility {
   return {
-    uniSelectVisible: panelStore.isVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL),
-    zeroXEngineVisible: panelStore.isVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL),
+    uniSelectVisible: panelNav.isVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL),
+    zeroXEngineVisible: panelNav.isVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL),
   };
 }

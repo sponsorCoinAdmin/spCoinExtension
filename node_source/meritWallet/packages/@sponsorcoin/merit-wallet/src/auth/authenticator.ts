@@ -114,7 +114,7 @@ export interface Authenticator {
   knownAccounts?(): Promise<Array<{ address: string; name?: string; connected: boolean }>>;
   /** Connect or disconnect ONE account of the other wallet from this wallet. A disconnected account stays listed; the other wallet is the one that removes accounts. */
   setAccountConnected?(address: string, connected: boolean): Promise<void>;
-  /** 2026-11-08 (owner, docs/design/removeAccountPlan.txt X3): REMOVE one account of ANOTHER wallet from this wallet: it is disconnected if needed and forgotten here, and the wallet that owns it is not changed (the other Merit wallet is told to disconnect it). Absent: the wallet's accounts cannot be removed from here (a local account is removed through its vault). */
+  /** 2026-11-08 (owner, docs/design/meritWalletDesign.txt appendix A X3): REMOVE one account of ANOTHER wallet from this wallet: it is disconnected if needed and forgotten here, and the wallet that owns it is not changed (the other Merit wallet is told to disconnect it). Absent: the wallet's accounts cannot be removed from here (a local account is removed through its vault). */
   removeAccount?(address: string): Promise<void>;
   /** Optional: give up whatever permission connect() was granted (MetaMask: revoke the page's access). Never touches keys or the wallet's account list. */
   disconnect?(): Promise<void>;

@@ -148,7 +148,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         };
         let shownKey = null;
         try {
-            // docs/meritMigration.txt row 37: show what is already known AT ONCE. The header loaded this account into the registry, so a cached read resolves immediately; the forced read below then refreshes it in the background and updates the form only if it comes back different
+            // docs/re-architect_WIP/meritMigration.txt row 37: show what is already known AT ONCE. The header loaded this account into the registry, so a cached read resolves immediately; the forced read below then refreshes it in the background and updates the form only if it comes back different
             // (it used to wait for the network alone, which on the web is queued behind a dozen other calls for 10 to 25 seconds).
             try {
                 const cached = (await loadAccountRecord(normalizedAddress, { signal }));

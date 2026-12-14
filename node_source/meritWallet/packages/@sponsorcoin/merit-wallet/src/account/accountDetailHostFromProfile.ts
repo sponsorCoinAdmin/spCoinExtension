@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/account/accountDetailHostFromProfile.ts
 //
-// docs/meritMigration.txt row 14 -- a host that already has an AccountProfileHost (the extension: its vault signs the server's challenge, it owns the accounts it can edit) gets the shared account detail screen from it: the same signing,
+// docs/re-architect_WIP/meritMigration.txt row 14 -- a host that already has an AccountProfileHost (the extension: its vault signs the server's challenge, it owns the accounts it can edit) gets the shared account detail screen from it: the same signing,
 // the same "may the wallet edit this account" answer, plus (optionally) the host's way of revealing a key. Data and functions only.
 import { processLogoFile } from './logoImage';
 import type { ProfileFormData } from './profileForm';

@@ -196,7 +196,7 @@ export { createLedgerTransport, translateLedgerError, ledgerLivePath, type Ledge
 export { watchSecret, useSecretClearing, SECRET_SHOWN_MAX_MS, NEW_PHRASE_SHOWN_MAX_MS, type SecretWatchEnv } from './security/secretClearing';
 export { createTransferRequest, sealForTransfer, requestAccountFromProvider, type TransferSeal, type TransferProvider } from './vault/accountTransfer';
 
-// docs/meritMigration.txt row 14: the account detail screen (avatar, profile table with role chips, Private Key row, sponsored / staked amounts) written once; a host passes an AccountDetailHost (data and functions only).
+// docs/re-architect_WIP/meritMigration.txt row 14: the account detail screen (avatar, profile table with role chips, Private Key row, sponsored / staked amounts) written once; a host passes an AccountDetailHost (data and functions only).
 export { default as AccountDetailScreen, flagsForRole } from './account/AccountDetailScreen';
 export type { AccountDetailHost, AccountDetailRole } from './account/AccountDetailScreen';
 export { PasswordRequiredError, isPasswordRequired } from './account/AccountPrivateKeyRow';
@@ -207,8 +207,8 @@ export type { ConnectedWalletConfigProps } from './config/ConnectedWalletConfig'
 export { default as ConnectedSponsorPanel } from './sponsor/ConnectedSponsorPanel';
 export type { SponsorPanelHost, StakeConfirmHostState } from './sponsor/ConnectedSponsorPanel';
 
-// 2026-10-18 (docs/appPackages.txt, item 2) -- shared injectable component interfaces app packages implement and meritWallet consumes via host.
-// 2026-10-18 (docs/appPackages.txt, item 2) -- shared injectable component interfaces app packages implement and meritWallet consumes via host.
+// 2026-10-18 (docs/design/appPackages.txt, item 2) -- shared injectable component interfaces app packages implement and meritWallet consumes via host.
+// 2026-10-18 (docs/design/appPackages.txt, item 2) -- shared injectable component interfaces app packages implement and meritWallet consumes via host.
 export type {
   InjectableCredentialKind, InjectableCredential,
   InjectableCapabilities, InjectableAccount,

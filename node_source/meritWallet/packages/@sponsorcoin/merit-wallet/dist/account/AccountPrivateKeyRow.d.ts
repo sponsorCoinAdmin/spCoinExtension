@@ -4,7 +4,7 @@ export declare class PasswordRequiredError extends Error {
     constructor(message?: string);
 }
 export declare const isPasswordRequired: (error: unknown) => boolean;
-/** 2026-11-08 (owner, removeAccountPlan.txt X7): an account another wallet holds has no key here; the row says who holds it instead of offering a reveal. */
+/** 2026-11-08 (owner, meritWalletDesign.txt appendix A X7): an account another wallet holds has no key here; the row says who holds it instead of offering a reveal. */
 export declare function HeldPrivateKeyRow({ heldBy, zebra }: {
     heldBy: string;
     zebra: TableZebra;

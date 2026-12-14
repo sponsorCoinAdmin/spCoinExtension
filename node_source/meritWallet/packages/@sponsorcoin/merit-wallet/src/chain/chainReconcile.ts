@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/chain/chainReconcile.ts
 //
-// docs/meritMigration.txt row 25. The RULES of the web's useNetworkController, written once and free of React and wagmi: what the app does when an outside wallet (MetaMask through wagmi) connects, disconnects or sits on a different chain from the one the app
+// docs/re-architect_WIP/meritMigration.txt row 25. The RULES of the web's useNetworkController, written once and free of React and wagmi: what the app does when an outside wallet (MetaMask through wagmi) connects, disconnects or sits on a different chain from the one the app
 // has chosen. The web hook keeps the glue (wagmi state, the switch call and its error alert, the refs, the debug trace) and calls reconcileChain on every change of those inputs; every decision below is the original's, in the original's order.
 //
 // MetaMask-style rule it implements: the user's wallet chain wins when it connects fresh or changes itself; the app asks the wallet to switch only for a change the app made (a network pick) or a returning connect that disagrees.

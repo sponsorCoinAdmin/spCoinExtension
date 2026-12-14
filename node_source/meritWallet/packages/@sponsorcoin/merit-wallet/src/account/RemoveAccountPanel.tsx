@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/account/RemoveAccountPanel.tsx
 //
-// 2026-11-08 (owner, docs/design/removeAccountPlan.txt rows 5 and 6): the red "Remove Account" button under the account details, and the confirmation it opens (no password for another wallet's account: it still exists in the wallet that holds it).
+// 2026-11-08 (owner, docs/design/meritWalletDesign.txt appendix A rows 5 and 6): the red "Remove Account" button under the account details, and the confirmation it opens (no password for another wallet's account: it still exists in the wallet that holds it).
 // 2026-11-10 (rows 7 and 8, rules X5 and X6): a LOCAL account (removal.local) is confirmed with the wallet password, the loss warning and the private key (hidden, behind a Show / Hide toggle).
 // 2026-11-10 (owner: "a better way is a message panel instead of a popup, so the address might fit"): the confirmation is shown in MESSAGE_PANEL, the wallet's one message panel, not in a popup: the words and the account row (icon, name, the whole
 // address) are an ordinary message, and the password field, the Show / Hide Private Key toggle and the two buttons are the panel's pending-decision controls (approval/pendingApprovalMessageStore, the same ones the Add Account warning uses).
@@ -10,7 +10,7 @@
 import { accountTableStyle, removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
 import { STATUS, MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
 import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
-import { useExchangeContext, usePanelTree, panelStore, loadAccountRecord } from '@sponsorcoin/spcoin-exchange-engine';
+import { useExchangeContext, usePanelTree, panelNav, loadAccountRecord } from '@sponsorcoin/spcoin-exchange-engine';
 import { pendingApprovalMessageStore } from '../approval/pendingApprovalMessageStore';
 import { noticeAccountRows } from '../auth/useAccountNoticeMessagePanel';
 import type { AccountRemoval } from './accountSource';
@@ -32,9 +32,9 @@ const SOURCE = 'RemoveAccount';
 let stopWatching: (() => void) | undefined;
 function clearWhenMessageCloses(): void {
   stopWatching?.();
-  let seenOpen = panelStore.getPanelSnapshot(SP_COIN_DISPLAY.MESSAGE_PANEL);
-  const off = panelStore.subscribePanel(SP_COIN_DISPLAY.MESSAGE_PANEL, () => {
-    if (panelStore.getPanelSnapshot(SP_COIN_DISPLAY.MESSAGE_PANEL)) {
+  let seenOpen = panelNav.getPanelSnapshot(SP_COIN_DISPLAY.MESSAGE_PANEL);
+  const off = panelNav.subscribePanel(SP_COIN_DISPLAY.MESSAGE_PANEL, () => {
+    if (panelNav.getPanelSnapshot(SP_COIN_DISPLAY.MESSAGE_PANEL)) {
       seenOpen = true;
       return;
     }

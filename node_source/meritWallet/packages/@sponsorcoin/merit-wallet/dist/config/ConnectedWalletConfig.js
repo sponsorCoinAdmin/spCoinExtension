@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/config/ConnectedWalletConfig.tsx
 //
-// docs/meritMigration.txt row 18 -- the Config tab with everything derived from the wallet, written once: the shared WalletConfigPanel, its Wallet Security / Backup sections derived from the `wallet` a host passes, Logoff from the host or the
+// docs/re-architect_WIP/meritMigration.txt row 18 -- the Config tab with everything derived from the wallet, written once: the shared WalletConfigPanel, its Wallet Security / Backup sections derived from the `wallet` a host passes, Logoff from the host or the
 // wallet's lock, and the Reset Password / Delete Wallet dialogs over the host's WalletSessionHost. The web app's Config slot renders this, so neither app supplies a React node for a section.
 'use client';
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";

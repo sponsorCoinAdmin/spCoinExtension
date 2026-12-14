@@ -14,10 +14,12 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback } from 'react';
 import { FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { useExchangeContext, usePanelVisible, useOpenActiveListPanel, useAgentAccount, validateAccount, } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountAvatar, PanelGate } from '@sponsorcoin/spcoin-panels';
 import { AgentSelectDropDown as PortableAgentSelectDropDown } from './panels';
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL' });
 export default function ConnectedAgentSelectDropDown({ panelGateId, label = 'Select Agent', addrPrePostSize = 4, renderAccountAvatar, }) {
     const { exchangeContext } = useExchangeContext();
     const [agentAccount, setAgentAccount] = useAgentAccount();

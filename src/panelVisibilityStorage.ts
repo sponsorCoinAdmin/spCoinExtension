@@ -17,8 +17,7 @@
 // visibility is a flat { [panelId]: boolean }.
 
 import {
-  panelStore,
-  setPanelVisibilityPersistence,
+  panelNav,
   parsePanelVisibilitySnapshot,
   parseMigrationMarkers,
   applyDefaultOnToSnapshot,
@@ -124,9 +123,9 @@ export function bootstrapPanelVisibility(
   persisted: PanelVisibilitySnapshot | null,
   legacyEntries: [number, boolean][],
 ): void {
-  setPanelVisibilityPersistence(() => persisted, writePanelVisibility);
+  panelNav.setPanelVisibilityPersistence(() => persisted, writePanelVisibility);
 
-  if (panelStore.hasHydrated()) return;
+  if (panelNav.hasHydrated()) return;
 
   // 2026-10-03 — the store reads `false` for any panel nobody has written, and
   // this extension (unlike the web app, whose tree is seeded from
@@ -142,7 +141,7 @@ export function bootstrapPanelVisibility(
     persisted,
     legacyEntries,
   );
-  panelStore.hydrate(merged);
+  panelNav.hydrate(merged);
 }
 
 /** Convenience: performs both reads in parallel. Split out so

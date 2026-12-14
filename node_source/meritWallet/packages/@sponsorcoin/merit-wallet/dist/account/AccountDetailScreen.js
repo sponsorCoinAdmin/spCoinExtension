@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/account/AccountDetailScreen.tsx
 //
-// docs/meritMigration.txt row 14 -- the account detail screen of the wallet (avatar, the profile table with the role chips, the Private Key row, the sponsored and staked amounts), written once in the package. It was the web app's
+// docs/re-architect_WIP/meritMigration.txt row 14 -- the account detail screen of the wallet (avatar, the profile table with the role chips, the Private Key row, the sponsored and staked amounts), written once in the package. It was the web app's
 // AccountPanelContent: the same screen now reaches every app that imports the wallet. What differs per app comes in through AccountDetailHost, which is data and functions only: how a save is signed (the web app's keystore or
 // MetaMask, the extension's vault), whether the wallet may edit right now, how a key is revealed, and how to connect a wallet. The role (the active account, a sponsor, a recipient, an agent) picks which pair of panel-tree flags
 // shows the avatar and the table.
@@ -8,7 +8,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from 'react';
 import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@sponsorcoin/spcoin-common/styles';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
 import { takePendingAccountRole, subscribeAccountRole } from '@sponsorcoin/spcoin-exchange-engine';
 import { useAccountForm } from './form/useAccountForm';
@@ -19,6 +19,11 @@ import RemoveAccountPanel from './RemoveAccountPanel';
 import AgentTradingSection from './AgentTradingSection';
 import AccountRolesRow from './AccountRolesRow';
 import RoleMetaTable from './RoleMetaTable';
+// 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
+addPageMapping('ACTIVE_ACCOUNT', {});
+addPageMapping('AGENT_ACCOUNT', {});
+addPageMapping('RECIPIENT_ACCOUNT', {});
+addPageMapping('SPONSOR_ACCOUNT', {});
 /** The avatar and table flags of a role: each role has its own pair, so toggling one in the panel tree does not affect the others. */
 export function flagsForRole(role) {
     if (role === SP_COIN_DISPLAY.AGENT_ACCOUNT)

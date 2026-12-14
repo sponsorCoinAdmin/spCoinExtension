@@ -140,7 +140,7 @@ export function buildApproverGroups(input) {
                 group.walletLink = { connected: false, onConnect: () => input.onConnect(group.id) };
                 continue;
             }
-            // 2026-11-07 (owner request, docs/design/meritConnectRules.txt G5, G7): a remote wallet (MetaMask, the other Merit wallet) that is connected: Connected, Disconnect on hover (instead of Add Account(s)). The wallet this app IS keeps Add Account(s) (G2).
+            // 2026-11-07 (owner request, docs/design/meritConnectDesign.txt section 14 G5, G7): a remote wallet (MetaMask, the other Merit wallet) that is connected: Connected, Disconnect on hover (instead of Add Account(s)). The wallet this app IS keeps Add Account(s) (G2).
             if (group.id !== host.nativeWalletId && host.walletLink?.(group.id) === true) {
                 group.walletLink = { connected: true, onConnect: () => input.onConnect(group.id), onDisconnect: () => input.onDisconnect(group.id), ...(/metamask/i.test(group.id) ? {} : { onAddAccounts: () => input.onAddAccounts(group.id) }) /* 2026-11-07 (owner): MetaMask has no Add Account(s) at all, its accounts are chosen in MetaMask */ };
                 continue;

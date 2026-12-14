@@ -12,9 +12,9 @@ export interface MeritWalletConfigState {
 }
 /** The defaults the web app starts a fresh wallet with (components/wallet/lib/meritWalletStorage.ts DEFAULT_MERIT_WALLET_LS.config). */
 export declare const DEFAULT_WALLET_CONFIG: MeritWalletConfigState;
-/** The persisted-password time limit in hours, kept between 1 minute and 24 hours; a value that is not a finite number is 1 hour. The ONE clamp: the Config picker, the stored config, the persisted password and the idle timer all call it (docs/meritMigration.txt row 21). */
+/** The persisted-password time limit in hours, kept between 1 minute and 24 hours; a value that is not a finite number is 1 hour. The ONE clamp: the Config picker, the stored config, the persisted password and the idle timer all call it (docs/re-architect_WIP/meritMigration.txt row 21). */
 export declare function clampPersistedPasswordTimeoutHours(hours: number): number;
-/** The idle limit in milliseconds for a time limit in hours: whole minutes, never under one minute or over 24 hours (docs/meritMigration.txt row 24: the web's idle timer, now the one rule). */
+/** The idle limit in milliseconds for a time limit in hours: whole minutes, never under one minute or over 24 hours (docs/re-architect_WIP/meritMigration.txt row 24: the web's idle timer, now the one rule). */
 export declare function persistedTimeoutMs(hours: number): number;
 /** True when the wallet has been idle for at least its time limit and should lock. */
 export declare function isIdleLockDue(msSinceLastUse: number, hours: number): boolean;

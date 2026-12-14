@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/session/persistedPassword.ts
 //
-// docs/meritMigration.txt row 21. The "Persisted" password mode, written once for every host: the wallet password is kept ENCRYPTED so an unlocked session survives a reload (or a browser restart) until the idle time limit ends, the way
+// docs/re-architect_WIP/meritMigration.txt row 21. The "Persisted" password mode, written once for every host: the wallet password is kept ENCRYPTED so an unlocked session survives a reload (or a browser restart) until the idle time limit ends, the way
 // MetaMask keeps its session until the auto-lock timer expires. This was the web app's components/wallet/lib/meritConnect/persistedPasswordStorage.ts; the extension had nothing, so the Persisted option in its Config tab did nothing.
 // The rules are here (AES-GCM with a non-extractable key, a fresh 12-byte iv for every write, the time limit clamped to one minute .. 24 hours, a blob that does not decrypt is deleted, every failure is swallowed so a broken store only means
 // "not persisted"). WHERE the key and the blob live is the host's: the web keeps the key in IndexedDB and the blob in localStorage; the extension can supply chrome.storage.session.

@@ -118,7 +118,7 @@ export { createSerialQueue, createDeviceState, prepareTransaction, assembleSigne
 export { createLedgerTransport, translateLedgerError, ledgerLivePath } from './auth/ledgerTransport';
 export { watchSecret, useSecretClearing, SECRET_SHOWN_MAX_MS, NEW_PHRASE_SHOWN_MAX_MS } from './security/secretClearing';
 export { createTransferRequest, sealForTransfer, requestAccountFromProvider } from './vault/accountTransfer';
-// docs/meritMigration.txt row 14: the account detail screen (avatar, profile table with role chips, Private Key row, sponsored / staked amounts) written once; a host passes an AccountDetailHost (data and functions only).
+// docs/re-architect_WIP/meritMigration.txt row 14: the account detail screen (avatar, profile table with role chips, Private Key row, sponsored / staked amounts) written once; a host passes an AccountDetailHost (data and functions only).
 export { default as AccountDetailScreen, flagsForRole } from './account/AccountDetailScreen';
 export { PasswordRequiredError, isPasswordRequired } from './account/AccountPrivateKeyRow';
 export { accountDetailHostFromProfile } from './account/accountDetailHostFromProfile';

@@ -16,7 +16,7 @@ export async function resolveAccountSource(wallet, address, activeAddress, group
     const app = authenticatorName(wallet.registry.list().find((a) => !!a.vault) ?? holders[0]);
     const what = symbol && symbol !== 'N/A' ? symbol : 'Account';
     if (isLocal) {
-        // 2026-11-10 (docs/design/removeAccountPlan.txt rows 7 and 8, rules X2, X5, X6): the LOCAL delete. The wallet password is asked in the dialog, the vault checks it and deletes (an imported key is erased, a phrase-derived account is hidden).
+        // 2026-11-10 (docs/design/meritWalletDesign.txt appendix A rows 7 and 8, rules X2, X5, X6): the LOCAL delete. The wallet password is asked in the dialog, the vault checks it and deletes (an imported key is erased, a phrase-derived account is hidden).
         const vault = (opened ?? holders.find((a) => !!a.vault))?.vault;
         const canDelete = !!vault?.removeAccount && vault.capabilities.removeAccount === true;
         // 2026-11-10 (owner: the button was disabled and the reason was unclear): why the Remove button is or is not usable

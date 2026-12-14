@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/panels/AcknowledgeDialog.tsx
 //
-// 2026-11-10 (owner, docs/design/removeAccountPlan.txt): the small popup behind a check box of the Remove Account confirmation. Two shapes:
+// 2026-11-10 (owner, docs/design/meritWalletDesign.txt appendix A): the small popup behind a check box of the Remove Account confirmation. Two shapes:
 // The words, a radio button that is a TOGGLE (pressing it again clears it; "I understand" ...), and two buttons: the accepting one (Delete Anyway / Confirm) is dimmed until the radio is on and then checks the box; Reject / Cancel, or the X at the top right, closes the popup and leaves the box unchecked.
 'use client';
 

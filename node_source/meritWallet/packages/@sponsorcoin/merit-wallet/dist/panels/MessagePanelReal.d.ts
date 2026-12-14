@@ -25,7 +25,7 @@ export interface MessagePanelPendingApproval {
     approveLabel?: string;
     rejectLabel?: string;
     /**
-     * 2026-11-10 (docs/design/removeAccountPlan.txt X6): a private key the person may look at before deciding (the local Remove Account confirmation). The key is hidden (stars) behind a Show / Hide Private Key toggle; showing it calls this with the
+     * 2026-11-10 (docs/design/meritWalletDesign.txt appendix A X6): a private key the person may look at before deciding (the local Remove Account confirmation). The key is hidden (stars) behind a Show / Hide Private Key toggle; showing it calls this with the
      * typed password (the vault checks it again); it hides after KEY_SHOW_MS, and Copy warns about the clipboard.
      */
     revealKey?: (password: string) => Promise<string>;
@@ -53,7 +53,7 @@ export interface MessagePanelAcknowledgement {
     acceptLabel: string;
     rejectLabel: string;
 }
-/** How long a shown private key stays on screen (docs/design/removeAccountPlan.txt P1). */
+/** How long a shown private key stays on screen (docs/design/meritWalletDesign.txt appendix A P1). */
 export declare const KEY_SHOW_MS = 30000;
 export interface MessagePanelRealProps {
     panelId?: SP_COIN_DISPLAY;

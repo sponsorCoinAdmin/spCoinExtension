@@ -111,7 +111,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
   const [isLoadingAccount, setIsLoadingAccount] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  // 2026-11-16 (owner rules, docs/accountRegistryRules.txt): the Register as Recipient / Agent boxes. They start from the shared role files and are saved with the rest of the form: a box left unchecked REMOVES the account from that file.
+  // 2026-11-16 (owner rules, docs/design/accountAuthDesign.txt section 22): the Register as Recipient / Agent boxes. They start from the shared role files and are saved with the rest of the form: a box left unchecked REMOVES the account from that file.
   type RegistryState = { recipients: boolean; agents: boolean };
   const [registered, setRegistered] = useState<RegistryState>({ recipients: false, agents: false });
   const [baselineRegistered, setBaselineRegistered] = useState<RegistryState>({ recipients: false, agents: false });
@@ -226,7 +226,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
       };
       let shownKey: string | null = null;
       try {
-        // docs/meritMigration.txt row 37: show what is already known AT ONCE. The header loaded this account into the registry, so a cached read resolves immediately; the forced read below then refreshes it in the background and updates the form only if it comes back different
+        // docs/re-architect_WIP/meritMigration.txt row 37: show what is already known AT ONCE. The header loaded this account into the registry, so a cached read resolves immediately; the forced read below then refreshes it in the background and updates the form only if it comes back different
         // (it used to wait for the network alone, which on the web is queued behind a dozen other calls for 10 to 25 seconds).
         try {
           const cached = (await loadAccountRecord(normalizedAddress, { signal })) as AccountRegistryRecord;

@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/walletSessionHost.ts
 //
-// docs/meritMigration.txt row 18 -- the password-and-wallet-lifecycle part of the Config tab (Logoff, Reset Password, deleting the wallet), written once in the component. A host supplies only functions and words: what changing the password
+// docs/re-architect_WIP/meritMigration.txt row 18 -- the password-and-wallet-lifecycle part of the Config tab (Logoff, Reset Password, deleting the wallet), written once in the component. A host supplies only functions and words: what changing the password
 // does (the web app's dev keystore re-encrypts every account; the extension's worker re-encrypts the vault) and what deleting the wallet does. The component draws the dialogs (ChangePasswordPanel, DeleteWalletDialog) itself.
 export interface WalletSessionHost {
   /** Reset Password: change the wallet password; throw a readable message on failure. Omitted: Reset Password does what the host's own onConfigResetPassword does. */

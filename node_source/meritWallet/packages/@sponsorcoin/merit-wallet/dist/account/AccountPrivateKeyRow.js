@@ -1,6 +1,6 @@
 // File: node_source/meritWallet/packages/@sponsorcoin/merit-wallet/src/account/AccountPrivateKeyRow.tsx
 //
-// docs/meritMigration.txt row 14 -- the Private Key row of the account detail table, written once in the package (it was the web app's PrivateKeyRow). Click-to-reveal with a password step-up: the host's revealPrivateKey is tried
+// docs/re-architect_WIP/meritMigration.txt row 14 -- the Private Key row of the account detail table, written once in the package (it was the web app's PrivateKeyRow). Click-to-reveal with a password step-up: the host's revealPrivateKey is tried
 // first without a password (the host may hold an approved, cached one) and, when it answers PasswordRequiredError, the shared PasswordPromptDialog asks for the wallet password. The key is shown in a field that hides again on a click.
 // The row itself never talks to a server: how a key is revealed (the web app's keystore route, the extension's vault) is the host's function.
 'use client';
@@ -17,7 +17,7 @@ export class PasswordRequiredError extends Error {
     }
 }
 export const isPasswordRequired = (error) => error instanceof PasswordRequiredError || error?.name === 'PasswordRequiredError';
-/** 2026-11-08 (owner, removeAccountPlan.txt X7): an account another wallet holds has no key here; the row says who holds it instead of offering a reveal. */
+/** 2026-11-08 (owner, meritWalletDesign.txt appendix A X7): an account another wallet holds has no key here; the row says who holds it instead of offering a reveal. */
 export function HeldPrivateKeyRow({ heldBy, zebra }) {
     return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: "Private Key" }), _jsx("div", { style: accountTableStyle.value(zebra), children: _jsxs("span", { style: removeAccountStyle.heldBy, children: ["Held by ", heldBy] }) })] }));
 }

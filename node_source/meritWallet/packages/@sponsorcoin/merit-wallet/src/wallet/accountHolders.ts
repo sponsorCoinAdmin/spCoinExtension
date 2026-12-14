@@ -1,6 +1,6 @@
 // File: src/wallet/accountHolders.ts
 //
-// 2026-11-10 (docs/design/removeAccountPlan.txt row 3): who HOLDS an account, and which of the holders a removal is about. Written once: the wallet's removeAccount and the Account Details screen (account/accountSource.ts) both read it,
+// 2026-11-10 (docs/design/meritWalletDesign.txt appendix A row 3): who HOLDS an account, and which of the holders a removal is about. Written once: the wallet's removeAccount and the Account Details screen (account/accountSource.ts) both read it,
 // so the screen never has to ask which wallet an account belongs to. A wallet that cannot be asked now holds nothing for this purpose.
 import type { Authenticator } from '../auth/authenticator';
 import type { AuthenticatorRegistry } from '../auth/resolve';

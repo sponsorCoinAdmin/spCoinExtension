@@ -1,4 +1,4 @@
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { type AccountFormHost } from './form/useAccountForm';
 import type { AccountSource } from './accountSource';
@@ -27,9 +27,9 @@ export interface AccountDetailHost {
     /** Called after an account was removed from here: the host leaves the screen (the account is gone from the list) and may show `message` ("Removed X from Merit"). */
     onAccountRemoved?(address: string, message?: string): void;
 }
-export type AccountDetailRole = SP_COIN_DISPLAY.ACTIVE_ACCOUNT | SP_COIN_DISPLAY.SPONSOR_ACCOUNT | SP_COIN_DISPLAY.RECIPIENT_ACCOUNT | SP_COIN_DISPLAY.AGENT_ACCOUNT;
+export type AccountDetailRole = 'ACTIVE_ACCOUNT' | 'SPONSOR_ACCOUNT' | 'RECIPIENT_ACCOUNT' | 'AGENT_ACCOUNT';
 /** The avatar and table flags of a role: each role has its own pair, so toggling one in the panel tree does not affect the others. */
-export declare function flagsForRole(role: AccountDetailRole | undefined): [SP_COIN_DISPLAY, SP_COIN_DISPLAY];
+export declare function flagsForRole(role: AccountDetailRole | undefined): [PanelName, PanelName];
 export default function AccountDetailScreen({ account, role, host }: {
     account: spCoinAccount | undefined;
     role?: AccountDetailRole;

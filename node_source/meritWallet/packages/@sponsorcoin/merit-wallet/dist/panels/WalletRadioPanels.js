@@ -91,18 +91,18 @@
 'use client';
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useEffect } from 'react';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { panelBoxStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { usePanelVisible, usePanelTree, useActiveRadioPanel } from '@sponsorcoin/spcoin-exchange-engine';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('MANAGE_SPONSORSHIPS_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 3, overlay: true, stackComponent: true });
+addPageMapping('MANAGE_SPONSORSHIPS_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 3, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 export default function WalletRadioPanels({ children, activeRadioPanel }) {
-    const visible = usePanelVisible(SP_COIN_DISPLAY.WALLET_RADIO_PANELS);
+    const visible = usePanelVisible('WALLET_RADIO_PANELS');
     // a pick list (token, recipient, agent, send recipient, account, network, wallet) is open: it holds its own address row and header and scrolls only its rows
-    const listOpen = usePanelVisible(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL);
+    const listOpen = usePanelVisible('ASSET_SELECT_LIST_PANEL');
     // 2026-12-02 (owner: on the Rewards page everything down to and including the SpCoins / Amount / Options row must not scroll): the Rewards table owns a scrolling box of its own, but as a plain block this region gave it no height to fill, so the account row and the header scrolled away with the rows.
     // While the Rewards panel shows, the region is a flex column like it is for a pick list, so the table's box takes the room left and only its rows scroll.
-    const rewardsOpen = usePanelVisible(SP_COIN_DISPLAY.MANAGE_SPONSORSHIPS_PANEL);
+    const rewardsOpen = usePanelVisible('MANAGE_SPONSORSHIPS_PANEL');
     const { openPanel } = usePanelTree();
     const currentlyActive = useActiveRadioPanel();
     useEffect(() => {
@@ -110,8 +110,8 @@ export default function WalletRadioPanels({ children, activeRadioPanel }) {
             openPanel(activeRadioPanel, 'WalletRadioPanels:activeRadioPanel');
         }
         else if (currentlyActive == null) {
-            openPanel(SP_COIN_DISPLAY.MERIT_INFO_PANEL, 'WalletRadioPanels:activeRadioPanel:default');
+            openPanel('MERIT_INFO_PANEL', 'WalletRadioPanels:activeRadioPanel:default');
         }
     }, [activeRadioPanel, currentlyActive, openPanel]);
-    return (_jsx("div", { "data-panel": SP_COIN_DISPLAY[SP_COIN_DISPLAY.WALLET_RADIO_PANELS], "data-visible": visible ? 'true' : 'false', style: panelBoxStyle.radioSlide(visible), children: _jsx("div", { style: panelBoxStyle.radioDebugFrame, children: _jsx("div", { className: WALLET_CLASS.menuTabBody, style: listOpen || rewardsOpen ? panelBoxStyle.radioScrollBodyList : panelBoxStyle.radioScrollBody, children: children }) }) }));
+    return (_jsx("div", { "data-panel": 'WALLET_RADIO_PANELS', "data-visible": visible ? 'true' : 'false', style: panelBoxStyle.radioSlide(visible), children: _jsx("div", { style: panelBoxStyle.radioDebugFrame, children: _jsx("div", { className: WALLET_CLASS.menuTabBody, style: listOpen || rewardsOpen ? panelBoxStyle.radioScrollBodyList : panelBoxStyle.radioScrollBody, children: children }) }) }));
 }

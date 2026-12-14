@@ -8,7 +8,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from 'react';
 import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@sponsorcoin/spcoin-common/styles';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
 import { takePendingAccountRole, subscribeAccountRole } from '@sponsorcoin/spcoin-exchange-engine';
 import { useAccountForm } from './form/useAccountForm';
@@ -26,15 +26,15 @@ addPageMapping('RECIPIENT_ACCOUNT', {});
 addPageMapping('SPONSOR_ACCOUNT', {});
 /** The avatar and table flags of a role: each role has its own pair, so toggling one in the panel tree does not affect the others. */
 export function flagsForRole(role) {
-    if (role === SP_COIN_DISPLAY.AGENT_ACCOUNT)
-        return [SP_COIN_DISPLAY.AGENT_LOGO, SP_COIN_DISPLAY.AGENT_META_DATA];
-    if (role === SP_COIN_DISPLAY.SPONSOR_ACCOUNT)
-        return [SP_COIN_DISPLAY.SPONSOR_LOGO, SP_COIN_DISPLAY.SPONSOR_META_DATA];
-    if (role === SP_COIN_DISPLAY.RECIPIENT_ACCOUNT)
-        return [SP_COIN_DISPLAY.RECIPIENT_LOGO, SP_COIN_DISPLAY.RECIPIENT_META_DATA];
-    return [SP_COIN_DISPLAY.ACCOUNT_LOGO, SP_COIN_DISPLAY.ACCOUNT_META_DATA];
+    if (role === 'AGENT_ACCOUNT')
+        return ['AGENT_LOGO', 'AGENT_META_DATA'];
+    if (role === 'SPONSOR_ACCOUNT')
+        return ['SPONSOR_LOGO', 'SPONSOR_META_DATA'];
+    if (role === 'RECIPIENT_ACCOUNT')
+        return ['RECIPIENT_LOGO', 'RECIPIENT_META_DATA'];
+    return ['ACCOUNT_LOGO', 'ACCOUNT_META_DATA'];
 }
-export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.ACTIVE_ACCOUNT, host }) {
+export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', host }) {
     const [logoFlag, metaDataFlag] = flagsForRole(role);
     const address = String(account?.address ?? '').trim();
     const symbol = account?.symbol;
@@ -117,7 +117,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
     const reveal = host.revealPrivateKey;
     const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
     // 2026-11-09 (owner): the layout (body, the two blocks, the scalable image, the button box with the toggle) is DetailScreenLayout's, shared with the Token and Network screens; this screen supplies the editable form
-    return (_jsx(DetailScreenLayout, { screenId: "ACCOUNT_INFO", tightGap: true, onSubmit: submitAll, activeBody: role === SP_COIN_DISPLAY.ACTIVE_ACCOUNT, resizeKey: String(role), logoFlag: logoFlag, metaFlag: metaDataFlag, belowImage: _jsx(AccountRolesRow, { value: roleView, onChange: (role) => setRoleViewState({ address, role }) }), logoId: "ACCOUNT_LOGO", metaId: "ACCOUNT_META_DATA", toggleTrace: "AccountDetailScreen:toggleAccountMeta", avatar: {
+    return (_jsx(DetailScreenLayout, { screenId: "ACCOUNT_INFO", tightGap: true, onSubmit: submitAll, activeBody: role === 'ACTIVE_ACCOUNT', resizeKey: String(role), logoFlag: logoFlag, metaFlag: metaDataFlag, belowImage: _jsx(AccountRolesRow, { value: roleView, onChange: (role) => setRoleViewState({ address, role }) }), logoId: "ACCOUNT_LOGO", metaId: "ACCOUNT_META_DATA", toggleTrace: "AccountDetailScreen:toggleAccountMeta", avatar: {
             logoPreviewSrc: viewOnly ? (form.serverLogoURL || form.logoPreviewSrc) : form.logoPreviewSrc,
             connected: editable || viewOnly,
             viewOnly,

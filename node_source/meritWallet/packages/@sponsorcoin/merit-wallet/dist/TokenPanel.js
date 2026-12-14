@@ -11,7 +11,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { defaultStaticImage, panelTreeOpenSourceStore, panelTreeTrace, useBuyTokenContract, useExchangeContext, usePanelTree, usePanelTreeOpenSource, usePanelVisible, usePreviewTokenContract, usePreviewTokenSource, useSellTokenContract, } from '@sponsorcoin/spcoin-exchange-engine';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { tokenDetailRows } from './TokenSlotPanels';
@@ -19,7 +19,7 @@ import { useWalletData } from './walletData';
 import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('TOKEN_META_DATA', { parent: 'TOKEN_PANEL', defaultVisible: true });
-addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL' });
+addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES' });
 /**
  * TokenPanel
  * - Single gate: TOKEN_PANEL
@@ -27,20 +27,20 @@ addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL' });
  *   so preview mode is the real path; buy / sell token are a defensive fallback for stale persisted state with no preview set).
  */
 export default function TokenPanel(_props) {
-    const vTokenPanel = usePanelVisible(SP_COIN_DISPLAY.TOKEN_PANEL);
-    const vTokenMetaData = usePanelVisible(SP_COIN_DISPLAY.TOKEN_META_DATA);
+    const vTokenPanel = usePanelVisible('TOKEN_PANEL');
+    const vTokenMetaData = usePanelVisible('TOKEN_META_DATA');
     // Specifically "is TOKEN_PANEL's own nested token picker open on top of it", not the shared ASSET_SELECT_LIST_PANEL (the list container every
     // list renders through). isTopOfStack tells a stacked picker apart from a list merely left open behind this panel.
-    const vTokenList = usePanelVisible(SP_COIN_DISPLAY.REMOTE_TOKEN_LIST);
+    const vTokenList = usePanelVisible('REMOTE_TOKEN_LIST');
     const { closePanel, isTopOfStack } = usePanelTree();
-    const fromPanelTree = usePanelTreeOpenSource(SP_COIN_DISPLAY.TOKEN_PANEL);
+    const fromPanelTree = usePanelTreeOpenSource('TOKEN_PANEL');
     const [sellToken] = useSellTokenContract();
     const [buyToken] = useBuyTokenContract();
     const [previewToken, setPreviewTokenContract] = usePreviewTokenContract();
     const [, setPreviewTokenSource] = usePreviewTokenSource();
     const isPreviewMode = previewToken != null;
     // A directly clicked preview is an unambiguous "show this" signal and is never blocked by a sibling list flag that may have been left stuck true.
-    const tokenListCoversThisPanel = !isPreviewMode && vTokenList && !isTopOfStack(SP_COIN_DISPLAY.TOKEN_PANEL);
+    const tokenListCoversThisPanel = !isPreviewMode && vTokenList && !isTopOfStack('TOKEN_PANEL');
     const tokenContract = previewToken ?? buyToken ?? sellToken;
     // Self-heal incomplete records (e.g. the bare {address, chainId, balance} shape sellToken / buyToken can hold mid-hydration): the address is
     // known, so look the rest up instead of showing "N/A" for fields that can be resolved.
@@ -93,14 +93,14 @@ export default function TokenPanel(_props) {
             return;
         if (fromPanelTree)
             return;
-        closePanel(SP_COIN_DISPLAY.TOKEN_PANEL, 'TokenPanel:noContent->autoClose');
+        closePanel('TOKEN_PANEL', 'TokenPanel:noContent->autoClose');
     }, [vTokenPanel, isPreviewMode, vTokenList, fromPanelTree, closePanel]);
     // Once real content arrives the debug-tree signal has served its purpose; clear it so a later, genuinely empty stale open isn't also skipped.
     useEffect(() => {
         if (!fromPanelTree)
             return;
         if (isPreviewMode || vTokenList)
-            panelTreeOpenSourceStore.mark(SP_COIN_DISPLAY.TOKEN_PANEL, false);
+            panelTreeOpenSourceStore.mark('TOKEN_PANEL', false);
     }, [fromPanelTree, isPreviewMode, vTokenList]);
     // 2026-10-26 (diagnostic, owner report: right-clicking a token row opens
     // TOKEN_PANEL -- the title bar updates and it's correctly pushed onto the
@@ -114,7 +114,7 @@ export default function TokenPanel(_props) {
         vTokenPanel,
         vTokenMetaData,
         vTokenList,
-        isTopOfStack: isTopOfStack(SP_COIN_DISPLAY.TOKEN_PANEL),
+        isTopOfStack: isTopOfStack('TOKEN_PANEL'),
         isPreviewMode,
         tokenListCoversThisPanel,
         hasPreviewToken: previewToken != null,
@@ -132,5 +132,5 @@ export default function TokenPanel(_props) {
     const resolvedContract = displayContract ?? tokenContract;
     const logoURL = (resolvedContract.logoURL ?? '').toString().trim();
     const name = (resolvedContract.name ?? '').toString().trim();
-    return (_jsxs(_Fragment, { children: [isPreviewMode && _jsx("div", { id: "TOKEN_META_DATA_PREVIEW", style: panelPartsStyle.hidden, "aria-hidden": "true" }), _jsx(MetaDetailScreen, { screenId: "TOKEN_PANEL", logoFlag: SP_COIN_DISPLAY.TOKEN_LOGO, metaFlag: SP_COIN_DISPLAY.TOKEN_META_DATA, logoId: "TOKEN_LOGO", metaId: "TOKEN_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Token Meta", imageKind: "token", rows: tokenDetailRows(resolvedContract) })] }));
+    return (_jsxs(_Fragment, { children: [isPreviewMode && _jsx("div", { id: "TOKEN_META_DATA_PREVIEW", style: panelPartsStyle.hidden, "aria-hidden": "true" }), _jsx(MetaDetailScreen, { screenId: "TOKEN_PANEL", logoFlag: 'TOKEN_LOGO', metaFlag: 'TOKEN_META_DATA', logoId: "TOKEN_LOGO", metaId: "TOKEN_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Token Meta", imageKind: "token", rows: tokenDetailRows(resolvedContract) })] }));
 }

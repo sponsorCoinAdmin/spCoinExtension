@@ -10,7 +10,6 @@ import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { parseUnits } from 'viem';
 import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { engineTrace, panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible, refreshAccountTypesAfterWrite } from '@sponsorcoin/spcoin-exchange-engine';
 import { SponsorStakingListPanel, StakeConfirmPopup, formatTokenAmount, } from '@sponsorcoin/spcoin-panels';
@@ -26,7 +25,7 @@ import { useStakingListMode } from './stakingListMode';
 // The row's account pill and avatar are the same in every app (they were the web app's slots).
 const ROW_ACCOUNT_SELECT_DISPLAY = ACCOUNT_SELECT_DISPLAY.ICON | ACCOUNT_SELECT_DISPLAY.NAME | ACCOUNT_SELECT_DISPLAY.ADDRESS | ACCOUNT_SELECT_DISPLAY.COPY;
 const ROW_ACCOUNT_CELL = ({ account, mode, label, addrPrePostSize, addressSizeClassName, onAddressClick }) => (_jsx(AccountSelectDropDownHosted, { recipientAccount: account, mode: mode, label: label, showDisplay: ROW_ACCOUNT_SELECT_DISPLAY, onSelectClick: (e) => e.preventDefault(), onAddressClick: onAddressClick, addrPrePostSize: addrPrePostSize, addressSizeClassName: addressSizeClassName, panelGateId: null }));
-const ROW_AVATAR = (account) => _jsx(AccountAvatarWithOpen, { account: account, mode: SP_COIN_DISPLAY.RECIPIENT_ACCOUNT, className: "", style: panelPartsStyle.rowAvatar });
+const ROW_AVATAR = (account) => _jsx(AccountAvatarWithOpen, { account: account, mode: 'RECIPIENT_ACCOUNT', className: "", style: panelPartsStyle.rowAvatar });
 // The last list seen per (contract, sponsor): reopening the panel paints it at once and then refreshes (the web app's list cache did the same).
 const snapshots = new Map();
 registerCache('sponsor.stakingListSnapshots', () => snapshots.clear());
@@ -42,7 +41,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose })
     const useRegisterRefresh = host.useRegisterRefresh ?? noopRegisterRefresh;
     const { exchangeContext, setErrorMessage } = useExchangeContext();
     const { openPanel, closePanel } = usePanelTree();
-    const panelVisible = usePanelVisible(SP_COIN_DISPLAY.SPONSOR_STAKING_LIST);
+    const panelVisible = usePanelVisible('SPONSOR_STAKING_LIST');
     const isVisible = !!headless || panelVisible;
     const showReceipt = useTransactionReceipt();
     const activeProfile = useActiveAccountProfile();
@@ -245,7 +244,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose })
                 // 2026-11-07 (owner: an RPC failure belongs on the Error page of MESSAGE_PANEL, not as raw text inside the table): the table keeps one short line, the full message is the panel's
                 setError('The recipient list could not be loaded.');
                 setErrorMessage({ errCode: 0, msg: text, source: 'SponsorStakingList', status: STATUS.MESSAGE_ERROR, reason: 'The recipient list could not be loaded.' });
-                openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SponsorStakingList:loadFailed');
+                openPanel('MESSAGE_PANEL', 'SponsorStakingList:loadFailed');
             }
         }
         finally {
@@ -428,7 +427,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose })
             const text = String(err?.message ?? err);
             panelTreeTrace('claimTrace:list:error', { message: text });
             setErrorMessage({ errCode: 0, msg: text, source: 'SponsorStakingList', status: STATUS.MESSAGE_ERROR, reason: 'The claim failed.' });
-            openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SponsorStakingList:claimFailed');
+            openPanel('MESSAGE_PANEL', 'SponsorStakingList:claimFailed');
         }
         finally {
             setActiveUnstakeKey(null);

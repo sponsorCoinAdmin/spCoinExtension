@@ -15,7 +15,7 @@
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import type { NetworkElement } from '@sponsorcoin/spcoin-common/context';
 import {
   defaultStaticImage,
@@ -31,7 +31,7 @@ import { useWalletData } from './walletData';
 import RpcSpeedPicker from './chain/RpcSpeedPicker';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('NETWORK_META_DATA', { parent: 'NETWORK_PANEL', defaultVisible: true });
 addPageMapping('NETWORK_LOGO', { parent: 'NETWORK_PANEL', defaultVisible: true });
 
@@ -87,7 +87,7 @@ export interface ConnectedNetworkPanelProps {
 }
 
 export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkFromContext }: ConnectedNetworkPanelProps) {
-  const vNetworkPanel = usePanelVisible(SP_COIN_DISPLAY.NETWORK_PANEL);
+  const vNetworkPanel = usePanelVisible('NETWORK_PANEL');
   const { resolveNetwork, loadNetworkInfo } = useWalletData();
 
   const { network: liveNetwork, chainId: liveChainId } = useLiveNetwork();
@@ -179,8 +179,8 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
   return (
     <MetaDetailScreen
       screenId="NETWORK_PANEL"
-      logoFlag={SP_COIN_DISPLAY.NETWORK_LOGO}
-      metaFlag={SP_COIN_DISPLAY.NETWORK_META_DATA}
+      logoFlag={'NETWORK_LOGO'}
+      metaFlag={'NETWORK_META_DATA'}
       logoId="NETWORK_LOGO"
       metaId="NETWORK_META_DATA"
       logoSrc={logoURL || defaultStaticImage}

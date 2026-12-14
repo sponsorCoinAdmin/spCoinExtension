@@ -6,11 +6,11 @@
 // one function that sends an unstake transaction and waits for it to be mined, and account profiles for the rows. The Un-Stake walk itself is unstakeWalk.ts.
 'use client';
 
+
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { parseUnits } from 'viem';
 import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract, spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { engineTrace, panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible, refreshAccountTypesAfterWrite } from '@sponsorcoin/spcoin-exchange-engine';
@@ -48,7 +48,7 @@ const ROW_ACCOUNT_CELL: SponsorStakingAccountCellSlot = ({ account, mode, label,
     // 2026-11-22 (owner): the row's pill keeps the dropdown defaults (one size from AssetSelectDropDown), nothing is reset per row
   />
 );
-const ROW_AVATAR = (account: spCoinAccount) => <AccountAvatarWithOpen account={account} mode={SP_COIN_DISPLAY.RECIPIENT_ACCOUNT} className="" style={panelPartsStyle.rowAvatar} />;
+const ROW_AVATAR = (account: spCoinAccount) => <AccountAvatarWithOpen account={account} mode={'RECIPIENT_ACCOUNT'} className="" style={panelPartsStyle.rowAvatar} />;
 
 export interface SponsorStakingHost {
   /** The active spCoin contract. */
@@ -101,7 +101,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose }:
   const useRegisterRefresh = host.useRegisterRefresh ?? noopRegisterRefresh;
   const { exchangeContext, setErrorMessage } = useExchangeContext();
   const { openPanel, closePanel } = usePanelTree();
-  const panelVisible = usePanelVisible(SP_COIN_DISPLAY.SPONSOR_STAKING_LIST);
+  const panelVisible = usePanelVisible('SPONSOR_STAKING_LIST');
   const isVisible = !!headless || panelVisible;
   const showReceipt = useTransactionReceipt();
   const activeProfile = useActiveAccountProfile();
@@ -301,7 +301,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose }:
         // 2026-11-07 (owner: an RPC failure belongs on the Error page of MESSAGE_PANEL, not as raw text inside the table): the table keeps one short line, the full message is the panel's
         setError('The recipient list could not be loaded.');
         setErrorMessage({ errCode: 0, msg: text, source: 'SponsorStakingList', status: STATUS.MESSAGE_ERROR, reason: 'The recipient list could not be loaded.' });
-        openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SponsorStakingList:loadFailed');
+        openPanel('MESSAGE_PANEL', 'SponsorStakingList:loadFailed');
       }
     } finally {
       if (mine === generation.current) { setLoading(false); setLoadedOnce(true); }
@@ -478,7 +478,7 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose }:
       const text = String((err as Error)?.message ?? err);
       panelTreeTrace('claimTrace:list:error', { message: text });
       setErrorMessage({ errCode: 0, msg: text, source: 'SponsorStakingList', status: STATUS.MESSAGE_ERROR, reason: 'The claim failed.' });
-      openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SponsorStakingList:claimFailed');
+      openPanel('MESSAGE_PANEL', 'SponsorStakingList:claimFailed');
     } finally {
       setActiveUnstakeKey(null);
     }

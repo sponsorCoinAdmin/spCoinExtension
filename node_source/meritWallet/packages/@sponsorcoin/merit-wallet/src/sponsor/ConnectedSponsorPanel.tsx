@@ -5,9 +5,9 @@
 // the pending approval, the debug advance gate).
 'use client';
 
+
 import React from 'react';
 import { usePlatform } from '../platform/platform';
-import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { AccountAvatarWithOpen, RecipientSelectDropDownHosted, SponsorPanelController, type SponsorPanelSlots } from '@sponsorcoin/spcoin-panels';
 import { recipientAvatarStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ConfirmPopup, noConfirmHost, type StakeConfirmHostState, type TradeHost } from '../trade/tradeHost';
@@ -21,7 +21,7 @@ export default function ConnectedSponsorPanel({ host }: { host?: SponsorPanelHos
   const platform = usePlatform();
   const slots = React.useMemo<SponsorPanelSlots>(
     () => ({
-      renderRecipientAvatar: (account) => <AccountAvatarWithOpen account={account} mode={SP.RECIPIENT_ACCOUNT} style={recipientAvatarStyle} />,
+      renderRecipientAvatar: (account) => <AccountAvatarWithOpen account={account} mode={'RECIPIENT_ACCOUNT'} style={recipientAvatarStyle} />,
       onRecipientSiteClick: (href) => {
         if (host?.onRecipientSiteClick) host.onRecipientSiteClick(href);
         else platform.openUrl(href);
@@ -29,7 +29,7 @@ export default function ConnectedSponsorPanel({ host }: { host?: SponsorPanelHos
       confirmPopup: (popupProps) => <ConfirmPopup popupProps={popupProps} useConfirmHost={useConfirmHost} />,
       recipientDropDown: (collapseKey) => (
         <RecipientSelectDropDownHosted
-          panelGateId={SP.STAKED_RECIPIENT_SELECT_DROP_DOWN}
+          panelGateId={'STAKED_RECIPIENT_SELECT_DROP_DOWN'}
           collapseKey={collapseKey}
         />
       ),

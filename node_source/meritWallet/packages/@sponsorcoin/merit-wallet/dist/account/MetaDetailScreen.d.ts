@@ -1,10 +1,10 @@
-import type { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import type { CachedImageKind } from '../refresh/refreshReact';
 import { type MetaDataRow } from '../panels/ReadOnlyMetaDataTable';
 export interface MetaDetailScreenProps {
     /** The panel's own flags: TOKEN_LOGO / TOKEN_META_DATA, NETWORK_LOGO / NETWORK_META_DATA. */
-    logoFlag: SP_COIN_DISPLAY;
-    metaFlag: SP_COIN_DISPLAY;
+    logoFlag: PanelName;
+    metaFlag: PanelName;
     /** The element ids of the two blocks (the panel tree and the tests find them by id). */
     logoId: string;
     metaId: string;

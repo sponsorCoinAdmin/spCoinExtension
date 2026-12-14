@@ -9,7 +9,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { accountTableStyle, removeAccountStyle } from '@sponsorcoin/spcoin-common/styles';
 import { STATUS, MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { useExchangeContext, usePanelTree, panelNav, loadAccountRecord } from '@sponsorcoin/spcoin-exchange-engine';
 import { pendingApprovalMessageStore } from '../approval/pendingApprovalMessageStore';
 import { noticeAccountRows } from '../auth/useAccountNoticeMessagePanel';
@@ -22,9 +21,9 @@ const SOURCE = 'RemoveAccount';
 let stopWatching;
 function clearWhenMessageCloses() {
     stopWatching?.();
-    let seenOpen = panelNav.getPanelSnapshot(SP_COIN_DISPLAY.MESSAGE_PANEL);
-    const off = panelNav.subscribePanel(SP_COIN_DISPLAY.MESSAGE_PANEL, () => {
-        if (panelNav.getPanelSnapshot(SP_COIN_DISPLAY.MESSAGE_PANEL)) {
+    let seenOpen = panelNav.getPanelSnapshot('MESSAGE_PANEL');
+    const off = panelNav.subscribePanel('MESSAGE_PANEL', () => {
+        if (panelNav.getPanelSnapshot('MESSAGE_PANEL')) {
             seenOpen = true;
             return;
         }
@@ -45,7 +44,7 @@ export default function RemoveAccountPanel({ removal, account, onRemoved, balanc
         stopWatching?.();
         stopWatching = undefined;
         pendingApprovalMessageStore.set(null);
-        closePanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'RemoveAccount:done');
+        closePanel('MESSAGE_PANEL', 'RemoveAccount:done');
     };
     const open = async () => {
         // 2026-11-11 (owner: the account's avatar, name and symbol were missing in the confirmation): the confirmation is a snapshot, taken now, and the detail form may not have finished reading the profile. Ask the registry (cached, or the feed) here, so the row never shows less than is known.
@@ -90,7 +89,7 @@ export default function RemoveAccountPanel({ removal, account, onRemoved, balanc
             status: STATUS.WARNING,
             accounts: rows,
         });
-        openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'RemoveAccount:confirm');
+        openPanel('MESSAGE_PANEL', 'RemoveAccount:confirm');
         clearWhenMessageCloses();
     };
     // 2026-12-11 (owner): inside the account table the Remove action is the table's own last row (a text row, no button), red like the button was

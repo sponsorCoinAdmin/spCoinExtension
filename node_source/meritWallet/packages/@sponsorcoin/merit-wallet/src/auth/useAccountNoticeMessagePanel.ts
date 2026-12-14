@@ -4,8 +4,8 @@
 // ErrorMessage content like every other message (the account rows sit where MESSAGE_ACCOUNTS_MARKER is). Each notice is shown once; the panel stays until the person closes it.
 'use client';
 
+
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { MESSAGE_ACCOUNTS_MARKER, STATUS, type MessageAccountEntry } from '@sponsorcoin/spcoin-common/context';
 import { engineTrace, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { toMessageAccount } from '../receipt/transactionReceipts';
@@ -35,7 +35,7 @@ export function useAccountNoticeMessagePanel(describe?: (address: string) => Not
   describeRef.current = describe;
 
   // 2026-11-06: a notice made while the wallet is still locked (the handshake runs at page load) waits for the login: the login panel and the screens restored after it would otherwise cover the popup
-  const loginOpen = usePanelVisible(SP_COIN_DISPLAY.PASSWORD_PANEL);
+  const loginOpen = usePanelVisible('PASSWORD_PANEL');
 
   useEffect(() => {
     if (!notice || shownId.current === notice.id || loginOpen) return undefined;
@@ -50,7 +50,7 @@ export function useAccountNoticeMessagePanel(describe?: (address: string) => Not
         status: STATUS.WARNING,
         accounts,
       });
-      openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'AccountNotice:show');
+      openPanel('MESSAGE_PANEL', 'AccountNotice:show');
     }, AFTER_LOGIN_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -14,7 +14,7 @@ import ConnectedSponsorStakingList from '../sponsor/ConnectedSponsorStakingList'
 import { createChainClock } from './chainClock';
 import { meritDebug } from '../debug/debugStore';
 import { withRoleFlags } from './accountRoleFlags';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { AssetSelectDisplayProvider, AssetSelectProvider, useExchangeContext, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { AddressSelect, AccountSelectDropDown, ASSET_SELECT_DISPLAY, ManageSponsorshipsPanel, createAccountRecordSource, runRewardScript as runRewardScriptCall, useManageSponsorshipsData, useManageSponsorshipsNavigation, } from '@sponsorcoin/spcoin-panels';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
@@ -28,7 +28,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }) {
     const externalStore = extras.autoRefreshStore;
     const useRegisterRefresh = extras.useRegisterRefresh ?? noopRegisterRefresh;
     const { exchangeContext } = useExchangeContext();
-    const pendingVisible = usePanelVisible(SP_COIN_DISPLAY.MANAGE_PENDING_REWARDS);
+    const pendingVisible = usePanelVisible('MANAGE_PENDING_REWARDS');
     // 2026-12-02 (owner): the Unstake button's confirmation runs over this page (the list's own logic, nothing of the list drawn)
     const [unstakeAllOpen, setUnstakeAllOpen] = useState(false);
     const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
@@ -158,5 +158,5 @@ export default function ConnectedRewardsPanel({ host, extras = {} }) {
                         ASSET_SELECT_DISPLAY.ADDRESS |
                         ASSET_SELECT_DISPLAY.COPY |
                         ASSET_SELECT_DISPLAY.CHEVRON_DN |
-                        ASSET_SELECT_DISPLAY.ADDR_COMP, onSelectClick: () => extras.accountPicker?.onPick(), addrPrePostSize: 4 })) : undefined, addressSelectContent: _jsx(AssetSelectDisplayProvider, { children: _jsx(AssetSelectProvider, { containerType: SP_COIN_DISPLAY.MANAGE_SPONSORSHIPS_PANEL, closePanelCallback: () => extras.onClose?.(), setSelectedAssetCallback: () => undefined, children: _jsx(AddressSelect, { callingParent: "ManageSponsorshipsPanel", defaultAddress: extras.depositAddress ?? host.contractAddress(), bypassDefaultFsm: true, useActiveAddr: true, shortAddr: true, preText: "Deposit Account:", showAccount: false }) }) }) })] }));
+                        ASSET_SELECT_DISPLAY.ADDR_COMP, onSelectClick: () => extras.accountPicker?.onPick(), addrPrePostSize: 4 })) : undefined, addressSelectContent: _jsx(AssetSelectDisplayProvider, { children: _jsx(AssetSelectProvider, { containerType: 'MANAGE_SPONSORSHIPS_PANEL', closePanelCallback: () => extras.onClose?.(), setSelectedAssetCallback: () => undefined, children: _jsx(AddressSelect, { callingParent: "ManageSponsorshipsPanel", defaultAddress: extras.depositAddress ?? host.contractAddress(), bypassDefaultFsm: true, useActiveAddr: true, shortAddr: true, preText: "Deposit Account:", showAccount: false }) }) }) })] }));
 }

@@ -1,7 +1,7 @@
 import React from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { type PanelName } from '@sponsorcoin/spcoin-common/panels';
 export interface TokenAddressComponentProps {
-    panelId?: SP_COIN_DISPLAY;
+    panelId?: PanelName;
     address: string;
     symbol: string;
     name: string;

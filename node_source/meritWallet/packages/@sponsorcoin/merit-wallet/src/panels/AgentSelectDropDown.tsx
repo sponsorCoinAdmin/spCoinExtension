@@ -5,6 +5,7 @@
 // inline-styled copy (because the extension had no Tailwind pipeline when it was written); that reason is gone, the header's account pill already runs on AssetSelectDropDown in the extension.
 'use client';
 
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import React from 'react';
 import { AccountSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 
@@ -23,9 +24,9 @@ export interface AgentSelectDropDownProps {
   /** Chars kept before/after the "..." filler. */
   addrPrePostSize?: number;
   /** Panel id this instance is gated by; omitted, it renders unconditionally. */
-  panelGateId?: number;
+  panelGateId?: PanelName;
   /** The PanelGate to gate with when panelGateId is set (injected so the dropdown has no app-specific import). */
-  panelGate?: React.ComponentType<{ panel: number; children: React.ReactNode; lazyLoad?: boolean; className?: string }>;
+  panelGate?: React.ComponentType<{ panel: PanelName; children: React.ReactNode; lazyLoad?: boolean; className?: string }>;
 }
 
 export default function AgentSelectDropDown({ icon, address, symbol, name, placeholderLabel = 'Select Agent', onSelectClick, listOpen, addrPrePostSize, panelGateId, panelGate }: AgentSelectDropDownProps) {

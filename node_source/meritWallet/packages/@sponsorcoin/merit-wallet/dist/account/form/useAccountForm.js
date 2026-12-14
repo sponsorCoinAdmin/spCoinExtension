@@ -8,7 +8,6 @@ import { signInForToken } from '../signIn';
 import { fetchAccountRoleAddresses } from '@sponsorcoin/spcoin-feeds/accounts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { getAccountLogoURL, loadAccountRecord, saveAccountLogo, saveAccountRecord, saveAccountRegistration, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
 import { DEFAULT_ACCOUNT_LOGO_URL, EMPTY_FORM_DATA, FORM_ERROR_FOCUS_ORDER, FORM_FIELDS, ensureAbsoluteAssetURL, getAbsoluteFieldError, getFieldTooLargeMessage, isValidEmail, isValidWebsite, normalizeAddress, roleMetaFromRecord, shouldBlockAdditionalInput, trimForm, withCacheBust, } from './formHelpers';
 import { useAccountFormDerivedState } from './useAccountFormDerivedState';
@@ -61,7 +60,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     const { openPanel } = usePanelTree();
     const showStatusMessage = (msg, status, source) => {
         setStatusMessage({ errCode: 0, msg, source, status });
-        openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, source);
+        openPanel('MESSAGE_PANEL', source);
     };
     const resizeDescriptionTextarea = (el) => {
         const target = el ?? descriptionTextareaRef.current;

@@ -36,7 +36,7 @@
 
 import { accountHeaderStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useState } from 'react';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { PanelGate, usePinchDisplay } from '@sponsorcoin/spcoin-panels';
 import ActiveAccountSelectDropDown from './ActiveAccountSelectDropDown';
 
@@ -227,13 +227,13 @@ export default function WalletAccountHeader({
       style={mergeStyle(accountHeaderStyle.row, pinch.style)}
     >
       <div style={accountHeaderStyle.pill}>
-        <PanelGate panel={SP_COIN_DISPLAY.ACCOUNT_SELECT_DROP_DOWN}>
+        <PanelGate panel={'ACCOUNT_SELECT_DROP_DOWN'}>
           {resolvedPill}
         </PanelGate>
       </div>
       {resolvedRole && (
         <div style={accountHeaderStyle.role}>
-          <PanelGate panel={SP_COIN_DISPLAY.ACCOUNT_ROLE_COMPONENT}>
+          <PanelGate panel={'ACCOUNT_ROLE_COMPONENT'}>
             {resolvedRole}
           </PanelGate>
         </div>

@@ -22,9 +22,9 @@
 
 'use client';
 
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { infoPanelStyle, metaTableScaleStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useState } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { STATIC_MERIT_BADGE_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import ReadOnlyMetaDataTable from './ReadOnlyMetaDataTable';
@@ -38,13 +38,13 @@ interface MeritInfo {
 }
 
 export interface MeritInfoPanelRealProps {
-  panelId?: SP_COIN_DISPLAY;
+  panelId?: PanelName;
   /** Origin to fetch meritInfo.json/meritWallet.png from — '' (default) means same-origin relative, correct for the web app. A consumer served from a different origin (e.g. a browser extension) supplies its own real origin. */
   baseUrl?: string;
 }
 
 export default function MeritInfoPanelReal({
-  panelId = SP_COIN_DISPLAY.MERIT_INFO_PANEL,
+  panelId = 'MERIT_INFO_PANEL',
   baseUrl = '',
 }: MeritInfoPanelRealProps) {
   const vMeritInfoPanel = usePanelVisible(panelId);

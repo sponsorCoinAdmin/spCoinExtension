@@ -19,9 +19,9 @@
 
 'use client';
 
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { tokenWrapperStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useRef } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { AssetSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 import { STATIC_MISSING_TOKEN_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 
@@ -50,7 +50,7 @@ export interface TokenSelectDropDownProps {
   onSelectClick?: (e: React.SyntheticEvent) => void;
   onAddressClick?: (e: React.MouseEvent) => void;
   /** The token panel the image's right click / touch-and-hold opens (TOKEN_PANEL by default; TOKEN_SELL_SWAP_PANEL, TOKEN_BUY_SWAP_PANEL, TOKEN_SEND_PANEL, ... for a trade row). */
-  iconPanel?: SP_COIN_DISPLAY;
+  iconPanel?: PanelName;
   /** Whether a chevron renders at all — Token's chevron has no open/closed
    *  direction toggle (unlike Account/Agent/Recipient's CHEVRON_UP/DN),
    *  just present-or-absent, matching the original's
@@ -72,9 +72,9 @@ export interface TokenSelectDropDownProps {
   style?: React.CSSProperties;
   /** Debug/test hook only (see the original's own data-panel-root usage) — which tradeData root this instance is bound to. Purely cosmetic, no rendering effect. */
   dataPanelRoot?: string;
-  panelGateId?: number;
+  panelGateId?: PanelName;
   panelGate?: React.ComponentType<{
-    panel: number;
+    panel: PanelName;
     children: React.ReactNode;
     lazyLoad?: boolean;
     className?: string;

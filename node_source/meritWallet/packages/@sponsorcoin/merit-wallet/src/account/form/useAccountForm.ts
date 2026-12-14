@@ -5,11 +5,11 @@
 // base URL of the hosted API for the sign-in. Loading and saving the record use the engine's account store; messages go to the shared message panel.
 'use client';
 
+
 import { signInForToken } from '../signIn';
 import { fetchAccountRoleAddresses } from '@sponsorcoin/spcoin-feeds/accounts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import {
   getAccountLogoURL,
   loadAccountRecord,
@@ -128,7 +128,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
   const { openPanel } = usePanelTree();
   const showStatusMessage = (msg: string, status: STATUS, source: string) => {
     setStatusMessage({ errCode: 0, msg, source, status });
-    openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, source);
+    openPanel('MESSAGE_PANEL', source);
   };
 
   const resizeDescriptionTextarea = (el?: HTMLTextAreaElement | null): void => {

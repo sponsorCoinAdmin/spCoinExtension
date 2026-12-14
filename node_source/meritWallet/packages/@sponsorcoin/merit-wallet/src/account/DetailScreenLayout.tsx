@@ -11,7 +11,7 @@
 
 import React from 'react';
 import { accountScreenStyle, mergeStyles, metaTableScaleStyle } from '@sponsorcoin/spcoin-common/styles';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible, useSetPanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { useMetaTableScale, usePinchMetaTable } from '@sponsorcoin/spcoin-panels';
 import DetailImageBlock, { type DetailAvatarProps } from './DetailImageBlock';
@@ -20,10 +20,10 @@ import { RefreshBranch } from '../refresh/refreshReact';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('AFFILIATE_FEE', { parent: 'TRADING_STATION_PANEL' });
 addPageMapping('EXCHANGE_TRADING_PAIR', { parent: 'TRADING_STATION_PANEL', defaultVisible: true });
-addPageMapping('TRADING_STATION_PANEL', { parent: 'WALLET_RADIO_PANELS', defaultVisible: true, tabOrder: 0, overlay: true, stackComponent: true });
-addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 4, overlay: true, stackComponent: true });
+addPageMapping('TRADING_STATION_PANEL', { parent: 'WALLET_RADIO_PANELS', defaultVisible: true, tabOrder: 0, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', radioFallback: true });
+addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 4, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 addPageMapping('WALLET_RADIO_PANELS', { parent: 'MERIT_WALLET', defaultVisible: true });
-addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true });
+addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 addPageMapping('SEND_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
 addPageMapping('SEND_ADDRESS_HEADER_BAR', { parent: 'SEND_PANEL', defaultVisible: true });
 addPageMapping('SEND_BUTTON', { parent: 'SEND_PANEL', defaultVisible: true });
@@ -38,8 +38,8 @@ export const DEFAULT_IMAGE_BUFFER = { t: 0, b: 0, l: 2, r: 2 } as const;
 
 export interface DetailScreenLayoutProps {
   /** The panel's own flags (ACCOUNT_LOGO / ACCOUNT_META_DATA, TOKEN_LOGO / TOKEN_META_DATA, ...). */
-  logoFlag: SP_COIN_DISPLAY;
-  metaFlag: SP_COIN_DISPLAY;
+  logoFlag: PanelName;
+  metaFlag: PanelName;
   /** The element ids of the two blocks (the panel tree and the tests find them by id). */
   logoId: string;
   metaId: string;
@@ -70,8 +70,8 @@ export interface DetailScreenLayoutProps {
 }
 
 export default function DetailScreenLayout({ logoFlag, metaFlag, logoId, metaId, avatar, table, screenId, onSubmit, activeBody = true, resizeKey = '', belowImage, tightGap, metaOpen, toggleTrace, tBuffer, bBuffer, rBuffer, lBuffer }: DetailScreenLayoutProps) {
-  const menuTabHeaderOpen = usePanelVisible(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR);
-  const activeAccountHeaderOpen = usePanelVisible(SP_COIN_DISPLAY.WALLET_RADIO_PANELS);
+  const menuTabHeaderOpen = usePanelVisible('MENU_TAB_HEADER_BAR');
+  const activeAccountHeaderOpen = usePanelVisible('WALLET_RADIO_PANELS');
   const logoVisible = usePanelVisible(logoFlag);
   const metaFlagOn = usePanelVisible(metaFlag);
   const metaVisible = metaOpen ?? metaFlagOn;

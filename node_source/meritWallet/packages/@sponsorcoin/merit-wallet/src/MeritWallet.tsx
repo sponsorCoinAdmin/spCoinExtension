@@ -26,7 +26,7 @@
 // doc comment (WalletHeader.tsx, WalletAccountHeader.tsx, PanelTitle.tsx,
 // MenuTabHeaderBar.tsx, and the 5 tab-panel files).
 //
-// `SP_COIN_DISPLAY.MERIT_WALLET` itself is deliberately NOT gated inside
+// `'MERIT_WALLET'` itself is deliberately NOT gated inside
 // this component — extensionPlan.txt's "Third slice" entry ruled that
 // migration out (PasswordGateOrchestrator.tsx depends on it app-wide;
 // migrating it wrong risks the password gate failing to force closed).
@@ -46,7 +46,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { addPageMapping, SP_COIN_DISPLAY, ACTIVE_LIST_PANEL_MODES } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, ACTIVE_LIST_PANEL_MODES, type PanelName, nameOfOldId } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom, type FoundDefaults } from './settings/walletDefaults';
@@ -163,35 +163,35 @@ import { useNativeToken, useFeedPrefetch } from '@sponsorcoin/spcoin-exchange-en
 // directly, not assumed), so useEnforceRadioPanelGroups below already
 // gives correct mutual-exclusivity for free — no hand-rolled reset
 // needed the way the old local-state activeTab did.
-const TAB_PANEL_IDS: Record<MenuTabKey, SP_COIN_DISPLAY> = {
-  SWAP: SP_COIN_DISPLAY.TRADING_STATION_PANEL,
-  SEND: SP_COIN_DISPLAY.SEND_PANEL,
-  SPONSOR: SP_COIN_DISPLAY.SPONSORSHIP_PANEL,
-  REWARDS: SP_COIN_DISPLAY.MANAGE_SPONSORSHIPS_PANEL,
-  CONFIG: SP_COIN_DISPLAY.WALLET_CONFIG_PANEL,
+const TAB_PANEL_IDS: Record<MenuTabKey, PanelName> = {
+  SWAP: 'TRADING_STATION_PANEL',
+  SEND: 'SEND_PANEL',
+  SPONSOR: 'SPONSORSHIP_PANEL',
+  REWARDS: 'MANAGE_SPONSORSHIPS_PANEL',
+  CONFIG: 'WALLET_CONFIG_PANEL',
 };
-const TAB_KEY_BY_PANEL_ID: Partial<Record<SP_COIN_DISPLAY, MenuTabKey>> = Object.fromEntries(
-  (Object.entries(TAB_PANEL_IDS) as [MenuTabKey, SP_COIN_DISPLAY][]).map(([tab, id]) => [id, tab]),
+const TAB_KEY_BY_PANEL_ID: Partial<Record<PanelName, MenuTabKey>> = Object.fromEntries(
+  (Object.entries(TAB_PANEL_IDS) as [MenuTabKey, PanelName][]).map(([tab, id]) => [id, tab]),
 );
 
 // 2026-10-08 (docs/meritWalletNpmDesignToDo.txt row 7): the radio-group table with its fallbacks and containers is radioPanelGroups.ts, the
 // web app's version, shared with WalletOverlayHost. This file used to keep its own copy, which lacked the STAKED_SP_COIN_PANEL_MODES fallback.
 // EMPTY_RADIO_PANEL_GROUPS is manageRadioPanels=false's no-op input (see that prop's doc comment on MeritWalletProps).
 import type { AuthenticationType } from './auth/authenticationType';
-import { RADIO_PANEL_GROUPS_WITH_FALLBACKS, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
+import { radioPanelGroupsWithFallbacks, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 import { PersistedTimeoutPicker } from './walletConfigPanelProps';
 import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/DebugBug';
 import { PanelSystemConfigSection } from './debug/PanelSystemConfigSection';
 import { installRpcGate } from './platform/rpcGateDevice';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('ASSET_SELECT_LIST_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
-addPageMapping('ACCOUNT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('ASSET_SELECT_LIST_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('ACCOUNT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('ZERO_X_CONFIG_SLIPPAGE_PANEL', { parent: 'ZERO_X_BUY_SELECT_PANEL', nonIndexed: true });
-addPageMapping('MESSAGE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('MESSAGE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 addPageMapping('SELL_SELECT_PANEL', { parent: 'EXCHANGE_TRADING_PAIR', defaultVisible: true });
 addPageMapping('SWAP_ARROW_BUTTON', { parent: 'EXCHANGE_TRADING_PAIR', defaultVisible: true });
-addPageMapping('TOKEN_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('MENU_TAB_HEADER_BAR', { parent: 'MERIT_WALLET', defaultVisible: true });
 addPageMapping('MERIT_WALLET', { defaultVisible: true, forceOnBoot: true });
 addPageMapping('ACCOUNT_LOGO', { parent: 'ACCOUNT_PANEL', defaultVisible: true });
@@ -199,55 +199,55 @@ addPageMapping('ACCOUNT_META_DATA', { parent: 'ACCOUNT_PANEL', defaultVisible: t
 addPageMapping('TOKEN_LOGO', { parent: 'TOKEN_PANEL', defaultVisible: true });
 addPageMapping('WALLET_NETWORK_HEADER', { parent: 'MERIT_WALLET', defaultVisible: true });
 addPageMapping('SELL_TOKEN_SELECT_DROP_DOWN', { parent: 'SELL_SELECT_PANEL', defaultVisible: true });
-addPageMapping('SPONSOR_STAKING_LIST', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('SPONSOR_STAKING_LIST', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 addPageMapping('PANEL_TITLE', { parent: 'MERIT_WALLET', defaultVisible: true });
 addPageMapping('ADD_WALLET_ACCOUNT', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true });
-addPageMapping('IMPORT_A_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
-addPageMapping('IMPORT_AN_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
-addPageMapping('MERIT_INFO_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
-addPageMapping('CREATE_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
-addPageMapping('PASSWORD_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
-addPageMapping('AGENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
-addPageMapping('SPONSOR_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
-addPageMapping('RECIPIENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
-addPageMapping('ASSET_RADIO_PANELS', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
+addPageMapping('IMPORT_A_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
+addPageMapping('IMPORT_AN_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
+addPageMapping('MERIT_INFO_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('CREATE_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
+addPageMapping('PASSWORD_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('AGENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
+addPageMapping('SPONSOR_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
+addPageMapping('RECIPIENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
+addPageMapping('ASSET_RADIO_PANELS', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 addPageMapping('AGENT_LOGO', { parent: 'AGENT_PANEL', defaultVisible: true });
 addPageMapping('AGENT_META_DATA', { parent: 'AGENT_PANEL', defaultVisible: true });
 addPageMapping('SPONSOR_LOGO', { parent: 'SPONSOR_PANEL', defaultVisible: true });
 addPageMapping('SPONSOR_META_DATA', { parent: 'SPONSOR_PANEL', defaultVisible: true });
 addPageMapping('RECIPIENT_LOGO', { parent: 'RECIPIENT_PANEL', defaultVisible: true });
 addPageMapping('RECIPIENT_META_DATA', { parent: 'RECIPIENT_PANEL', defaultVisible: true });
-addPageMapping('TOKEN_BUY_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_BUY_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('TOKEN_BUY_LOGO', { parent: 'TOKEN_BUY_PANEL', defaultVisible: true });
 addPageMapping('TOKEN_BUY_META_DATA', { parent: 'TOKEN_BUY_PANEL', defaultVisible: true });
-addPageMapping('TOKEN_SELL_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_SELL_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('TOKEN_SELL_LOGO', { parent: 'TOKEN_SELL_PANEL', defaultVisible: true });
 addPageMapping('TOKEN_SELL_META_DATA', { parent: 'TOKEN_SELL_PANEL', defaultVisible: true });
-addPageMapping('TOKEN_BUY_SWAP_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_BUY_SWAP_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('TOKEN_BUY_SWAP_LOGO', { parent: 'TOKEN_BUY_SWAP_PANEL', defaultVisible: true });
 addPageMapping('TOKEN_BUY_SWAP_META_DATA', { parent: 'TOKEN_BUY_SWAP_PANEL', defaultVisible: true });
-addPageMapping('TOKEN_SELL_SWAP_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_SELL_SWAP_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('TOKEN_SELL_SWAP_LOGO', { parent: 'TOKEN_SELL_SWAP_PANEL', defaultVisible: true });
 addPageMapping('TOKEN_SELL_SWAP_META_DATA', { parent: 'TOKEN_SELL_SWAP_PANEL', defaultVisible: true });
-addPageMapping('TOKEN_SEND_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('TOKEN_SEND_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('TOKEN_SEND_LOGO', { parent: 'TOKEN_SEND_PANEL', defaultVisible: true });
 addPageMapping('TOKEN_SEND_META_DATA', { parent: 'TOKEN_SEND_PANEL', defaultVisible: true });
-addPageMapping('PANEL_TREE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
-addPageMapping('WALLET_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('PANEL_TREE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('WALLET_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('WALLET_LOGO', { parent: 'WALLET_PANEL', defaultVisible: true });
 addPageMapping('WALLET_META_DATA', { parent: 'WALLET_PANEL', defaultVisible: true });
-addPageMapping('WALLET_LIST_SELECT_PANEL', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true });
-addPageMapping('VALIDATE_REMOTE_CONNECT', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true });
-addPageMapping('IMPORT_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true });
+addPageMapping('WALLET_LIST_SELECT_PANEL', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
+addPageMapping('VALIDATE_REMOTE_CONNECT', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('IMPORT_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
 addPageMapping('IMPORT_NETWORK', { parent: 'NETWORK_LIST', stackComponent: true });
-addPageMapping('SECURITY_PASSKEY_PANEL', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('SECURITY_AUTHENTICATOR_PANEL', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('PASSWORD_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('RECOVERY_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('RECOVERY_CODE_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('RECOVERY_FILE_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('RECOVERY_PASSKEY_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
-addPageMapping('RECOVERY_QUESTIONS_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true });
+addPageMapping('SECURITY_PASSKEY_PANEL', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('SECURITY_AUTHENTICATOR_PANEL', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('PASSWORD_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('RECOVERY_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('RECOVERY_CODE_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('RECOVERY_FILE_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('RECOVERY_PASSKEY_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
+addPageMapping('RECOVERY_QUESTIONS_SETTINGS', { parent: 'WALLET_CONFIG_PANEL', stackComponent: true, persist: 'resetOnBoot' });
 
 
 // 2026-12-06: from the first request on, every JSON-RPC call is paced and retried by the gate (see chain/rpcGate.ts)
@@ -345,23 +345,23 @@ function toChecksumAddress(address?: string): string | undefined {
 // AssetSelectListPanel renders LOCAL_ACCOUNT_WALLET_LIST/NETWORK_LIST through
 // PanelListSelectWrapper — those need the host's own wallet/network data,
 // not a generic feed.
-const LIST_PANEL_ID_FOR_MODE: Record<Exclude<ActiveListMode, null>, SP_COIN_DISPLAY> = {
-  sellToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
-  buyToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
-  sendToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
-  sendRecipient: SP_COIN_DISPLAY.REMOTE_ACCOUNT_SEND_LIST,
+const LIST_PANEL_ID_FOR_MODE: Record<Exclude<ActiveListMode, null>, PanelName> = {
+  sellToken: 'REMOTE_TOKEN_LIST',
+  buyToken: 'REMOTE_TOKEN_LIST',
+  sendToken: 'REMOTE_TOKEN_LIST',
+  sendRecipient: 'REMOTE_ACCOUNT_SEND_LIST',
   // the Rewards tab's account dropdown picks from the same account list as the Send recipient
-  rewardsAccount: SP_COIN_DISPLAY.REMOTE_ACCOUNT_SEND_LIST,
-  account: SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST,
-  network: SP_COIN_DISPLAY.NETWORK_LIST,
+  rewardsAccount: 'REMOTE_ACCOUNT_SEND_LIST',
+  account: 'LOCAL_ACCOUNT_WALLET_LIST',
+  network: 'NETWORK_LIST',
   // 2026-11-29 (owner: the Settings section): each default opens the shared list of its own kind
-  defaultsNetwork: SP_COIN_DISPLAY.NETWORK_LIST,
-  defaultsSpCoin: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
-  defaultsSellToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
-  defaultsBuyToken: SP_COIN_DISPLAY.REMOTE_TOKEN_LIST,
-  defaultsActiveAccount: SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST,
-  defaultsRecipient: SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST,
-  defaultsAgent: SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST,
+  defaultsNetwork: 'NETWORK_LIST',
+  defaultsSpCoin: 'REMOTE_TOKEN_LIST',
+  defaultsSellToken: 'REMOTE_TOKEN_LIST',
+  defaultsBuyToken: 'REMOTE_TOKEN_LIST',
+  defaultsActiveAccount: 'LOCAL_ACCOUNT_WALLET_LIST',
+  defaultsRecipient: 'REMOTE_ACCOUNT_RECIPIENT_LIST',
+  defaultsAgent: 'REMOTE_ACCOUNT_AGENT_LIST',
 };
 
 // Sample groups for AccountListCard.tsx (LOCAL_ACCOUNT_WALLET_LIST) — same
@@ -1077,7 +1077,7 @@ function MeritWalletInner({
 
     setPanelVisible: setRealPanelVisible,
   } = usePanelTree();
-  const passwordPanelVisible = usePanelVisible(SP_COIN_DISPLAY.PASSWORD_PANEL);
+  const passwordPanelVisible = usePanelVisible('PASSWORD_PANEL');
   // 2026-10-29, on request ("it should at least open in message panel [...]
   // Yes, move it into Message Panel") — replaces <ApprovalResponder
   // host={approvalHost} /> (see this file's own git history): same
@@ -1154,12 +1154,12 @@ function MeritWalletInner({
   // { bps: 200, percentage: 2, percentageString: '2.00%' }), so
   // percentageString needs no fallback.
   const [tradeDirection, setTradeDirection] = useTradeDirection();
-  const slippageCogVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_CONFIG_SLIPPAGE_PANEL);
+  const slippageCogVisible = usePanelVisible('ZERO_X_CONFIG_SLIPPAGE_PANEL');
   const handleSlippageCog = useCallback(() => {
     if (slippageCogVisible) {
-      closePanel(SP_COIN_DISPLAY.ZERO_X_CONFIG_SLIPPAGE_PANEL, 'MeritWallet:slippageCog:close');
+      closePanel('ZERO_X_CONFIG_SLIPPAGE_PANEL', 'MeritWallet:slippageCog:close');
     } else {
-      openPanel(SP_COIN_DISPLAY.ZERO_X_CONFIG_SLIPPAGE_PANEL, 'MeritWallet:slippageCog:open');
+      openPanel('ZERO_X_CONFIG_SLIPPAGE_PANEL', 'MeritWallet:slippageCog:open');
     }
   }, [slippageCogVisible, openPanel, closePanel]);
   const buyLabel =
@@ -1178,7 +1178,7 @@ function MeritWalletInner({
   // too, same as every other fix in this file (see MeritWallet's own
   // top-of-file doc comment on why this is the one shared component).
   // The hamburger and the tab bar share ONE state: the MENU_TAB_HEADER_BAR flag in the panel tree (no local copy). initialMenuOpen seeds the flag once; onMenuOpenChange hears every change, whoever made it (the hamburger, the panel-tree row).
-  const menuTabHeaderVisible = usePanelVisible(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR);
+  const menuTabHeaderVisible = usePanelVisible('MENU_TAB_HEADER_BAR');
   // 2026-11-22: a host with no scale control of its own (everything but the browser host) gets the wallet's own, which zooms this frame
   const frameScale = useWalletFrameScale();
   // 2026-11-26: the framed wallet (the web app's popup, the extension's panel) keeps its own fixed-size frame: the browser-zoom compensation and the width fit are NOT applied to it (they made the popup's contents several times larger than the popup, which pushed the password box out of view). They belong to the hosts that scale the whole page (meritWeb).
@@ -1194,7 +1194,7 @@ function MeritWalletInner({
   useEffect(() => {
     if (menuSeeded.current) return;
     menuSeeded.current = true;
-    if (initialMenuOpen === false) closePanel(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR, 'MeritWallet:initialMenuOpen');
+    if (initialMenuOpen === false) closePanel('MENU_TAB_HEADER_BAR', 'MeritWallet:initialMenuOpen');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once
   }, []);
   const lastMenuReported = useRef<boolean | null>(null);
@@ -1204,7 +1204,7 @@ function MeritWalletInner({
     lastMenuReported.current = menuTabHeaderVisible;
     if (!first) onMenuOpenChange?.(menuTabHeaderVisible);
   }, [menuTabHeaderVisible, onMenuOpenChange]);
-  const panelTreeVisible = usePanelVisible(SP_COIN_DISPLAY.PANEL_TREE_PANEL);
+  const panelTreeVisible = usePanelVisible('PANEL_TREE_PANEL');
   // 2026-10-23 (owner report: MERIT_INFO_PANEL shows empty) — this flag and
   // meritInfoOverlay below were lost when WalletOverlayHost.tsx (which used
   // to render `slots.meritInfoPanel ?? <MeritInfoPanelReal />` for this
@@ -1212,11 +1212,11 @@ function MeritWalletInner({
   // own body (overlay host and nine panels deleted)") — every OTHER
   // full-body overlay it hosted (panelTreeOverlay among them) was ported
   // into this component's own body at the same time; this one was missed.
-  const meritInfoVisible = usePanelVisible(SP_COIN_DISPLAY.MERIT_INFO_PANEL);
+  const meritInfoVisible = usePanelVisible('MERIT_INFO_PANEL');
   // 2026-11-13 (owner): the list opened by Rewards > Unstake has its own page title
-  const stakingListVisible = usePanelVisible(SP_COIN_DISPLAY.SPONSOR_STAKING_LIST);
+  const stakingListVisible = usePanelVisible('SPONSOR_STAKING_LIST');
   const stakingListMode = useStakingListMode();
-  const messageVisible = usePanelVisible(SP_COIN_DISPLAY.MESSAGE_PANEL);
+  const messageVisible = usePanelVisible('MESSAGE_PANEL');
   // The header pills' chevrons follow the real visibility of their list (2026-10-30, on request), so a list opened by any other means flips them too.
   // A step-through popup (Swap / Send / Sponsor) is drawn in MESSAGE_PANEL: its stage heading is the PANEL_TITLE, and the tab body stays mounted.
   // 2026-11-11 (owner): a confirmation that names its own heading (the Remove Account one) shows it in PANEL_TITLE while its message is up
@@ -1234,13 +1234,13 @@ function MeritWalletInner({
   if (walletAssetBaseUrl !== undefined) setWalletAssetBaseUrl(walletAssetBaseUrl); // set while rendering (an idempotent module setting), so the children's first render already reads it
   // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says its branch is open). The detail screens below (account, agent, sponsor, recipient, token, network, wallet) are members of ASSET_RADIO_PANELS: their own flag outlives the branch now (closing a panel closes
   // just that panel), so each is drawn only while ASSET_RADIO_PANELS itself is open. Live log: the Account Details screen kept covering a list the tree had switched to.
-  const assetRadioOpen = usePanelVisible(SP_COIN_DISPLAY.ASSET_RADIO_PANELS);
-  const walletPanelVisible = usePanelVisible(SP_COIN_DISPLAY.WALLET_PANEL) && assetRadioOpen;
-  const sellVisible = usePanelVisible(SP_COIN_DISPLAY.SELL_SELECT_PANEL);
-  const zeroXVisible = usePanelVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL);
-  const uniPanelVisible = usePanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL);
-  const oneInchPanelVisible = usePanelVisible(SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL);
-  const swapArrowPanelVisible = usePanelVisible(SP_COIN_DISPLAY.SWAP_ARROW_BUTTON);
+  const assetRadioOpen = usePanelVisible('ASSET_RADIO_PANELS');
+  const walletPanelVisible = usePanelVisible('WALLET_PANEL') && assetRadioOpen;
+  const sellVisible = usePanelVisible('SELL_SELECT_PANEL');
+  const zeroXVisible = usePanelVisible('ZERO_X_BUY_SELECT_PANEL');
+  const uniPanelVisible = usePanelVisible('UNI_BUY_SELECT_PANEL');
+  const oneInchPanelVisible = usePanelVisible('ONE_INCH_BUY_SELECT_PANEL');
+  const swapArrowPanelVisible = usePanelVisible('SWAP_ARROW_BUTTON');
   // 2026-12-07 (owner's swap rule, shared with the web app through planSwapDirection in spcoin-panels): the arrow exchanges the sell address with the visible buy panel(s); with both open and different addresses it is hidden.
   const swapArrowVisible = swapArrowPanelVisible && swapArrowAvailable(zeroXVisible, uniPanelVisible, buyTokenContract as any, uniBuyTokenContract as any, oneInchPanelVisible, oneInchBuyTokenContract as any);
   const swapDebug = useRef<Record<string, unknown>>({ clicks: 0 });
@@ -1270,7 +1270,8 @@ function MeritWalletInner({
   // a second, independent instance fighting it. Passing [] rather than
   // skipping the call keeps this Rules-of-Hooks-compliant (same hook
   // called every render, just with nothing to enforce when disabled).
-  useEnforceRadioPanelGroups(manageRadioPanels ? RADIO_PANEL_GROUPS_WITH_FALLBACKS : EMPTY_RADIO_PANEL_GROUPS);
+  const radioPanelGroups = useMemo(() => radioPanelGroupsWithFallbacks(), []);
+  useEnforceRadioPanelGroups(manageRadioPanels ? radioPanelGroups : EMPTY_RADIO_PANEL_GROUPS);
   useEnforcePanelAncestorVisibility();
   // 2026-11-01 (owner rule): closing a panel closes just that panel. The container enforcement that used to run here (it force-closed a group's
   // members when their container closed) is removed. See docs/re-architect_WIP/meritFixes.txt, "PANEL CLOSE RULE".
@@ -1470,7 +1471,7 @@ function MeritWalletInner({
   // is exactly the bug: it remembers a tab that is no longer on top).
   const { displayStackIds } = useDisplayStack();
   const topOfStackId = displayStackIds.length > 0 ? displayStackIds[displayStackIds.length - 1] : undefined;
-  const highlightedTab: MenuTabKey | null = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[topOfStackId as SP_COIN_DISPLAY] ?? null : null;
+  const highlightedTab: MenuTabKey | null = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[nameOfOldId(Number(topOfStackId)) as PanelName] ?? null : null;
   // 2026-11-22 (owner report: closing the Send receipt landed on the Swap tab): a receipt opens in MESSAGE_PANEL, which replaces the tab's own panel in its radio group,
   // and when it closes the group falls back to its default (Swap, TRADING_STATION_PANEL). Remember the tab that was up when the message opened and, if the message closes
   // and the fallback is what is left, put that tab back. Not done when the user clicked a tab while it was open, or when something else (an account list, a detail) took over.
@@ -1503,7 +1504,7 @@ function MeritWalletInner({
     activeListPanelStore.getWalletListSelectionSlot,
     () => null,
   );
-  const listPanelIdFor = (mode: Exclude<ActiveListMode, null>): SP_COIN_DISPLAY =>
+  const listPanelIdFor = (mode: Exclude<ActiveListMode, null>): PanelName =>
     LIST_PANEL_ID_FOR_MODE[mode];
   // 2026-10-23 (docs/re-architect_WIP/meritFixes.txt §15-16) — the single source of truth for
   // "which ACTIVE_LIST_PANEL_MODES member is really active right now,"
@@ -1521,16 +1522,16 @@ function MeritWalletInner({
   // The wallet's own list overlays are not radio members: the tab stays the main overlay while one is open, and the list the person just opened must show.
   // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says it is open): the selection slot is not state about what is on screen, it is the picker destination. It counts only while the list's own panel,
   // ASSET_SELECT_LIST_PANEL, is visible. Without this, a tab switch (which no longer clears the slot) left the account list drawn over the Swap tab.
-  const listPanelOpen = usePanelVisible(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL);
+  const listPanelOpen = usePanelVisible('ASSET_SELECT_LIST_PANEL');
   // 2026-11-02 (owner: closing LOCAL_ACCOUNT_WALLET_LIST in the tree left the account list drawn): the slot counts only while ITS OWN panel is the open child too, so closing that one panel removes the list from the screen.
   const slotShowing = activeListModeLocal != null && activeChild === listPanelIdFor(activeListModeLocal);
   const activeListMode: ActiveListMode = !listPanelOpen
     ? null
     : slotShowing
     ? activeListModeLocal
-    : (activeChild === SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST
+    : (activeChild === 'LOCAL_ACCOUNT_WALLET_LIST'
       ? 'account'
-      : activeChild === SP_COIN_DISPLAY.NETWORK_LIST
+      : activeChild === 'NETWORK_LIST'
         ? 'network'
         : null);
   // 2026-10-23 — all six modes now open through openActiveListPanel (see
@@ -1577,12 +1578,12 @@ function MeritWalletInner({
       if (!now.listPanelOpen || now.activeChild) return;
       // 1) the wallet's own slot (it also restores that list's parameters), 2) the nested list that was saved as open (a list a panel opened, such as a token list), 3) the account list
       const child = activeListPanelStore.getPersistedChild();
-      const savedChild = child != null && (ACTIVE_LIST_PANEL_MODES as readonly number[]).includes(child) ? (child as SP_COIN_DISPLAY) : null;
+      const savedChild = child != null && (ACTIVE_LIST_PANEL_MODES as readonly string[]).includes(nameOfOldId(Number(child)) as string) ? (nameOfOldId(Number(child)) as PanelName) : null;
       if (now.slot) {
         engineTrace('MeritWallet:listChildRestored', { from: 'slot', slot: now.slot });
         now.setActiveList(now.slot);
       } else if (savedChild != null) {
-        engineTrace('MeritWallet:listChildRestored', { from: 'savedChild', child: SP_COIN_DISPLAY[savedChild] });
+        engineTrace('MeritWallet:listChildRestored', { from: 'savedChild', child: savedChild });
         now.openPanel(savedChild, 'MeritWallet:listChildRestored');
       } else {
         engineTrace('MeritWallet:listChildRestored', { from: 'default', opened: 'account' });
@@ -1777,31 +1778,31 @@ function MeritWalletInner({
   });
   // 2026-10-11 (row 13): a list the shared panels opened through the panel tree (pay token, recipient, agent); the host's listHost renders it.
   useApprovalMessagePanel();
-  const panelTreeListOpen = usePanelVisible(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL);
+  const panelTreeListOpen = usePanelVisible('ASSET_SELECT_LIST_PANEL');
   // sharedListHost itself (it needs renderNetworkList/renderAccountManagement,
   // defined further down near where they used to live as listOverlay's own
   // 'account'/'network' branches) is declared below, after those two
   // functions — see its own doc comment there.
   // 2026-10-13 (owner request): the wallet pill belongs to the Add a Wallet/Account menu (ADD_WALLET_ACCOUNT: Create Account, Import, Connect), where it picks the wallet the account is added to, and to the wallet list
   // it opens (WALLET_LIST_SELECT_PANEL). It is NOT on the account list itself or on the tab pages.
-  const addMenuVisible = usePanelVisible(SP_COIN_DISPLAY.ADD_WALLET_ACCOUNT);
+  const addMenuVisible = usePanelVisible('ADD_WALLET_ACCOUNT');
   // 2026-10-13 (owner report): the back arrow on the Add / Manage Wallets and Accounts pages must pop the display stack one screen at a time (leaf -> menu -> account list). It used to close the list host first
   // (activeListMode), leaving the menu title over an empty body, and only the second press left.
-  const importWalletLeafVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_A_WALLET);
-  const importWalletPanelLeafVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_WALLET);
+  const importWalletLeafVisible = usePanelVisible('IMPORT_A_WALLET');
+  const importWalletPanelLeafVisible = usePanelVisible('IMPORT_WALLET');
   // 2026-11-20 (owner request): the Import Network page, a leaf of NETWORK_LIST opened by the Import Network button under the network list
-  const importNetworkVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_NETWORK);
+  const importNetworkVisible = usePanelVisible('IMPORT_NETWORK');
   // 2026-12-04 (owner): the passkey and authenticator setup pages, pushed on the display stack from Wallet Security's sign-in options
-  const securityPasskeyVisible = usePanelVisible(SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL);
-  const securityAuthenticatorVisible = usePanelVisible(SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL);
-  const passwordSettingsVisible = usePanelVisible(SP_COIN_DISPLAY.PASSWORD_SETTINGS);
-  const recoverySettingsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_SETTINGS);
-  const recoveryCodeVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS);
-  const recoveryFileVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS);
-  const recoveryPasskeyVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS);
-  const recoveryQuestionsVisible = usePanelVisible(SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS);
+  const securityPasskeyVisible = usePanelVisible('SECURITY_PASSKEY_PANEL');
+  const securityAuthenticatorVisible = usePanelVisible('SECURITY_AUTHENTICATOR_PANEL');
+  const passwordSettingsVisible = usePanelVisible('PASSWORD_SETTINGS');
+  const recoverySettingsVisible = usePanelVisible('RECOVERY_SETTINGS');
+  const recoveryCodeVisible = usePanelVisible('RECOVERY_CODE_SETTINGS');
+  const recoveryFileVisible = usePanelVisible('RECOVERY_FILE_SETTINGS');
+  const recoveryPasskeyVisible = usePanelVisible('RECOVERY_PASSKEY_SETTINGS');
+  const recoveryQuestionsVisible = usePanelVisible('RECOVERY_QUESTIONS_SETTINGS');
   const securitySetupVisible = securityPasskeyVisible || securityAuthenticatorVisible || passwordSettingsVisible || recoverySettingsVisible || recoveryCodeVisible || recoveryFileVisible || recoveryPasskeyVisible || recoveryQuestionsVisible;
-  const openSecuritySetup = (which: SecuritySetupKind) => openPanel(which === 'totp' ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : which === 'password' ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : which === 'recovery' ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : which === 'code' ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : which === 'file' ? SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS : which === 'passkeyRecovery' ? SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS : which === 'questions' ? SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, 'MeritWallet:securitySetup:open');
+  const openSecuritySetup = (which: SecuritySetupKind) => openPanel(which === 'totp' ? 'SECURITY_AUTHENTICATOR_PANEL' : which === 'password' ? 'PASSWORD_SETTINGS' : which === 'recovery' ? 'RECOVERY_SETTINGS' : which === 'code' ? 'RECOVERY_CODE_SETTINGS' : which === 'file' ? 'RECOVERY_FILE_SETTINGS' : which === 'passkeyRecovery' ? 'RECOVERY_PASSKEY_SETTINGS' : which === 'questions' ? 'RECOVERY_QUESTIONS_SETTINGS' : 'SECURITY_PASSKEY_PANEL', 'MeritWallet:securitySetup:open');
   useEffect(() => registerRecoveryFileOpener(() => openSecuritySetup('file')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
@@ -1817,21 +1818,21 @@ function MeritWalletInner({
     []);
   // the chain id being edited from a row's menu (Edit); null: the page adds a new network
   const [editingChainId, setEditingChainId] = useState<number | null>(null);
-  const importAccountLeafVisible = usePanelVisible(SP_COIN_DISPLAY.IMPORT_AN_ACCOUNT);
-  const createAccountLeafVisible = usePanelVisible(SP_COIN_DISPLAY.CREATE_ACCOUNT);
-  const walletListLeafVisible = usePanelVisible(SP_COIN_DISPLAY.WALLET_LIST_SELECT_PANEL);
-  const addFlowTop: SP_COIN_DISPLAY | undefined = importWalletPanelLeafVisible
-    ? SP_COIN_DISPLAY.IMPORT_WALLET
+  const importAccountLeafVisible = usePanelVisible('IMPORT_AN_ACCOUNT');
+  const createAccountLeafVisible = usePanelVisible('CREATE_ACCOUNT');
+  const walletListLeafVisible = usePanelVisible('WALLET_LIST_SELECT_PANEL');
+  const addFlowTop: PanelName | undefined = importWalletPanelLeafVisible
+    ? 'IMPORT_WALLET'
     : walletListLeafVisible
-    ? SP_COIN_DISPLAY.WALLET_LIST_SELECT_PANEL
+    ? 'WALLET_LIST_SELECT_PANEL'
     : importWalletLeafVisible
-    ? SP_COIN_DISPLAY.IMPORT_A_WALLET
+    ? 'IMPORT_A_WALLET'
     : importAccountLeafVisible
-      ? SP_COIN_DISPLAY.IMPORT_AN_ACCOUNT
+      ? 'IMPORT_AN_ACCOUNT'
       : createAccountLeafVisible
-        ? SP_COIN_DISPLAY.CREATE_ACCOUNT
+        ? 'CREATE_ACCOUNT'
         : addMenuVisible
-          ? SP_COIN_DISPLAY.ADD_WALLET_ACCOUNT
+          ? 'ADD_WALLET_ACCOUNT'
           : undefined;
 
   // 2026-10-03 — token balances (see fetchBalance's doc comment). The active
@@ -2005,11 +2006,11 @@ function MeritWalletInner({
   // 2026-11-08 (owner): the group of the row the details were opened from (the same address can be in two groups), and what the wallet said about it (the screen's title)
   const [accountDetailGroup, setAccountDetailGroup] = useState<string | null>(null);
   const [accountDetailTitle, setAccountDetailTitle] = useState<string | null>(null);
-  const accountDetailVisible = usePanelVisible(SP_COIN_DISPLAY.ACCOUNT_PANEL) && assetRadioOpen;
+  const accountDetailVisible = usePanelVisible('ACCOUNT_PANEL') && assetRadioOpen;
   // The role detail panels (an agent, a sponsor, a recipient) show the same account detail screen for the account the exchange context holds in that role.
-  const agentPanelVisible = usePanelVisible(SP_COIN_DISPLAY.AGENT_PANEL) && assetRadioOpen;
-  const sponsorPanelVisible = usePanelVisible(SP_COIN_DISPLAY.SPONSOR_PANEL) && assetRadioOpen;
-  const recipientPanelVisible = usePanelVisible(SP_COIN_DISPLAY.RECIPIENT_PANEL) && assetRadioOpen;
+  const agentPanelVisible = usePanelVisible('AGENT_PANEL') && assetRadioOpen;
+  const sponsorPanelVisible = usePanelVisible('SPONSOR_PANEL') && assetRadioOpen;
+  const recipientPanelVisible = usePanelVisible('RECIPIENT_PANEL') && assetRadioOpen;
   const { exchangeContext: roleContext } = useExchangeContext();
   const [activeAccountForDetail] = useActiveAccount();
   // Same idea, for the token-list's own info icon (Select a Token).
@@ -2028,13 +2029,13 @@ function MeritWalletInner({
   // correctly uses.
   const [previewToken, setPreviewTokenContract] = usePreviewTokenContract();
   // 2026-11-23 (owner: the image of any token dropdown opens its asset panel on a right click / touch-and-hold): the token detail screen is drawn for TOKEN_PANEL and for each slot's own panel (the Swap tab's sell and buy token, the Sponsor tab's, the Send tab's)
-  const tokenPanelOpen = usePanelVisible(SP_COIN_DISPLAY.TOKEN_PANEL);
+  const tokenPanelOpen = usePanelVisible('TOKEN_PANEL');
   const tokenSlotPanelOpen: Array<[boolean, React.ComponentType]> = [
-    [usePanelVisible(SP_COIN_DISPLAY.TOKEN_SELL_SWAP_PANEL), TokenSellSwapPanel],
-    [usePanelVisible(SP_COIN_DISPLAY.TOKEN_BUY_SWAP_PANEL), TokenBuySwapPanel],
-    [usePanelVisible(SP_COIN_DISPLAY.TOKEN_SELL_PANEL), TokenSellPanel],
-    [usePanelVisible(SP_COIN_DISPLAY.TOKEN_BUY_PANEL), TokenBuyPanel],
-    [usePanelVisible(SP_COIN_DISPLAY.TOKEN_SEND_PANEL), TokenSendPanel],
+    [usePanelVisible('TOKEN_SELL_SWAP_PANEL'), TokenSellSwapPanel],
+    [usePanelVisible('TOKEN_BUY_SWAP_PANEL'), TokenBuySwapPanel],
+    [usePanelVisible('TOKEN_SELL_PANEL'), TokenSellPanel],
+    [usePanelVisible('TOKEN_BUY_PANEL'), TokenBuyPanel],
+    [usePanelVisible('TOKEN_SEND_PANEL'), TokenSendPanel],
   ];
   const TokenSlotScreen = tokenSlotPanelOpen.find(([open]) => open)?.[1];
   const tokenDetailVisible = (tokenPanelOpen || !!TokenSlotScreen) && assetRadioOpen;
@@ -2043,7 +2044,7 @@ function MeritWalletInner({
   // onNetworkIconClick's own doc comment for why this one needs no
   // separate "detail" data prop from the caller.
   const [, setNetworkDetailId] = useState<string | null>(null);
-  const networkDetailVisible = usePanelVisible(SP_COIN_DISPLAY.NETWORK_PANEL) && assetRadioOpen;
+  const networkDetailVisible = usePanelVisible('NETWORK_PANEL') && assetRadioOpen;
   // 2026-09-21, Path A — ACCOUNT_PANEL/TOKEN_PANEL/NETWORK_PANEL are ALL
   // `MAIN_RADIO_OVERLAY_PANELS` members too (verified the same way as
   // the tab/list-overlay pieces — read `panelGroups.ts` directly), so
@@ -2055,7 +2056,7 @@ function MeritWalletInner({
   const openAccountDetail = (address: string, groupId?: string) => {
     setAccountDetailAddress(address);
     setAccountDetailGroup(groupId ?? null);
-    openPanel(SP_COIN_DISPLAY.ACCOUNT_PANEL, 'MeritWallet:openAccountDetail');
+    openPanel('ACCOUNT_PANEL', 'MeritWallet:openAccountDetail');
   };
   // 2026-10-23 — openTokenDetail (the token-row equivalent of
   // openAccountDetail/openNetworkDetail below) removed: its only caller was
@@ -2122,7 +2123,7 @@ function MeritWalletInner({
     panelTreeTrace('MeritWallet:handleTabClick', {
       tab,
       activeTab,
-      activeMainOverlay: activeMainOverlay != null ? SP_COIN_DISPLAY[activeMainOverlay] : null,
+      activeMainOverlay: activeMainOverlay != null ? activeMainOverlay : null,
     });
     restoreTabAfterMessageRef.current = null; // the user chose a tab: no automatic restore of the one before a message
     tabBeforeMessageRef.current = null;
@@ -2201,8 +2202,8 @@ function MeritWalletInner({
   };
 
   const handleMenuClick = () => {
-    if (menuTabHeaderVisible) closePanel(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR, 'MeritWallet:hamburger:close');
-    else openPanel(SP_COIN_DISPLAY.MENU_TAB_HEADER_BAR, 'MeritWallet:hamburger:open');
+    if (menuTabHeaderVisible) closePanel('MENU_TAB_HEADER_BAR', 'MeritWallet:hamburger:close');
+    else openPanel('MENU_TAB_HEADER_BAR', 'MeritWallet:hamburger:open');
   };
 
   // WALLET_NETWORK_HEADER seed — this engine starts every panel at `false`
@@ -2258,7 +2259,7 @@ function MeritWalletInner({
   useEffect(() => {
     if (hasSeededVisibilityRef.current) return;
     hasSeededVisibilityRef.current = true;
-    setRealPanelVisible(SP_COIN_DISPLAY.WALLET_NETWORK_HEADER, true);
+    setRealPanelVisible('WALLET_NETWORK_HEADER', true);
     // 2026-10-03 — MANAGE_PENDING_REWARDS and STAKING_CONTROLLER_PANEL are NO
     // LONGER seeded true here. Both are children of a tab panel (Rewards /
     // Sponsor), and a visible child makes the ancestor rule open its parent tab,
@@ -2268,7 +2269,7 @@ function MeritWalletInner({
     // as hidden. The extension now hydrates the registry defaults (see
     // spCoinExtension/src/panelVisibilityStorage.ts), which is also what the web
     // app starts from, so these deviations only made the two apps differ.
-    setRealPanelVisible(SP_COIN_DISPLAY.WALLET_RADIO_PANELS, true);
+    setRealPanelVisible('WALLET_RADIO_PANELS', true);
   }, [setRealPanelVisible]);
 
   // 2026-09-15 — when a list overlay is open (see ActiveListMode's own doc
@@ -2287,8 +2288,8 @@ function MeritWalletInner({
   useEffect(() => {
     if (!remoteCancel) return;
     return registerPreOpenAction((panelNumber) => {
-      const panel = panelNumber as SP_COIN_DISPLAY;
-      engineTrace('remoteSelection:preOpen', { panel: SP_COIN_DISPLAY[panel], closesSelector: !!TAB_KEY_BY_PANEL_ID[panel] });
+      const panel = nameOfOldId(Number(panelNumber)) as PanelName;
+      engineTrace('remoteSelection:preOpen', { panel: panel, closesSelector: !!TAB_KEY_BY_PANEL_ID[panel] });
       if (TAB_KEY_BY_PANEL_ID[panel]) remoteCancel();
     });
   }, [remoteCancel]);
@@ -2550,7 +2551,7 @@ function MeritWalletInner({
             // 2026-10-22 (owner report): iconFromSrc returned undefined with no recipient picked, leaving the pill's icon slot empty — AccountAvatar renders unconditionally and falls back to ANONYMOUS_ACCOUNT_AVATAR_URL on its own, matching every other account-style pill.
             // 2026-12-13 (owner: the hover said ACCOUNT): this is the RECIPIENT row, so its avatar names that role, and with nobody picked yet it says what a click does
             recipientIcon: React.createElement(AccountAvatar, {
-              mode: SP_COIN_DISPLAY.RECIPIENT_ACCOUNT,
+              mode: 'RECIPIENT_ACCOUNT',
               ...(selections.sendRecipient?.address ? {} : { title: 'Select a Recipient Account' }),
               logoURL: selections.sendRecipient?.iconSrc,
               symbol: selections.sendRecipient?.symbol,
@@ -2603,7 +2604,7 @@ function MeritWalletInner({
                 // SponsorStakingListPanel itself self-gates on that same id
                 // (see its own `panelId` default) and is mounted unconditionally
                 // below, so no separate usePanelVisible check is needed here.
-                onUnstake: () => { setStakingListMode({ kind: 'unstake' }); openPanel(SP_COIN_DISPLAY.SPONSOR_STAKING_LIST, 'MeritWallet:unstakeAllSponsorships'); },
+                onUnstake: () => { setStakingListMode({ kind: 'unstake' }); openPanel('SPONSOR_STAKING_LIST', 'MeritWallet:unstakeAllSponsorships'); },
               })
             : React.createElement(WalletConfigPanel, {
                 openTarget,
@@ -2641,25 +2642,25 @@ function MeritWalletInner({
                 // 2026-11-23 (owner): the Trading Engines boxes show what the Swap tab really draws (the engine's panels in the panel tree), not a host's copy that can fall behind; a host's handler still runs, and without one the box turns the engine's panels on/off itself
                 uniSelectVisible: uniPanelVisible,
                 onUniswapEngineChange: (checked: boolean) => {
-                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_BUY_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible('UNI_BUY_SELECT_PANEL', checked, 'WalletConfig:uniswapEngine');
                   // 2026-12-10 (owner: the engine boxes must survive a reload): the engine's own token drop-down is a child too; left on, the boot's ancestor rule opens the engine again from it (the 0x box already did this)
-                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_TOKEN_SELECT_DROP_DOWN, checked, 'WalletConfig:uniswapEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_RECIPIENT_SELECT_PANEL, checked, 'WalletConfig:uniswapEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.UNI_SPONSOR_CONNECT_TRADE_BUTTON, checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible('UNI_TOKEN_SELECT_DROP_DOWN', checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible('UNI_TRADE_BUTTON', checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible('UNI_RECIPIENT_SELECT_PANEL', checked, 'WalletConfig:uniswapEngine');
+                  setRealPanelVisible('UNI_SPONSOR_CONNECT_TRADE_BUTTON', checked, 'WalletConfig:uniswapEngine');
                   onConfigUniswapEngineChange?.(checked);
                 },
                 oneInchEngineVisible: oneInchPanelVisible,
                 onOneInchEngineChange: (checked: boolean) => {
-                  for (const panel of [SP_COIN_DISPLAY.ONE_INCH_BUY_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_TOKEN_SELECT_DROP_DOWN, SP_COIN_DISPLAY.ONE_INCH_TRADE_BUTTON, SP_COIN_DISPLAY.ONE_INCH_RECIPIENT_SELECT_PANEL, SP_COIN_DISPLAY.ONE_INCH_SPONSOR_CONNECT_TRADE_BUTTON]) setRealPanelVisible(panel, checked, 'WalletConfig:oneInchEngine');
+                  for (const panel of ['ONE_INCH_BUY_SELECT_PANEL', 'ONE_INCH_TOKEN_SELECT_DROP_DOWN', 'ONE_INCH_TRADE_BUTTON', 'ONE_INCH_RECIPIENT_SELECT_PANEL', 'ONE_INCH_SPONSOR_CONNECT_TRADE_BUTTON'] as const) setRealPanelVisible(panel, checked, 'WalletConfig:oneInchEngine');
                 },
                 zeroXEngineVisible: zeroXVisible,
                 on0xEngineChange: (checked: boolean) => {
-                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_BUY_SELECT_PANEL, checked, 'WalletConfig:zeroXEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_TOKEN_SELECT_DROP_DOWN, checked, 'WalletConfig:zeroXEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_TRADE_BUTTON, checked, 'WalletConfig:zeroXEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_RECIPIENT_SELECT_PANEL, checked, 'WalletConfig:zeroXEngine');
-                  setRealPanelVisible(SP_COIN_DISPLAY.ZERO_X_SPONSOR_CONNECT_TRADE_BUTTON, checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible('ZERO_X_BUY_SELECT_PANEL', checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible('ZERO_X_TOKEN_SELECT_DROP_DOWN', checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible('ZERO_X_TRADE_BUTTON', checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible('ZERO_X_RECIPIENT_SELECT_PANEL', checked, 'WalletConfig:zeroXEngine');
+                  setRealPanelVisible('ZERO_X_SPONSOR_CONNECT_TRADE_BUTTON', checked, 'WalletConfig:zeroXEngine');
                   onConfig0xEngineChange?.(checked);
                 },
                 resetPanelsContent: configResetPanelsContent,
@@ -2893,7 +2894,7 @@ function MeritWalletInner({
     // of exactly that screen (see its header comment), so both apps
     // now show the same list from the same account groups.
     React.createElement(AssetListSelectPanel, {
-      containerType: SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL,
+      containerType: 'ASSET_SELECT_LIST_PANEL',
       // WALLET_ACCOUNTS is the closest real match — its own doc
       // comment in enums.ts: "Local wallet account list (all known
       // accounts)... Used by the Send flow's recipient picker."
@@ -2965,7 +2966,7 @@ function MeritWalletInner({
         onAddWalletAccount: addAccountHost ? () => {
           // 2026-11-03 (owner request): "Manage Wallets and Accounts" opens the wallet list (Select Software Wallet). 2026-11-05 (owner): the wallet list is a child of LOCAL_ACCOUNT_WALLET_LIST, not of the Add menu, so the Add menu is not
           // opened under it and Back lands on the account list.
-          openPanel(SP_COIN_DISPLAY.WALLET_LIST_SELECT_PANEL, 'MeritWallet:openAddWalletAccount');
+          openPanel('WALLET_LIST_SELECT_PANEL', 'MeritWallet:openAddWalletAccount');
         } : onAddAccount ? () => { closeListOverlay(); onAddAccount(); } : undefined,
       }),
     });
@@ -2975,14 +2976,14 @@ function MeritWalletInner({
     const explorer = getNetworkConfiguration(chainId)?.explorerUrl;
     const items: NetworkRowMenuItem[] = [];
     if (explorer) items.push({ label: 'Discover', icon: React.createElement(Eye, { size: 14 }), onClick: () => imagePlatform.openUrl(explorer) });
-    items.push({ label: 'Edit', icon: React.createElement(Pencil, { size: 14 }), onClick: () => { setEditingChainId(chainId); openPanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'MeritWallet:networkRowMenu:edit'); } });
+    items.push({ label: 'Edit', icon: React.createElement(Pencil, { size: 14 }), onClick: () => { setEditingChainId(chainId); openPanel('IMPORT_NETWORK', 'MeritWallet:networkRowMenu:edit'); } });
     if (row.disabled) items.push({ label: 'Enable', icon: React.createElement(Ban, { size: 14 }), onClick: () => setNetworkDisabled(chainId, false) });
     else if (!row.isActive) items.push({ label: 'Disable', icon: React.createElement(Ban, { size: 14 }), onClick: () => setNetworkDisabled(chainId, true) });
     return items;
   };
   const renderNetworkList = () =>
     React.createElement(AssetListSelectPanel, {
-      containerType: SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL,
+      containerType: 'ASSET_SELECT_LIST_PANEL',
       // No real FEED_TYPE concept exists for a network list — this
       // enum has no NETWORK_LIST member. WALLET_ACCOUNTS reused as
       // a safe inert placeholder: it's not a MANAGE_* value, so
@@ -3052,7 +3053,7 @@ function MeritWalletInner({
         onToggleShowTestNets: () => setShowTestNets((prev) => !prev),
         showUnconnected,
         onToggleShowUnconnected: hideTodoNetworks ? undefined : () => setShowUnconnected((prev) => !prev),
-        onImportNetwork: () => { setEditingChainId(null); openPanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'MeritWallet:importNetworkButton'); },
+        onImportNetwork: () => { setEditingChainId(null); openPanel('IMPORT_NETWORK', 'MeritWallet:importNetworkButton'); },
       }),
     });
   // Declared here, not near activeChild above, because it needs
@@ -3101,15 +3102,15 @@ function MeritWalletInner({
           if (editingChainId != null) await editNetwork(editingChainId, network);
           else await addCustomNetwork(network);
           setEditingChainId(null);
-          closePanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'MeritWallet:importNetwork:saved');
+          closePanel('IMPORT_NETWORK', 'MeritWallet:importNetwork:saved');
         },
-        onCancel: () => { setEditingChainId(null); closePanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'NAV_POP:MeritWallet:importNetworkCancel'); },
+        onCancel: () => { setEditingChainId(null); closePanel('IMPORT_NETWORK', 'NAV_POP:MeritWallet:importNetworkCancel'); },
       })
     : null;
   // Back, and the setup's own Cancel, arm Config's resume first so Wallet Security is open again when Config is rebuilt
   const closeSecuritySetup = (reason: string) => {
     armSecurityResume();
-    closePanel(securityAuthenticatorVisible ? SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL : passwordSettingsVisible ? SP_COIN_DISPLAY.PASSWORD_SETTINGS : recoverySettingsVisible ? SP_COIN_DISPLAY.RECOVERY_SETTINGS : recoveryCodeVisible ? SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS : recoveryFileVisible ? SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS : recoveryPasskeyVisible ? SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS : recoveryQuestionsVisible ? SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS : SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, reason);
+    closePanel(securityAuthenticatorVisible ? 'SECURITY_AUTHENTICATOR_PANEL' : passwordSettingsVisible ? 'PASSWORD_SETTINGS' : recoverySettingsVisible ? 'RECOVERY_SETTINGS' : recoveryCodeVisible ? 'RECOVERY_CODE_SETTINGS' : recoveryFileVisible ? 'RECOVERY_FILE_SETTINGS' : recoveryPasskeyVisible ? 'RECOVERY_PASSKEY_SETTINGS' : recoveryQuestionsVisible ? 'RECOVERY_QUESTIONS_SETTINGS' : 'SECURITY_PASSKEY_PANEL', reason);
   };
   const securitySetupOverlay = securitySetupVisible && securitySetup
     ? React.createElement(SecuritySetupPage, {
@@ -3135,14 +3136,14 @@ function MeritWalletInner({
     : null;
   // a reload never lands on a setup page: whatever the saved stack says, both start closed (they sit past the Wallet Security password)
   useEffect(() => {
-    if (securityPasskeyVisible) closePanel(SP_COIN_DISPLAY.SECURITY_PASSKEY_PANEL, 'MeritWallet:securitySetup:bootClose');
-    if (securityAuthenticatorVisible) closePanel(SP_COIN_DISPLAY.SECURITY_AUTHENTICATOR_PANEL, 'MeritWallet:securitySetup:bootClose');
-    if (passwordSettingsVisible) closePanel(SP_COIN_DISPLAY.PASSWORD_SETTINGS, 'MeritWallet:securitySetup:bootClose');
-    if (recoverySettingsVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_SETTINGS, 'MeritWallet:securitySetup:bootClose');
-    if (recoveryCodeVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_CODE_SETTINGS, 'MeritWallet:securitySetup:bootClose');
-    if (recoveryFileVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_FILE_SETTINGS, 'MeritWallet:securitySetup:bootClose');
-    if (recoveryPasskeyVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_PASSKEY_SETTINGS, 'MeritWallet:securitySetup:bootClose');
-    if (recoveryQuestionsVisible) closePanel(SP_COIN_DISPLAY.RECOVERY_QUESTIONS_SETTINGS, 'MeritWallet:securitySetup:bootClose');
+    if (securityPasskeyVisible) closePanel('SECURITY_PASSKEY_PANEL', 'MeritWallet:securitySetup:bootClose');
+    if (securityAuthenticatorVisible) closePanel('SECURITY_AUTHENTICATOR_PANEL', 'MeritWallet:securitySetup:bootClose');
+    if (passwordSettingsVisible) closePanel('PASSWORD_SETTINGS', 'MeritWallet:securitySetup:bootClose');
+    if (recoverySettingsVisible) closePanel('RECOVERY_SETTINGS', 'MeritWallet:securitySetup:bootClose');
+    if (recoveryCodeVisible) closePanel('RECOVERY_CODE_SETTINGS', 'MeritWallet:securitySetup:bootClose');
+    if (recoveryFileVisible) closePanel('RECOVERY_FILE_SETTINGS', 'MeritWallet:securitySetup:bootClose');
+    if (recoveryPasskeyVisible) closePanel('RECOVERY_PASSKEY_SETTINGS', 'MeritWallet:securitySetup:bootClose');
+    if (recoveryQuestionsVisible) closePanel('RECOVERY_QUESTIONS_SETTINGS', 'MeritWallet:securitySetup:bootClose');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const addAccountOverlay = addFlowTop != null && addAccountHost
@@ -3151,11 +3152,11 @@ function MeritWalletInner({
   // docs/re-architect_WIP/meritMigration.txt row 14: the one account detail screen (avatar, profile table, Private Key row); the host's accountDetailHost says how a save is signed and how a key is revealed.
   const roleAccounts = roleContext?.apiCoreSyncedMembers?.accounts;
   const roleDetail = agentPanelVisible
-    ? { role: SP_COIN_DISPLAY.AGENT_ACCOUNT as const, account: roleAccounts?.agentAccount, empty: 'No agent selected.' }
+    ? { role: 'AGENT_ACCOUNT' as const, account: roleAccounts?.agentAccount, empty: 'No agent selected.' }
     : sponsorPanelVisible
-    ? { role: SP_COIN_DISPLAY.SPONSOR_ACCOUNT as const, account: roleAccounts?.selectedAccount, empty: 'No sponsor selected.' }
+    ? { role: 'SPONSOR_ACCOUNT' as const, account: roleAccounts?.selectedAccount, empty: 'No sponsor selected.' }
     : recipientPanelVisible
-    ? { role: SP_COIN_DISPLAY.RECIPIENT_ACCOUNT as const, account: roleAccounts?.recipientAccount, empty: 'No recipient selected.' }
+    ? { role: 'RECIPIENT_ACCOUNT' as const, account: roleAccounts?.recipientAccount, empty: 'No recipient selected.' }
     : undefined;
   // The active account's detail: the address picked from a list, else the active account (the panel opened from the header).
   const detailAddress = accountDetailAddress ?? String((activeAccountForDetail as { address?: string } | undefined)?.address ?? '').trim() ?? undefined;
@@ -3183,8 +3184,8 @@ function MeritWalletInner({
           if (message) accountNoticeStore.publish(message, [address]);
           setAccountDetailAddress(null);
           // 2026-11-11 (owner): by name, never a pop of whatever is on top: the stack held MESSAGE_PANEL and ACCOUNT_PANEL, and a single pop left ACCOUNT_PANEL listed under the list we landed on
-          closePanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'NAV_CLOSE:MeritWallet:accountRemoved');
-          closePanel(SP_COIN_DISPLAY.ACCOUNT_PANEL, 'NAV_CLOSE:MeritWallet:accountRemoved');
+          closePanel('MESSAGE_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved');
+          closePanel('ACCOUNT_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved');
         },
       }
     : hostForDetail;
@@ -3197,7 +3198,7 @@ function MeritWalletInner({
     : accountDetailVisible && detailAddress
     ? React.createElement(AccountDetailScreen, {
         account: { address: detailAddress, ...(accountDetail?.address === detailAddress ? { name: accountDetail.name, symbol: accountDetail.symbol, logoURL: accountDetail.avatarSrc } : {}) } as spCoinAccount,
-        role: SP_COIN_DISPLAY.ACTIVE_ACCOUNT,
+        role: 'ACTIVE_ACCOUNT',
         host: detailHost,
       })
     // 2026-11-09 (owner: a panel open in the tree must not be blank): ACCOUNT_PANEL with no address to show (nothing picked, no active account) says so, as the role panels do
@@ -3238,7 +3239,7 @@ function MeritWalletInner({
   // 2026-10-03, on request ("whenever displaying the PASSWORD_PANEL, never
   // display AGENT_HEADER_PANEL") — shared by the password overlay below and the
   // agent header's render site, so both follow the one condition.
-  const passwordPanelShowing = !!walletLocked || activeMainOverlay === SP_COIN_DISPLAY.PASSWORD_PANEL;
+  const passwordPanelShowing = !!walletLocked || activeMainOverlay === 'PASSWORD_PANEL';
   const enrolledRecoveryMethods = recoveryMethods ?? [];
   const loginPanelDebug = React.useRef<Record<string, unknown>>({});
   loginPanelDebug.current = {
@@ -3253,7 +3254,7 @@ function MeritWalletInner({
     recoveryMethods: enrolledRecoveryMethods.map(({ id, type }) => ({ id, type })),
     wholeVaultRecoveryAvailable: enrolledRecoveryMethods.some((method) => method.id === 'phrase' && method.type === 'phrase')
       && enrolledRecoveryMethods.some((method) => method.id === 'recovery-code' && method.type === 'recovery-code'),
-    staleLoginPanel: walletLocked === false && activeMainOverlay === SP_COIN_DISPLAY.PASSWORD_PANEL,
+    staleLoginPanel: walletLocked === false && activeMainOverlay === 'PASSWORD_PANEL',
   };
   React.useEffect(() => {
     meritDebug.setSection('loginPanel', () => loginPanelDebug.current);
@@ -3267,10 +3268,10 @@ function MeritWalletInner({
   // restored session and cover a wallet that is already unlocked. Pop that
   // stale overlay once the host has explicitly reported the unlocked state.
   React.useEffect(() => {
-    if (walletLocked !== false || activeMainOverlay !== SP_COIN_DISPLAY.PASSWORD_PANEL) return;
+    if (walletLocked !== false || activeMainOverlay !== 'PASSWORD_PANEL') return;
     loginPanelDebug.current = { ...loginPanelDebug.current, cleanup: 'popped stale login panel while wallet was unlocked' };
     engineTrace('MeritWallet:staleLoginPanelCleanup', loginPanelDebug.current);
-    closePanel(SP_COIN_DISPLAY.PASSWORD_PANEL, 'NAV_POP:MeritWallet:staleUnlockedPasswordPanel');
+    closePanel('PASSWORD_PANEL', 'NAV_POP:MeritWallet:staleUnlockedPasswordPanel');
   }, [walletLocked, activeMainOverlay, closePanel]);
   const passwordOverlay =
     passwordPanelShowing && recoveryPhrase && securitySetup && setupStage === 'warning'
@@ -3390,22 +3391,22 @@ function MeritWalletInner({
     previewTokenAddress,
     networkDetailOverlay: networkDetailOverlay != null,
     walletPanelOverlay: walletPanelOverlay != null,
-    activeChild: activeChild != null ? SP_COIN_DISPLAY[activeChild] : null,
+    activeChild: activeChild != null ? activeChild : null,
     listOverlay: listOverlay != null,
   });
   // the remote's account selector sits above every other open screen (add-wallet flow, wallet list, detail views) until Done / Cancel
   // the selector sits above whatever screens were open when it started (the wallet list is one of them); only an add / manage screen opened AFTER it started, from its own Manage button, goes above it
-  const remoteStart = useRef<{ top?: SP_COIN_DISPLAY; menu: boolean }>({ menu: false });
+  const remoteStart = useRef<{ top?: PanelName; menu: boolean }>({ menu: false });
   const remoteWasOpen = useRef(false);
   if (remoteSelection && !remoteWasOpen.current) remoteStart.current = { top: addFlowTop, menu: addMenuVisible };
   remoteWasOpen.current = !!remoteSelection;
   const addFlowOpenedSinceRemote = addFlowTop !== remoteStart.current.top || (addMenuVisible && !remoteStart.current.menu);
   const remoteOverlay = remoteSelection && !addFlowOpenedSinceRemote ? renderAccountManagement() : null;
-  const validateRemoteVisible = usePanelVisible(SP_COIN_DISPLAY.VALIDATE_REMOTE_CONNECT);
+  const validateRemoteVisible = usePanelVisible('VALIDATE_REMOTE_CONNECT');
   const approvalPending = !!approvalPage;
   useEffect(() => {
-    if (approvalPending) openPanel(SP_COIN_DISPLAY.VALIDATE_REMOTE_CONNECT, 'MeritWallet:approvalPage:open');
-    else closePanel(SP_COIN_DISPLAY.VALIDATE_REMOTE_CONNECT, 'MeritWallet:approvalPage:close');
+    if (approvalPending) openPanel('VALIDATE_REMOTE_CONNECT', 'MeritWallet:approvalPage:open');
+    else closePanel('VALIDATE_REMOTE_CONNECT', 'MeritWallet:approvalPage:close');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [approvalPending]);
   const approvalOverlay = approvalPage && validateRemoteVisible && !passwordOverlay ? approvalPage.element : null;
@@ -3504,10 +3505,10 @@ function MeritWalletInner({
           ? 'Select Active Wallet Account'
           : activeListMode === 'network'
             ? 'Select Network'
-            : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_RECIPIENT_LIST
+            : listPanelOpen && activeChild === 'REMOTE_ACCOUNT_RECIPIENT_LIST'
             // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
             ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
-            : listPanelOpen && activeChild === SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST
+            : listPanelOpen && activeChild === 'REMOTE_ACCOUNT_AGENT_LIST'
             ? 'Select Active Agent Account'
             : activeTab === 'SWAP'
           ? 'Trading Station'
@@ -3554,7 +3555,7 @@ function MeritWalletInner({
                   : securitySetupVisible
                   ? () => closeSecuritySetup('NAV_POP:MeritWallet:securitySetupBack')
                   : importNetworkVisible
-                  ? () => { setEditingChainId(null); closePanel(SP_COIN_DISPLAY.IMPORT_NETWORK, 'NAV_POP:MeritWallet:importNetworkBack'); }
+                  ? () => { setEditingChainId(null); closePanel('IMPORT_NETWORK', 'NAV_POP:MeritWallet:importNetworkBack'); }
                   : addFlowTop != null
                     ? () => closePanel(addFlowTop, 'NAV_POP:MeritWallet:addFlowBack')
                     // 2026-10-28, real bug fix (live report, Test page:
@@ -3631,7 +3632,7 @@ function MeritWalletInner({
         />
       )}
       {!passwordPanelShowing && (
-      <PanelGate panel={SP_COIN_DISPLAY.WALLET_NETWORK_HEADER}>
+      <PanelGate panel={'WALLET_NETWORK_HEADER'}>
         <WalletNetworkHeader
           mode="normal"
           leftSlot={
@@ -3659,7 +3660,7 @@ function MeritWalletInner({
               onSelectClick={() => toggleList('network')}
               // 2026-11-24 (owner): a single click on the header image no longer opens NETWORK_PANEL; only a press and hold (or a right click) does
               onIconOpened={activeNetworkRow ? () => { onNetworkIconClick?.(activeNetworkRow.id); } : undefined}
-              chevronUp={activeListMode === 'network' || activeChild === SP_COIN_DISPLAY.NETWORK_LIST}
+              chevronUp={activeListMode === 'network' || activeChild === 'NETWORK_LIST'}
             />
           }
           titleBadgeSrc={titleBadgeSrc}
@@ -3682,7 +3683,7 @@ function MeritWalletInner({
           keep the account row mounted and hide it, rather than unmounting and
           re-running its onIconClick/onSelectClick wiring on every toggle. */}
       {!passwordPanelShowing && (
-      <PanelGate panel={SP_COIN_DISPLAY.WALLET_ACCOUNT_HEADER}>
+      <PanelGate panel={'WALLET_ACCOUNT_HEADER'}>
         <WalletAccountHeader
           icon={activeAccountEntry?.icon}
           address={activeAccountEntry?.address}
@@ -3730,7 +3731,7 @@ function MeritWalletInner({
             AccountPanelContent) already gate them; this render site did not. */}
         {/* 2026-10-13 (owner request): no title row ("Account Login" / "Create Account") under the grey header on the login screen: the grey header already says it. */}
         {!passwordPanelShowing && (
-        <PanelGate panel={SP_COIN_DISPLAY.PANEL_TITLE}>
+        <PanelGate panel={'PANEL_TITLE'}>
         <PanelTitle
           title={panelTitle}
           onMenuClick={handleMenuClick}
@@ -3910,12 +3911,12 @@ function MeritWalletWired(props: MeritWalletProps) {
   const { openPanel: openWalletListPanel } = usePanelTree();
   // the running app's own "Add Account(s)": the Add menu (Add Wallet Authenticator or Account)
   const openAddMenu = useCallback(() => {
-    openWalletListPanel(SP_COIN_DISPLAY.ADD_WALLET_ACCOUNT, 'MeritWallet:addAccounts:addMenu');
+    openWalletListPanel('ADD_WALLET_ACCOUNT', 'MeritWallet:addAccounts:addMenu');
   }, [openWalletListPanel]);
   // 2026-11-12 (owner): the drop-down's choices open their screen directly (the Add menu is gone); the Add screens are leaves of ADD_WALLET_ACCOUNT, which stays under them
   const openAddLeaf = useCallback((leaf: 'createAccount' | 'importAccount' | 'importWallet') => {
-    openWalletListPanel(SP_COIN_DISPLAY.ADD_WALLET_ACCOUNT, 'MeritWallet:addAccounts:leaf');
-    openWalletListPanel(leaf === 'createAccount' ? SP_COIN_DISPLAY.CREATE_ACCOUNT : leaf === 'importAccount' ? SP_COIN_DISPLAY.IMPORT_AN_ACCOUNT : SP_COIN_DISPLAY.IMPORT_A_WALLET, 'MeritWallet:addAccounts:leaf');
+    openWalletListPanel('ADD_WALLET_ACCOUNT', 'MeritWallet:addAccounts:leaf');
+    openWalletListPanel(leaf === 'createAccount' ? 'CREATE_ACCOUNT' : leaf === 'importAccount' ? 'IMPORT_AN_ACCOUNT' : 'IMPORT_A_WALLET', 'MeritWallet:addAccounts:leaf');
   }, [openWalletListPanel]);
   const approverHost = useMemo<ApproverHost | undefined>(
     () => {
@@ -3982,7 +3983,7 @@ function MeritWalletWired(props: MeritWalletProps) {
     const missingId = approvers.noticeWalletId;
     const installUrl = missingId && /is not installed/i.test(approvers.notice) ? (approverHost?.installUrl?.(missingId as AuthenticatorId) ?? (/metamask/i.test(missingId) ? 'https://metamask.io/download/' : undefined)) : undefined;
     setApproverError({ errCode: 0, msg: approvers.notice + (wallet ? String.fromCharCode(10) + 'Wallet: ' + wallet : ''), source: 'Active Account Selection', status: STATUS.MESSAGE_ERROR, ...(installUrl ? { installUrl, installLabel: `Install ${wallet ?? 'wallet'}` } : {}) });
-    openApproverPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'MeritWallet:approverNotice');
+    openApproverPanel('MESSAGE_PANEL', 'MeritWallet:approverNotice');
     approvers.clearNotice();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fires on a new notice only
   }, [approvers.notice]);

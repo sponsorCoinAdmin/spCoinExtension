@@ -1,5 +1,5 @@
 import React from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { type DetailAvatarProps } from './DetailImageBlock';
 export type { DetailAvatarProps };
 /** 2026-11-09 (owner): the space (px) kept clear around the image inside its box when a screen does not set its own: 20 above, 5 below, 20 left and right. */
@@ -12,8 +12,8 @@ export declare const DEFAULT_IMAGE_BUFFER: {
 };
 export interface DetailScreenLayoutProps {
     /** The panel's own flags (ACCOUNT_LOGO / ACCOUNT_META_DATA, TOKEN_LOGO / TOKEN_META_DATA, ...). */
-    logoFlag: SP_COIN_DISPLAY;
-    metaFlag: SP_COIN_DISPLAY;
+    logoFlag: PanelName;
+    metaFlag: PanelName;
     /** The element ids of the two blocks (the panel tree and the tests find them by id). */
     logoId: string;
     metaId: string;

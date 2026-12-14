@@ -15,7 +15,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { defaultStaticImage, previewNetworkStore, useExchangeContext, usePanelVisible, usePreviewNetworkChainId, } from '@sponsorcoin/spcoin-exchange-engine';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import { getNetworkMetaData } from '@sponsorcoin/spcoin-panels';
@@ -23,7 +23,7 @@ import MetaDetailScreen from './account/MetaDetailScreen';
 import { useWalletData } from './walletData';
 import RpcSpeedPicker from './chain/RpcSpeedPicker';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true });
+addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
 addPageMapping('NETWORK_META_DATA', { parent: 'NETWORK_PANEL', defaultVisible: true });
 addPageMapping('NETWORK_LOGO', { parent: 'NETWORK_PANEL', defaultVisible: true });
 /** A NetworkElement for a chain id straight from the registry (the default for previewing a chain other than the live one). */
@@ -58,7 +58,7 @@ export function useLiveNetworkFromContext() {
     return { network, chainId };
 }
 export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkFromContext }) {
-    const vNetworkPanel = usePanelVisible(SP_COIN_DISPLAY.NETWORK_PANEL);
+    const vNetworkPanel = usePanelVisible('NETWORK_PANEL');
     const { resolveNetwork, loadNetworkInfo } = useWalletData();
     const { network: liveNetwork, chainId: liveChainId } = useLiveNetwork();
     const previewChainId = usePreviewNetworkChainId();
@@ -121,5 +121,5 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
     // 2026-12-06 (owner: a throttle in Config): how fast the wallet may ask this network's server
     rows.push({ label: 'Request speed', value: _jsx(RpcSpeedPicker, { rpcUrl: (resolvedNetwork.rpcUrl ?? '').toString() }) });
     // 2026-11-09 (owner): drawn by the shared read-only screen, the twin of the Account Details screen. Network logos are already complete, self-contained circular brand marks with real transparent padding, so no navy fill behind them.
-    return (_jsx(MetaDetailScreen, { screenId: "NETWORK_PANEL", logoFlag: SP_COIN_DISPLAY.NETWORK_LOGO, metaFlag: SP_COIN_DISPLAY.NETWORK_META_DATA, logoId: "NETWORK_LOGO", metaId: "NETWORK_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Network Meta", imageKind: "network", rows: rows, fitImageShape: true }));
+    return (_jsx(MetaDetailScreen, { screenId: "NETWORK_PANEL", logoFlag: 'NETWORK_LOGO', metaFlag: 'NETWORK_META_DATA', logoId: "NETWORK_LOGO", metaId: "NETWORK_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Network Meta", imageKind: "network", rows: rows, fitImageShape: true }));
 }

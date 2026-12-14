@@ -6,27 +6,26 @@
 //   WalletAccountListVisible = the wallet's list panel (ASSET_SELECT_LIST_PANEL) is open AND LOCAL_ACCOUNT_WALLET_LIST, or any panel nested under it (isSubChildOf, spcoin-common), is visible.
 // It reads the panel tree itself: the host passes no chevron state, so the pill cannot disagree with what is drawn.
 import React, { useSyncExternalStore } from 'react';
-import { SP_COIN_DISPLAY, PARENT_OF, isSubChildOf } from '@sponsorcoin/spcoin-common/panels';
+import { PARENT_OF, isSubChildOf, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { panelNav, engineTrace, useSelectedAccount, buildSpCoinAccount } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 
 /** LOCAL_ACCOUNT_WALLET_LIST and everything nested under it, any depth. */
-const ACCOUNT_LIST_PANELS: readonly SP_COIN_DISPLAY[] = [
-  SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST,
-  ...Object.keys(PARENT_OF)
-    .map((id) => Number(id) as SP_COIN_DISPLAY)
-    .filter((id) => isSubChildOf(SP_COIN_DISPLAY.LOCAL_ACCOUNT_WALLET_LIST, id)),
+const ACCOUNT_LIST_PANELS: readonly PanelName[] = [
+  'LOCAL_ACCOUNT_WALLET_LIST',
+  ...(Object.keys(PARENT_OF) as PanelName[])
+    .filter((id) => isSubChildOf('LOCAL_ACCOUNT_WALLET_LIST', id)),
 ];
 
 const readWalletAccountListVisible = (): boolean =>
-  panelNav.getPanelSnapshot(SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL) &&
+  panelNav.getPanelSnapshot('ASSET_SELECT_LIST_PANEL') &&
   ACCOUNT_LIST_PANELS.some((panel) => panelNav.getPanelSnapshot(panel));
 
 /** WalletAccountListVisible (see the header comment). */
 export function useWalletAccountListVisible(): boolean {
   return useSyncExternalStore(
     (callback) => {
-      const unsubscribers = [SP_COIN_DISPLAY.ASSET_SELECT_LIST_PANEL, ...ACCOUNT_LIST_PANELS].map((panel) => panelNav.subscribePanel(panel, callback));
+      const unsubscribers = (['ASSET_SELECT_LIST_PANEL', ...ACCOUNT_LIST_PANELS] as PanelName[]).map((panel) => panelNav.subscribePanel(panel, callback));
       return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
     },
     readWalletAccountListVisible,

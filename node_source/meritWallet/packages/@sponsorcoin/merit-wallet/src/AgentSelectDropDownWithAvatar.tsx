@@ -4,13 +4,13 @@
 // the account panel on click (spcoin-panels' AccountAvatarWithOpen), so a host no longer has to write the adapter.
 'use client';
 
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { AccountAvatarWithOpen } from '@sponsorcoin/spcoin-panels';
 import ConnectedAgentSelectDropDown from './AgentSelectDropDown';
 
 interface Props {
-  panelGateId?: SP_COIN_DISPLAY | null;
+  panelGateId?: PanelName | null;
   label?: string;
   addrPrePostSize?: number;
   /** Accepted and ignored, so existing callers do not change. */
@@ -23,7 +23,7 @@ export default function AgentSelectDropDownWithAvatar({ panelGateId, label = 'Se
       panelGateId={panelGateId}
       label={label}
       addrPrePostSize={addrPrePostSize}
-      renderAccountAvatar={(account) => <AccountAvatarWithOpen account={account} mode={SP_COIN_DISPLAY.AGENT_ACCOUNT} className="" style={panelPartsStyle.avatarFill} roleLabel="AGENT" />}
+      renderAccountAvatar={(account) => <AccountAvatarWithOpen account={account} mode={'AGENT_ACCOUNT'} className="" style={panelPartsStyle.avatarFill} roleLabel="AGENT" />}
     />
   );
 }

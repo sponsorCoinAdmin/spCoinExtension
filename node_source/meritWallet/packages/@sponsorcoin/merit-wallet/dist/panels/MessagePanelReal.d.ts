@@ -1,5 +1,5 @@
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import React, { type ReactNode } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { ErrorMessage, MessageAccountEntry, MessageTokenEntry } from '@sponsorcoin/spcoin-common/context';
 import type { ApprovalRequestInfo } from '../vault/approvals';
 /**
@@ -56,7 +56,7 @@ export interface MessagePanelAcknowledgement {
 /** How long a shown private key stays on screen (docs/design/meritWalletDesign.txt appendix A P1). */
 export declare const KEY_SHOW_MS = 30000;
 export interface MessagePanelRealProps {
-    panelId?: SP_COIN_DISPLAY;
+    panelId?: PanelName;
     errorMessage: ErrorMessage | undefined;
     renderAccountRow: (entry: MessageAccountEntry, index: number) => ReactNode;
     renderTokenRow: (entry: MessageTokenEntry, index: number) => ReactNode;

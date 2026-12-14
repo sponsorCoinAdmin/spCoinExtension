@@ -4,10 +4,10 @@
 // (the engine's registered transfer hook, useHostTransfer); refreshing balances after a send is the host's too (the web app's transfer hook does it), so nothing here depends on the web.
 'use client';
 
+
 import { useState, useCallback } from 'react';
 import { parseUnits } from 'viem';
 import type { Address } from 'viem';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { PANEL_GAP, panelPartsStyle, panelBoxStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import {
   describeEthersError,
@@ -92,7 +92,7 @@ export default function SendComponent() {
             to: toAccount ? { address: toAccount.address, account: toAccount } : undefined,
           }),
         );
-        openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SendComponent:handleSend:success');
+        openPanel('MESSAGE_PANEL', 'SendComponent:handleSend:success');
         // A confirmed send clears the amount, so the tab behind the receipt is ready for the next one (2026-10-10, same as the swap).
         setAmount('0');
       }
@@ -105,7 +105,7 @@ export default function SendComponent() {
           from: fromAccount ? { address: fromAccount.address, account: fromAccount } : undefined,
         }),
       );
-      openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SendComponent:handleSend:error');
+      openPanel('MESSAGE_PANEL', 'SendComponent:handleSend:error');
     } finally {
       setIsPending(false);
     }
@@ -141,11 +141,11 @@ export default function SendComponent() {
     // own header comment for the full trace).
     <div style={mergeStyles(panelPartsStyle.sendColumn, panelBoxStyle.gap(PANEL_GAP))}>
       <ComponentMarker path="components/views/RadioOverlayPanels/SendComponent.tsx" />
-      <PanelGate panel={SP_COIN_DISPLAY.SEND_SELECT_PANEL}>
+      <PanelGate panel={'SEND_SELECT_PANEL'}>
         <SendLayoutContainer amount={amount} onAmountChange={setAmount} />
       </PanelGate>
 
-      <PanelGate panel={SP_COIN_DISPLAY.SEND_BUTTON}>
+      <PanelGate panel={'SEND_BUTTON'}>
         <SendButton
           amount={amount}
           decimals={tokenDecimals}

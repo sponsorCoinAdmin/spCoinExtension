@@ -1,6 +1,6 @@
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 interface Props {
-    panelGateId?: SP_COIN_DISPLAY | null;
+    panelGateId?: PanelName | null;
     label?: string;
     addrPrePostSize?: number;
     /** Accepted and ignored, so existing callers do not change. */

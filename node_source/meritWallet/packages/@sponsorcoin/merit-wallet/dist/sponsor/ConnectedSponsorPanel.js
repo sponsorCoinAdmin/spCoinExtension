@@ -7,7 +7,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import React from 'react';
 import { usePlatform } from '../platform/platform';
-import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { AccountAvatarWithOpen, RecipientSelectDropDownHosted, SponsorPanelController } from '@sponsorcoin/spcoin-panels';
 import { recipientAvatarStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ConfirmPopup, noConfirmHost } from '../trade/tradeHost';
@@ -15,7 +14,7 @@ export default function ConnectedSponsorPanel({ host }) {
     const useConfirmHost = host?.useConfirmHost ?? noConfirmHost;
     const platform = usePlatform();
     const slots = React.useMemo(() => ({
-        renderRecipientAvatar: (account) => _jsx(AccountAvatarWithOpen, { account: account, mode: SP.RECIPIENT_ACCOUNT, style: recipientAvatarStyle }),
+        renderRecipientAvatar: (account) => _jsx(AccountAvatarWithOpen, { account: account, mode: 'RECIPIENT_ACCOUNT', style: recipientAvatarStyle }),
         onRecipientSiteClick: (href) => {
             if (host?.onRecipientSiteClick)
                 host.onRecipientSiteClick(href);
@@ -23,7 +22,7 @@ export default function ConnectedSponsorPanel({ host }) {
                 platform.openUrl(href);
         },
         confirmPopup: (popupProps) => _jsx(ConfirmPopup, { popupProps: popupProps, useConfirmHost: useConfirmHost }),
-        recipientDropDown: (collapseKey) => (_jsx(RecipientSelectDropDownHosted, { panelGateId: SP.STAKED_RECIPIENT_SELECT_DROP_DOWN, collapseKey: collapseKey })),
+        recipientDropDown: (collapseKey) => (_jsx(RecipientSelectDropDownHosted, { panelGateId: 'STAKED_RECIPIENT_SELECT_DROP_DOWN', collapseKey: collapseKey })),
     }), 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [host?.onRecipientSiteClick, useConfirmHost, platform]);

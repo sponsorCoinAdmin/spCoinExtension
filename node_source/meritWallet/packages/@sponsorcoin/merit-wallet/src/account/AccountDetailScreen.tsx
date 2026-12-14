@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@sponsorcoin/spcoin-common/styles';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
 import { takePendingAccountRole, subscribeAccountRole } from '@sponsorcoin/spcoin-exchange-engine';
@@ -55,18 +55,18 @@ export interface AccountDetailHost {
   onAccountRemoved?(address: string, message?: string): void;
 }
 
-export type AccountDetailRole = SP_COIN_DISPLAY.ACTIVE_ACCOUNT | SP_COIN_DISPLAY.SPONSOR_ACCOUNT | SP_COIN_DISPLAY.RECIPIENT_ACCOUNT | SP_COIN_DISPLAY.AGENT_ACCOUNT;
+export type AccountDetailRole = 'ACTIVE_ACCOUNT' | 'SPONSOR_ACCOUNT' | 'RECIPIENT_ACCOUNT' | 'AGENT_ACCOUNT';
 
 /** The avatar and table flags of a role: each role has its own pair, so toggling one in the panel tree does not affect the others. */
-export function flagsForRole(role: AccountDetailRole | undefined): [SP_COIN_DISPLAY, SP_COIN_DISPLAY] {
-  if (role === SP_COIN_DISPLAY.AGENT_ACCOUNT) return [SP_COIN_DISPLAY.AGENT_LOGO, SP_COIN_DISPLAY.AGENT_META_DATA];
-  if (role === SP_COIN_DISPLAY.SPONSOR_ACCOUNT) return [SP_COIN_DISPLAY.SPONSOR_LOGO, SP_COIN_DISPLAY.SPONSOR_META_DATA];
-  if (role === SP_COIN_DISPLAY.RECIPIENT_ACCOUNT) return [SP_COIN_DISPLAY.RECIPIENT_LOGO, SP_COIN_DISPLAY.RECIPIENT_META_DATA];
-  return [SP_COIN_DISPLAY.ACCOUNT_LOGO, SP_COIN_DISPLAY.ACCOUNT_META_DATA];
+export function flagsForRole(role: AccountDetailRole | undefined): [PanelName, PanelName] {
+  if (role === 'AGENT_ACCOUNT') return ['AGENT_LOGO', 'AGENT_META_DATA'];
+  if (role === 'SPONSOR_ACCOUNT') return ['SPONSOR_LOGO', 'SPONSOR_META_DATA'];
+  if (role === 'RECIPIENT_ACCOUNT') return ['RECIPIENT_LOGO', 'RECIPIENT_META_DATA'];
+  return ['ACCOUNT_LOGO', 'ACCOUNT_META_DATA'];
 }
 
 
-export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.ACTIVE_ACCOUNT, host }: { account: spCoinAccount | undefined; role?: AccountDetailRole; host: AccountDetailHost }) {
+export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', host }: { account: spCoinAccount | undefined; role?: AccountDetailRole; host: AccountDetailHost }) {
   const [logoFlag, metaDataFlag] = flagsForRole(role);
   const address = String(account?.address ?? '').trim();
   const symbol = account?.symbol;
@@ -151,7 +151,7 @@ export default function AccountDetailScreen({ account, role = SP_COIN_DISPLAY.AC
       screenId="ACCOUNT_INFO"
       tightGap
       onSubmit={submitAll}
-      activeBody={role === SP_COIN_DISPLAY.ACTIVE_ACCOUNT}
+      activeBody={role === 'ACTIVE_ACCOUNT'}
       resizeKey={String(role)}
       logoFlag={logoFlag}
       metaFlag={metaDataFlag}

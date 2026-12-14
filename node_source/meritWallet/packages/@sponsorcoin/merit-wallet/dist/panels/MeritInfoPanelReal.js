@@ -23,12 +23,11 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { infoPanelStyle, metaTableScaleStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useState } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { STATIC_MERIT_BADGE_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import ReadOnlyMetaDataTable from './ReadOnlyMetaDataTable';
 import { getMeritInfoMetaData, useTableDataScale, usePinchDataTable } from '@sponsorcoin/spcoin-panels';
-export default function MeritInfoPanelReal({ panelId = SP_COIN_DISPLAY.MERIT_INFO_PANEL, baseUrl = '', }) {
+export default function MeritInfoPanelReal({ panelId = 'MERIT_INFO_PANEL', baseUrl = '', }) {
     const vMeritInfoPanel = usePanelVisible(panelId);
     const [info, setInfo] = useState(undefined);
     // 2026-11-27 (owner: the About table follows the Data Table Size slider): the Config tab's Data Table Size zooms this table too, and a two-finger pinch on it moves the same slider

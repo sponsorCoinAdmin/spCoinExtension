@@ -5,6 +5,7 @@
 // the reason (shown disabled, docs/design/accountAuthDesign.txt section 17.2.7). Whatever is added is made the active account by the host's callback, never by this component (docs/design/accountAuthDesign.txt section 17.2.6: the app does not choose the active account).
 'use client';
 
+
 import { accountTableStyle, addAccountStyle } from '@sponsorcoin/spcoin-common/styles';
 import DetailScreenLayout from './DetailScreenLayout';
 import AccountFormPanel from './form/AccountFormPanel';
@@ -14,7 +15,6 @@ import { ImportWallet, ImportWalletForm, PrivateKeyField, WalletListPanel, useAd
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { panelNav, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { pendingApprovalMessageStore } from '../approval/pendingApprovalMessageStore';
-import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { firstAddressOfMnemonic, isValidMnemonic, normalizeMnemonic } from '../vault/walletAccounts';
 import type { AuthenticatorId } from '../auth/authenticator';
 import type { Wallet } from '../wallet/wallet';
@@ -125,7 +125,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
   useEffect(() => {
     if (!menuVisible) return undefined;
     const timer = setTimeout(() => {
-      if (panelNav.isVisible(SP.ADD_WALLET_ACCOUNT) && !panelNav.isVisible(SP.IMPORT_A_WALLET) && !panelNav.isVisible(SP.IMPORT_WALLET) && !panelNav.isVisible(SP.IMPORT_AN_ACCOUNT) && !panelNav.isVisible(SP.CREATE_ACCOUNT) && !panelNav.isVisible(SP.WALLET_LIST_SELECT_PANEL)) flow.clearAddWalletFlow('AddAccountFlow:noMenu');
+      if (panelNav.isVisible('ADD_WALLET_ACCOUNT') && !panelNav.isVisible('IMPORT_A_WALLET') && !panelNav.isVisible('IMPORT_WALLET') && !panelNav.isVisible('IMPORT_AN_ACCOUNT') && !panelNav.isVisible('CREATE_ACCOUNT') && !panelNav.isVisible('WALLET_LIST_SELECT_PANEL')) flow.clearAddWalletFlow('AddAccountFlow:noMenu');
     }, 0);
     return () => clearTimeout(timer);
   }, [menuVisible]);
@@ -261,7 +261,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
   const listed = useWalletListed();
   const { setErrorMessage } = useExchangeContext();
   const { openPanel, closePanel } = usePanelTree();
-  const messageVisible = usePanelVisible(SP.MESSAGE_PANEL);
+  const messageVisible = usePanelVisible('MESSAGE_PANEL');
   const warnedFor = useRef<string | null>(null);
   // the warning is answered only by its two buttons: closing it (the X, back) does nothing: the box stays checked and the wallet connected
   useEffect(() => {
@@ -283,7 +283,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
       const done = () => {
         warnedFor.current = null;
         pendingApprovalMessageStore.set(null);
-        closePanel(SP.MESSAGE_PANEL, 'AddAccountFlow:disconnectWarning:done');
+        closePanel('MESSAGE_PANEL', 'AddAccountFlow:disconnectWarning:done');
       };
       pendingApprovalMessageStore.set({
         requirePassword: false,
@@ -299,7 +299,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
         },
       });
       setErrorMessage({ errCode: 0, msg: `${name} is connected. Removing it from the account list will disconnect it.\n\nContinue?`, source: 'WalletListDisconnect', status: STATUS.WARNING });
-      openPanel(SP.MESSAGE_PANEL, 'AddAccountFlow:disconnectWarning');
+      openPanel('MESSAGE_PANEL', 'AddAccountFlow:disconnectWarning');
       return;
     }
     walletListedStore.set(slug, false);
@@ -310,7 +310,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
       {flow.walletListVisible && (
         <div style={addAccountStyle.listBleed}>
           {/* 2026-11-07 (owner): this wallet is not imported into itself, so its row is not listed */}
-          <WalletListPanel onSelect={() => undefined} wallets={walletSlugs.filter((slug) => slug !== nativeSlug)} listed={listed} onToggleListed={toggleListed} headerLabel="Remote Wallet" onImportWallet={() => openPanel(SP.IMPORT_WALLET, 'AddAccountFlow:importWalletButton')} />
+          <WalletListPanel onSelect={() => undefined} wallets={walletSlugs.filter((slug) => slug !== nativeSlug)} listed={listed} onToggleListed={toggleListed} headerLabel="Remote Wallet" onImportWallet={() => openPanel('IMPORT_WALLET', 'AddAccountFlow:importWalletButton')} />
           {error && <p style={addAccountStyle.error}>{error}</p>}
         </div>
       )}
@@ -343,8 +343,8 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
             event.preventDefault();
             onMainButton();
           }}
-          logoFlag={SP.ACCOUNT_LOGO}
-          metaFlag={SP.ACCOUNT_META_DATA}
+          logoFlag={'ACCOUNT_LOGO'}
+          metaFlag={'ACCOUNT_META_DATA'}
           logoId="ACCOUNT_LOGO"
           metaId="ACCOUNT_META_DATA"
           resizeKey="create"

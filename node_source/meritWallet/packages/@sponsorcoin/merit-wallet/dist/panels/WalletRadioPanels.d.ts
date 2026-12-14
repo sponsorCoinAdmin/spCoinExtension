@@ -1,5 +1,5 @@
 import React from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { type PanelName } from '@sponsorcoin/spcoin-common/panels';
 export interface WalletRadioPanelsProps {
     children: React.ReactNode;
     /** Optional: a MAIN_RADIO_OVERLAY_PANELS member to open (openPanel) when
@@ -8,6 +8,6 @@ export interface WalletRadioPanelsProps {
      *  by itself — but if NO radio panel is active at all (the group has no
      *  fallbackPanel of its own), MERIT_INFO_PANEL opens as the default so
      *  the body is never blank. */
-    activeRadioPanel?: SP_COIN_DISPLAY;
+    activeRadioPanel?: PanelName;
 }
 export default function WalletRadioPanels({ children, activeRadioPanel }: WalletRadioPanelsProps): React.JSX.Element;

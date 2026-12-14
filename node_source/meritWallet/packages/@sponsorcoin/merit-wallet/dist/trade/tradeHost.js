@@ -4,7 +4,6 @@
 // data and functions (TradeHost) and the component draws the confirm popup and the trade button. No host supplies a trade screen.
 'use client';
 import { jsx as _jsx } from "react/jsx-runtime";
-import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { usePriceAPI, useStepPanel } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountAvatarWithOpen, ExchangeButtonController, StakeConfirmPopup, TradeButtonSlot } from '@sponsorcoin/spcoin-panels';
 export const noConfirmHost = () => ({});
@@ -25,5 +24,5 @@ export function ConfirmPopup({ popupProps, useConfirmHost }) {
 export function ConnectedTradeButton({ host }) {
     const { isLoading } = usePriceAPI();
     const useConfirmHost = host?.useConfirmHost ?? noConfirmHost;
-    return (_jsx(TradeButtonSlot, { panelId: SP.ZERO_X_TRADE_BUTTON, children: _jsx(ExchangeButtonController, { isLoadingPrice: isLoading, renderConfirmPopup: (popupProps) => _jsx(ConfirmPopup, { popupProps: popupProps, useConfirmHost: useConfirmHost }) }) }));
+    return (_jsx(TradeButtonSlot, { panelId: 'ZERO_X_TRADE_BUTTON', children: _jsx(ExchangeButtonController, { isLoadingPrice: isLoading, renderConfirmPopup: (popupProps) => _jsx(ConfirmPopup, { popupProps: popupProps, useConfirmHost: useConfirmHost }) }) }));
 }

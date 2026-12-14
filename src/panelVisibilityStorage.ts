@@ -18,6 +18,8 @@
 
 import {
   panelNav,
+  controlByNames,
+  compareMode,
   parsePanelVisibilitySnapshot,
   parseMigrationMarkers,
   applyDefaultOnToSnapshot,
@@ -27,7 +29,11 @@ import {
   type PanelVisibilitySnapshot,
 } from '@sponsorcoin/spcoin-exchange-engine';
 
-import { PANEL_DEFS } from '@sponsorcoin/spcoin-common/panels';
+import { PANEL_DEFS, hydrateByName, snapshotByName, subscribePanelNames } from '@sponsorcoin/spcoin-common/panels';
+
+// 2026-12-14: the name-keyed system's own saved copy (same key as the web app). Its saved values win at boot; the numeric key is still written in compare mode and by the old system.
+const NAMES_KEY = 'spcoin_panel_visibility_names';
+let persistedNames: Record<string, boolean> | null = null;
 
 const STORAGE_KEY = 'spcoin_panel_visibility';
 
@@ -98,6 +104,7 @@ async function readLegacyDisplayPanelsForMigration(): Promise<[number, boolean][
 }
 
 function writePanelVisibility(snapshot: PanelVisibilitySnapshot): void {
+  if (controlByNames() && !compareMode()) return; // names are the authority: saved by name instead
   void chrome.storage.local.set({ [STORAGE_KEY]: snapshot }).catch((error) => {
     // Best-effort, same contract as every other write in this extension: a
     // failed write means this session's panel state doesn't survive the next
@@ -142,6 +149,19 @@ export function bootstrapPanelVisibility(
     legacyEntries,
   );
   panelNav.hydrate(merged);
+
+  try {
+    if (persistedNames) hydrateByName(persistedNames);
+  } catch {
+    // a bad saved value leaves the defaults
+  }
+  let last = JSON.stringify(snapshotByName());
+  subscribePanelNames(() => {
+    const now = JSON.stringify(snapshotByName());
+    if (now === last) return;
+    last = now;
+    void chrome.storage.local.set({ [NAMES_KEY]: JSON.parse(now) }).catch((error) => console.error('Failed to persist panel names:', error));
+  });
 }
 
 /** Convenience: performs both reads in parallel. Split out so
@@ -154,5 +174,12 @@ export async function readPanelVisibilityAndLegacy(): Promise<{
     readPanelVisibilityRaw(),
     readLegacyDisplayPanelsForMigration(),
   ]);
+  try {
+    const stored = await chrome.storage.local.get(NAMES_KEY);
+    const v = stored[NAMES_KEY];
+    persistedNames = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, boolean>) : null;
+  } catch {
+    persistedNames = null;
+  }
   return { persisted, legacy };
 }

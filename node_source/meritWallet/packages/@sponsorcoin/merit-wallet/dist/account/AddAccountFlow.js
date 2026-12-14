@@ -14,7 +14,6 @@ import { ImportWallet, ImportWalletForm, PrivateKeyField, WalletListPanel, useAd
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { panelNav, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { pendingApprovalMessageStore } from '../approval/pendingApprovalMessageStore';
-import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { firstAddressOfMnemonic, isValidMnemonic, normalizeMnemonic } from '../vault/walletAccounts';
 import { WALLET_SLUG_ID } from '../wallet/walletSlugs';
 import { addEntryReasons, readAddTargets } from '../wallet/addTarget';
@@ -63,7 +62,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
         if (!menuVisible)
             return undefined;
         const timer = setTimeout(() => {
-            if (panelNav.isVisible(SP.ADD_WALLET_ACCOUNT) && !panelNav.isVisible(SP.IMPORT_A_WALLET) && !panelNav.isVisible(SP.IMPORT_WALLET) && !panelNav.isVisible(SP.IMPORT_AN_ACCOUNT) && !panelNav.isVisible(SP.CREATE_ACCOUNT) && !panelNav.isVisible(SP.WALLET_LIST_SELECT_PANEL))
+            if (panelNav.isVisible('ADD_WALLET_ACCOUNT') && !panelNav.isVisible('IMPORT_A_WALLET') && !panelNav.isVisible('IMPORT_WALLET') && !panelNav.isVisible('IMPORT_AN_ACCOUNT') && !panelNav.isVisible('CREATE_ACCOUNT') && !panelNav.isVisible('WALLET_LIST_SELECT_PANEL'))
                 flow.clearAddWalletFlow('AddAccountFlow:noMenu');
         }, 0);
         return () => clearTimeout(timer);
@@ -215,7 +214,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
     const listed = useWalletListed();
     const { setErrorMessage } = useExchangeContext();
     const { openPanel, closePanel } = usePanelTree();
-    const messageVisible = usePanelVisible(SP.MESSAGE_PANEL);
+    const messageVisible = usePanelVisible('MESSAGE_PANEL');
     const warnedFor = useRef(null);
     // the warning is answered only by its two buttons: closing it (the X, back) does nothing: the box stays checked and the wallet connected
     useEffect(() => {
@@ -238,7 +237,7 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
             const done = () => {
                 warnedFor.current = null;
                 pendingApprovalMessageStore.set(null);
-                closePanel(SP.MESSAGE_PANEL, 'AddAccountFlow:disconnectWarning:done');
+                closePanel('MESSAGE_PANEL', 'AddAccountFlow:disconnectWarning:done');
             };
             pendingApprovalMessageStore.set({
                 requirePassword: false,
@@ -254,19 +253,19 @@ export default function AddAccountFlow({ host, onDone, wallet, activeAddress, na
                 },
             });
             setErrorMessage({ errCode: 0, msg: `${name} is connected. Removing it from the account list will disconnect it.\n\nContinue?`, source: 'WalletListDisconnect', status: STATUS.WARNING });
-            openPanel(SP.MESSAGE_PANEL, 'AddAccountFlow:disconnectWarning');
+            openPanel('MESSAGE_PANEL', 'AddAccountFlow:disconnectWarning');
             return;
         }
         walletListedStore.set(slug, false);
     };
-    return (_jsxs("div", { style: accountScreenVisible ? addAccountStyle.screenBare : addAccountStyle.screen, children: [flow.walletListVisible && (_jsxs("div", { style: addAccountStyle.listBleed, children: [_jsx(WalletListPanel, { onSelect: () => undefined, wallets: walletSlugs.filter((slug) => slug !== nativeSlug), listed: listed, onToggleListed: toggleListed, headerLabel: "Remote Wallet", onImportWallet: () => openPanel(SP.IMPORT_WALLET, 'AddAccountFlow:importWalletButton') }), error && _jsx("p", { style: addAccountStyle.error, children: error })] })), flow.importWalletPanelVisible && (
+    return (_jsxs("div", { style: accountScreenVisible ? addAccountStyle.screenBare : addAccountStyle.screen, children: [flow.walletListVisible && (_jsxs("div", { style: addAccountStyle.listBleed, children: [_jsx(WalletListPanel, { onSelect: () => undefined, wallets: walletSlugs.filter((slug) => slug !== nativeSlug), listed: listed, onToggleListed: toggleListed, headerLabel: "Remote Wallet", onImportWallet: () => openPanel('IMPORT_WALLET', 'AddAccountFlow:importWalletButton') }), error && _jsx("p", { style: addAccountStyle.error, children: error })] })), flow.importWalletPanelVisible && (
             // 2026-11-20 (owner request): IMPORT_WALLET, opened by the Import Wallet button under the wallet list: the MetaMask-style Secret Recovery Phrase page. Imports through the same host.importWallet the old page uses.
             _jsx(ImportWallet, { validate: isValidMnemonic, firstAddress: firstAddressOfMnemonic, error: error || (host.importWallet ? '' : unavailable.importWallet), isImporting: busy, onImport: (mnemonic) => void run(() => host.importWallet(normalizeMnemonic(mnemonic), target?.id)) })), flow.importWalletVisible && (_jsx(ImportWalletForm, { value: phrase, onChange: setPhrase, invalid: phraseInvalid, previewAddress: phrasePreview, error: error, isImporting: busy, onImport: () => void run(() => host.importWallet(normalizeMnemonic(phrase), target?.id)) })), accountScreenVisible && (
             // 2026-11-07 (owner: "we are removing redundancy here"): Create a Merit Account is the ACCOUNT DETAILS screen in add mode. 2026-11-09 (owner: one base): it is drawn by the same base layout (DetailScreenLayout) as Account Details, with its picture and its table passed in; its own small form is gone. The title is Add New Account and the button Add Account.
             _jsx(DetailScreenLayout, { screenId: "ACCOUNT_INFO", onSubmit: (event) => {
                     event.preventDefault();
                     onMainButton();
-                }, logoFlag: SP.ACCOUNT_LOGO, metaFlag: SP.ACCOUNT_META_DATA, logoId: "ACCOUNT_LOGO", metaId: "ACCOUNT_META_DATA", resizeKey: "create", toggleTrace: "AddAccountFlow:toggleAccountMeta", avatar: {
+                }, logoFlag: 'ACCOUNT_LOGO', metaFlag: 'ACCOUNT_META_DATA', logoId: "ACCOUNT_LOGO", metaId: "ACCOUNT_META_DATA", resizeKey: "create", toggleTrace: "AddAccountFlow:toggleAccountMeta", avatar: {
                     logoPreviewSrc: logoUrl,
                     connected: true,
                     isEditMode: true,

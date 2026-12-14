@@ -4,7 +4,6 @@
 // It only supplies the data: the wallet's icon and the rows of its account.json (name, type, website, description, chains, features).
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { getWalletAssetBaseUrl, walletAssetSlug, walletAssetUrl, useWalletAsset } from '@sponsorcoin/spcoin-panels';
 import { tokenRowPartStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import MetaDetailScreen from './MetaDetailScreen';
@@ -26,5 +25,5 @@ export default function WalletDetailScreen({ walletId, baseUrl = getWalletAssetB
         rows.push({ label: 'Supported chains', value: info.supportedChains.join(', ') });
     if (info.features?.length)
         rows.push({ label: 'Features', value: info.features.join(', ') });
-    return (_jsx(MetaDetailScreen, { screenId: "WALLET_PANEL", logoFlag: SP_COIN_DISPLAY.WALLET_LOGO, metaFlag: SP_COIN_DISPLAY.WALLET_META_DATA, logoId: "WALLET_LOGO", metaId: "WALLET_META_DATA", logoSrc: walletAssetUrl(slug, info.icon || 'wallet.png', baseUrl), logoAlt: info.name, toggleLabel: "Wallet Meta", imageKind: "wallet", rows: rows }));
+    return (_jsx(MetaDetailScreen, { screenId: "WALLET_PANEL", logoFlag: 'WALLET_LOGO', metaFlag: 'WALLET_META_DATA', logoId: "WALLET_LOGO", metaId: "WALLET_META_DATA", logoSrc: walletAssetUrl(slug, info.icon || 'wallet.png', baseUrl), logoAlt: info.name, toggleLabel: "Wallet Meta", imageKind: "wallet", rows: rows }));
 }

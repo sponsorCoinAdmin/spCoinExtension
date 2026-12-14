@@ -14,17 +14,17 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback } from 'react';
 import { FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { useExchangeContext, usePanelVisible, useOpenActiveListPanel, useAgentAccount, validateAccount, } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountAvatar, PanelGate } from '@sponsorcoin/spcoin-panels';
 import { AgentSelectDropDown as PortableAgentSelectDropDown } from './panels';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL' });
+addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES' });
 export default function ConnectedAgentSelectDropDown({ panelGateId, label = 'Select Agent', addrPrePostSize = 4, renderAccountAvatar, }) {
     const { exchangeContext } = useExchangeContext();
     const [agentAccount, setAgentAccount] = useAgentAccount();
     const { openActiveListPanel, closeActiveListPanel } = useOpenActiveListPanel();
-    const agentListVisible = usePanelVisible(SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST);
+    const agentListVisible = usePanelVisible('REMOTE_ACCOUNT_AGENT_LIST');
     const address = String(agentAccount?.address ?? '');
     // A real account with a deliberately blanked address is the "unselected" placeholder.
     const isUnselected = !!agentAccount && !address;
@@ -43,7 +43,7 @@ export default function ConnectedAgentSelectDropDown({ panelGateId, label = 'Sel
             // 2026-11-29: names the caller, so the list keeps it across a refresh (listReceivers.ts)
             ownerId: 'agent',
             validateSelection: (addr) => validateAccount('AGENT', addr, exchangeContext?.apiCoreSyncedMembers?.accounts ?? {}),
-        }, 'AgentSelectDropDown:openAgentList', SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST);
+        }, 'AgentSelectDropDown:openAgentList', 'REMOTE_ACCOUNT_AGENT_LIST');
     }, [agentListVisible, openActiveListPanel, closeActiveListPanel, setAgentAccount, exchangeContext?.apiCoreSyncedMembers?.accounts, address]);
     return (_jsx(PortableAgentSelectDropDown
     // No agent (never selected, or selection cleared) falls through to the portable component's shared Anonymous avatar.
@@ -52,6 +52,6 @@ export default function ConnectedAgentSelectDropDown({ panelGateId, label = 'Sel
         icon: agentAccount && !isUnselected
             ? (renderAccountAvatar
                 ? renderAccountAvatar(agentAccount)
-                : _jsx(AccountAvatar, { account: agentAccount, mode: SP_COIN_DISPLAY.AGENT_ACCOUNT, className: "", style: panelPartsStyle.avatarFill, roleLabel: "AGENT" }))
-            : undefined, address: isUnselected ? undefined : address || undefined, symbol: isUnselected ? undefined : agentAccount?.symbol, name: isUnselected ? undefined : agentAccount?.name, placeholderLabel: label, onSelectClick: openAgentList, listOpen: agentListVisible, addrPrePostSize: addrPrePostSize, panelGateId: panelGateId === null ? undefined : (panelGateId ?? SP_COIN_DISPLAY.AGENT_SELECT_DROP_DOWN), panelGate: panelGateId === null ? undefined : PanelGate }));
+                : _jsx(AccountAvatar, { account: agentAccount, mode: 'AGENT_ACCOUNT', className: "", style: panelPartsStyle.avatarFill, roleLabel: "AGENT" }))
+            : undefined, address: isUnselected ? undefined : address || undefined, symbol: isUnselected ? undefined : agentAccount?.symbol, name: isUnselected ? undefined : agentAccount?.name, placeholderLabel: label, onSelectClick: openAgentList, listOpen: agentListVisible, addrPrePostSize: addrPrePostSize, panelGateId: panelGateId === null ? undefined : (panelGateId ?? 'AGENT_SELECT_DROP_DOWN'), panelGate: panelGateId === null ? undefined : PanelGate }));
 }

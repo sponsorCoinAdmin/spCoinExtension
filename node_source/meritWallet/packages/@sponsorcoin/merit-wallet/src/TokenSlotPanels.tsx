@@ -9,9 +9,9 @@
 // debug trace calls were dropped on the move (same convention as every earlier move into a package).
 'use client';
 
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { useEffect, useState } from 'react';
 import { useCopyFeedback } from './platform/useCopyFeedback';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
 import { useBuyTokenContract, useExchangeContext, usePanelVisible, defaultStaticImage } from '@sponsorcoin/spcoin-exchange-engine';
 import { getTokenMetaData } from '@sponsorcoin/spcoin-panels';
@@ -76,8 +76,8 @@ export function tokenDetailRows(contract: TokenContract) {
 interface TokenContractDetailPanelProps {
   containerId: string;
   panelVisible: boolean;
-  metaFlag: SP_COIN_DISPLAY;
-  logoFlag: SP_COIN_DISPLAY;
+  metaFlag: PanelName;
+  logoFlag: PanelName;
   tokenContract: TokenContract | undefined;
   emptyTitle: string;
   emptySubtitle?: string;
@@ -160,9 +160,9 @@ function TokenContractDetailPanel({
 }
 
 interface TokenSlotDetailPanelProps {
-  panelEnum: SP_COIN_DISPLAY;
-  metaDataEnum: SP_COIN_DISPLAY;
-  logoEnum: SP_COIN_DISPLAY;
+  panelEnum: PanelName;
+  metaDataEnum: PanelName;
+  logoEnum: PanelName;
   containerId: string;
   tokenContract: TokenContract | undefined;
   emptyTitle: string;
@@ -188,9 +188,9 @@ export function TokenBuyPanel() {
   const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress;
   return (
     <TokenSlotDetailPanel
-      panelEnum={SP_COIN_DISPLAY.TOKEN_BUY_PANEL}
-      metaDataEnum={SP_COIN_DISPLAY.TOKEN_BUY_META_DATA}
-      logoEnum={SP_COIN_DISPLAY.TOKEN_BUY_LOGO}
+      panelEnum={'TOKEN_BUY_PANEL'}
+      metaDataEnum={'TOKEN_BUY_META_DATA'}
+      logoEnum={'TOKEN_BUY_LOGO'}
       containerId="TOKEN_BUY_PANEL"
       tokenContract={tokenContract}
       emptyTitle="No buy token selected."
@@ -203,9 +203,9 @@ export function TokenSellPanel() {
   const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.sponsorSellTokenContract ?? exchangeContext?.apiCoreSyncedMembers?.tradeData?.sellTokenContract; // 2026-11-23: the row shows tradeData's token before the tab sync has mirrored it into activeTokens
   return (
     <TokenSlotDetailPanel
-      panelEnum={SP_COIN_DISPLAY.TOKEN_SELL_PANEL}
-      metaDataEnum={SP_COIN_DISPLAY.TOKEN_SELL_META_DATA}
-      logoEnum={SP_COIN_DISPLAY.TOKEN_SELL_LOGO}
+      panelEnum={'TOKEN_SELL_PANEL'}
+      metaDataEnum={'TOKEN_SELL_META_DATA'}
+      logoEnum={'TOKEN_SELL_LOGO'}
       containerId="TOKEN_SELL_PANEL"
       tokenContract={tokenContract}
       emptyTitle="No sell token selected."
@@ -219,9 +219,9 @@ export function TokenBuySwapPanel() {
   const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.swapBuyTokenContract ?? buyTokenContract;
   return (
     <TokenSlotDetailPanel
-      panelEnum={SP_COIN_DISPLAY.TOKEN_BUY_SWAP_PANEL}
-      metaDataEnum={SP_COIN_DISPLAY.TOKEN_BUY_SWAP_META_DATA}
-      logoEnum={SP_COIN_DISPLAY.TOKEN_BUY_SWAP_LOGO}
+      panelEnum={'TOKEN_BUY_SWAP_PANEL'}
+      metaDataEnum={'TOKEN_BUY_SWAP_META_DATA'}
+      logoEnum={'TOKEN_BUY_SWAP_LOGO'}
       containerId="TOKEN_BUY_SWAP_PANEL"
       tokenContract={tokenContract}
       emptyTitle="No buy token selected."
@@ -234,9 +234,9 @@ export function TokenSellSwapPanel() {
   const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.swapSellTokenContract ?? exchangeContext?.apiCoreSyncedMembers?.tradeData?.sellTokenContract;
   return (
     <TokenSlotDetailPanel
-      panelEnum={SP_COIN_DISPLAY.TOKEN_SELL_SWAP_PANEL}
-      metaDataEnum={SP_COIN_DISPLAY.TOKEN_SELL_SWAP_META_DATA}
-      logoEnum={SP_COIN_DISPLAY.TOKEN_SELL_SWAP_LOGO}
+      panelEnum={'TOKEN_SELL_SWAP_PANEL'}
+      metaDataEnum={'TOKEN_SELL_SWAP_META_DATA'}
+      logoEnum={'TOKEN_SELL_SWAP_LOGO'}
       containerId="TOKEN_SELL_SWAP_PANEL"
       tokenContract={tokenContract}
       emptyTitle="No sell token selected."
@@ -250,9 +250,9 @@ export function TokenSendPanel() {
   const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.sendTokenContract;
   return (
     <TokenSlotDetailPanel
-      panelEnum={SP_COIN_DISPLAY.TOKEN_SEND_PANEL}
-      metaDataEnum={SP_COIN_DISPLAY.TOKEN_SEND_META_DATA}
-      logoEnum={SP_COIN_DISPLAY.TOKEN_SEND_LOGO}
+      panelEnum={'TOKEN_SEND_PANEL'}
+      metaDataEnum={'TOKEN_SEND_META_DATA'}
+      logoEnum={'TOKEN_SEND_LOGO'}
       containerId="TOKEN_SEND_PANEL"
       tokenContract={tokenContract}
       emptyTitle="No send token selected."

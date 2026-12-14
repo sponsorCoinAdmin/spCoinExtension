@@ -27,7 +27,7 @@ export {
   useWalletConfig,
 } from './walletConfig';
 export type { MeritWalletConfigState, MeritWalletStored, WalletConfigAdapter, WalletConfigController } from './walletConfig';
-export { RADIO_PANEL_GROUPS_WITH_FALLBACKS, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
+export { radioPanelGroupsWithFallbacks, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 export { WalletDataProvider, useWalletData } from './walletData';
 export type { WalletDataSource } from './walletData';
 export { TokenBuyPanel, TokenSellPanel, TokenBuySwapPanel, TokenSellSwapPanel, TokenSendPanel } from './TokenSlotPanels';

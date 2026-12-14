@@ -1,3 +1,4 @@
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import React from 'react';
 export interface AgentSelectDropDownProps {
     /** Rendered in the icon slot when an agent is selected. Omit it and the shared dropdown shows the account's own image (fetched by address when it has one), else the shared Anonymous avatar. */
@@ -14,10 +15,10 @@ export interface AgentSelectDropDownProps {
     /** Chars kept before/after the "..." filler. */
     addrPrePostSize?: number;
     /** Panel id this instance is gated by; omitted, it renders unconditionally. */
-    panelGateId?: number;
+    panelGateId?: PanelName;
     /** The PanelGate to gate with when panelGateId is set (injected so the dropdown has no app-specific import). */
     panelGate?: React.ComponentType<{
-        panel: number;
+        panel: PanelName;
         children: React.ReactNode;
         lazyLoad?: boolean;
         className?: string;

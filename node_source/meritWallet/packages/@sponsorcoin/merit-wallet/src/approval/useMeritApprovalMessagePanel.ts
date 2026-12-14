@@ -26,8 +26,8 @@
 // — see that file's own call site.
 'use client';
 
+
 import { useEffect, useRef, useState } from 'react';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import { getPendingMeritApproval, resolveMeritApproval, subscribeMeritApproval, type MeritApprovalRequest } from './meritApproval';
@@ -78,7 +78,7 @@ export function useMeritApprovalMessagePanel(host?: ApprovalHost): void {
   const shownRef = useRef(false);
   // 2026-11-16 (owner: backed out of the approval screen with the back arrow and could not claim again until the server was restarted): the screen is the shared MESSAGE_PANEL. Leaving it by the back arrow (or a tab) is neither Approve nor
   // Reject, so the request used to stay pending for ever and the next write was refused ("Another Merit Wallet approval is already pending"). Leaving the screen WITHOUT a decision now counts as Reject.
-  const messageVisible = usePanelVisible(SP_COIN_DISPLAY.MESSAGE_PANEL);
+  const messageVisible = usePanelVisible('MESSAGE_PANEL');
   const seenVisibleRef = useRef(false);
 
   useEffect(() => subscribeMeritApproval(setRequest), []);
@@ -163,7 +163,7 @@ export function useMeritApprovalMessagePanel(host?: ApprovalHost): void {
       pendingApprovalMessageStore.set(null);
       if (shownRef.current) {
         shownRef.current = false;
-        closePanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'NAV_POP:MeritApproval:resolved');
+        closePanel('MESSAGE_PANEL', 'NAV_POP:MeritApproval:resolved');
       }
       return;
     }
@@ -178,7 +178,7 @@ export function useMeritApprovalMessagePanel(host?: ApprovalHost): void {
       tokens: request.tokens,
       amount: request.amount,
     });
-    openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'MeritApproval:show');
+    openPanel('MESSAGE_PANEL', 'MeritApproval:show');
     pendingApprovalMessageStore.set({
       requirePassword: Boolean(request.isLocked && !passwordConfirmed),
       passwordError,

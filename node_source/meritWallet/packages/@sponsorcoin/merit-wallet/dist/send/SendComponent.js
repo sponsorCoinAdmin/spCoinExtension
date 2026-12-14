@@ -6,7 +6,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useCallback } from 'react';
 import { parseUnits } from 'viem';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { PANEL_GAP, panelPartsStyle, panelBoxStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import { describeEthersError, useApprovalPending, useErrorMessage, useExchangeContext, useHostTransfer, useNativeToken, usePanelTree, useSendTokenContract, useSurfaceBalanceError, } from '@sponsorcoin/spcoin-exchange-engine';
 import { ComponentMarker, PanelGate, SendButton, SendLayoutContainer, useConnectMode, useWalletTokenBalance } from '@sponsorcoin/spcoin-panels';
@@ -72,7 +71,7 @@ export default function SendComponent() {
                     from: fromAccount ? { address: fromAccount.address, account: fromAccount } : undefined,
                     to: toAccount ? { address: toAccount.address, account: toAccount } : undefined,
                 }));
-                openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SendComponent:handleSend:success');
+                openPanel('MESSAGE_PANEL', 'SendComponent:handleSend:success');
                 // A confirmed send clears the amount, so the tab behind the receipt is ready for the next one (2026-10-10, same as the swap).
                 setAmount('0');
             }
@@ -84,7 +83,7 @@ export default function SendComponent() {
                 tokenSymbol,
                 from: fromAccount ? { address: fromAccount.address, account: fromAccount } : undefined,
             }));
-            openPanel(SP_COIN_DISPLAY.MESSAGE_PANEL, 'SendComponent:handleSend:error');
+            openPanel('MESSAGE_PANEL', 'SendComponent:handleSend:error');
         }
         finally {
             setIsPending(false);
@@ -118,5 +117,5 @@ export default function SendComponent() {
     // approach tried first was confirmed broken (the safelist pattern
     // meant to support it never actually worked; see twSettingConfig.ts's
     // own header comment for the full trace).
-    _jsxs("div", { style: mergeStyles(panelPartsStyle.sendColumn, panelBoxStyle.gap(PANEL_GAP)), children: [_jsx(ComponentMarker, { path: "components/views/RadioOverlayPanels/SendComponent.tsx" }), _jsx(PanelGate, { panel: SP_COIN_DISPLAY.SEND_SELECT_PANEL, children: _jsx(SendLayoutContainer, { amount: amount, onAmountChange: setAmount }) }), _jsx(PanelGate, { panel: SP_COIN_DISPLAY.SEND_BUTTON, children: _jsx(SendButton, { amount: amount, decimals: tokenDecimals, balanceRaw: balanceRaw, hasRecipient: toAddress.length > 0, symbol: tokenSymbol, isPending: isPending, approvalPending: approvalPending, onSend: handleSend }) })] }));
+    _jsxs("div", { style: mergeStyles(panelPartsStyle.sendColumn, panelBoxStyle.gap(PANEL_GAP)), children: [_jsx(ComponentMarker, { path: "components/views/RadioOverlayPanels/SendComponent.tsx" }), _jsx(PanelGate, { panel: 'SEND_SELECT_PANEL', children: _jsx(SendLayoutContainer, { amount: amount, onAmountChange: setAmount }) }), _jsx(PanelGate, { panel: 'SEND_BUTTON', children: _jsx(SendButton, { amount: amount, decimals: tokenDecimals, balanceRaw: balanceRaw, hasRecipient: toAddress.length > 0, symbol: tokenSymbol, isPending: isPending, approvalPending: approvalPending, onSend: handleSend }) })] }));
 }

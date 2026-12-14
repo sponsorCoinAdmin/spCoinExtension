@@ -15,7 +15,7 @@ import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback } from 'react';
 import { FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import {
   useExchangeContext,
   usePanelVisible,
@@ -27,11 +27,11 @@ import { AccountAvatar, PanelGate } from '@sponsorcoin/spcoin-panels';
 import { AgentSelectDropDown as PortableAgentSelectDropDown } from './panels';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL' });
+addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES' });
 
 
 export interface ConnectedAgentSelectDropDownProps {
-  panelGateId?: SP_COIN_DISPLAY | null;
+  panelGateId?: PanelName | null;
   label?: string;
   addrPrePostSize?: number;
   /** Host-specific avatar for a selected agent (the web app's opens the account panel on click). Default: the package's plain AccountAvatar. */
@@ -47,7 +47,7 @@ export default function ConnectedAgentSelectDropDown({
   const { exchangeContext } = useExchangeContext();
   const [agentAccount, setAgentAccount] = useAgentAccount();
   const { openActiveListPanel, closeActiveListPanel } = useOpenActiveListPanel();
-  const agentListVisible = usePanelVisible(SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST);
+  const agentListVisible = usePanelVisible('REMOTE_ACCOUNT_AGENT_LIST');
 
   const address = String(agentAccount?.address ?? '');
   // A real account with a deliberately blanked address is the "unselected" placeholder.
@@ -75,7 +75,7 @@ export default function ConnectedAgentSelectDropDown({
             validateAccount('AGENT', addr, exchangeContext?.apiCoreSyncedMembers?.accounts ?? {}),
         },
         'AgentSelectDropDown:openAgentList',
-        SP_COIN_DISPLAY.REMOTE_ACCOUNT_AGENT_LIST,
+        'REMOTE_ACCOUNT_AGENT_LIST',
       );
     },
     [agentListVisible, openActiveListPanel, closeActiveListPanel, setAgentAccount, exchangeContext?.apiCoreSyncedMembers?.accounts, address],
@@ -88,7 +88,7 @@ export default function ConnectedAgentSelectDropDown({
         agentAccount && !isUnselected
           ? (renderAccountAvatar
               ? renderAccountAvatar(agentAccount)
-              : <AccountAvatar account={agentAccount} mode={SP_COIN_DISPLAY.AGENT_ACCOUNT} className="" style={panelPartsStyle.avatarFill} roleLabel="AGENT" />)
+              : <AccountAvatar account={agentAccount} mode={'AGENT_ACCOUNT'} className="" style={panelPartsStyle.avatarFill} roleLabel="AGENT" />)
           : undefined
       }
       address={isUnselected ? undefined : address || undefined}
@@ -98,7 +98,7 @@ export default function ConnectedAgentSelectDropDown({
       onSelectClick={openAgentList}
       listOpen={agentListVisible}
       addrPrePostSize={addrPrePostSize}
-      panelGateId={panelGateId === null ? undefined : (panelGateId ?? SP_COIN_DISPLAY.AGENT_SELECT_DROP_DOWN)}
+      panelGateId={panelGateId === null ? undefined : (panelGateId ?? 'AGENT_SELECT_DROP_DOWN')}
       panelGate={panelGateId === null ? undefined : PanelGate}
     />
   );

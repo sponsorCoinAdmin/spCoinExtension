@@ -11,7 +11,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from 'react';
 import { useCopyFeedback } from './platform/useCopyFeedback';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import { useBuyTokenContract, useExchangeContext, usePanelVisible, defaultStaticImage } from '@sponsorcoin/spcoin-exchange-engine';
 import { getTokenMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
@@ -91,27 +90,27 @@ function TokenSlotDetailPanel({ panelEnum, metaDataEnum, logoEnum, containerId, 
 export function TokenBuyPanel() {
     const { exchangeContext } = useExchangeContext();
     const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress;
-    return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_BUY_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_BUY_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_BUY_LOGO, containerId: "TOKEN_BUY_PANEL", tokenContract: tokenContract, emptyTitle: "No buy token selected." }));
+    return (_jsx(TokenSlotDetailPanel, { panelEnum: 'TOKEN_BUY_PANEL', metaDataEnum: 'TOKEN_BUY_META_DATA', logoEnum: 'TOKEN_BUY_LOGO', containerId: "TOKEN_BUY_PANEL", tokenContract: tokenContract, emptyTitle: "No buy token selected." }));
 }
 export function TokenSellPanel() {
     const { exchangeContext } = useExchangeContext();
     const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.sponsorSellTokenContract ?? exchangeContext?.apiCoreSyncedMembers?.tradeData?.sellTokenContract; // 2026-11-23: the row shows tradeData's token before the tab sync has mirrored it into activeTokens
-    return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_SELL_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_SELL_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_SELL_LOGO, containerId: "TOKEN_SELL_PANEL", tokenContract: tokenContract, emptyTitle: "No sell token selected." }));
+    return (_jsx(TokenSlotDetailPanel, { panelEnum: 'TOKEN_SELL_PANEL', metaDataEnum: 'TOKEN_SELL_META_DATA', logoEnum: 'TOKEN_SELL_LOGO', containerId: "TOKEN_SELL_PANEL", tokenContract: tokenContract, emptyTitle: "No sell token selected." }));
 }
 export function TokenBuySwapPanel() {
     const { exchangeContext } = useExchangeContext();
     const [buyTokenContract] = useBuyTokenContract();
     const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.swapBuyTokenContract ?? buyTokenContract;
-    return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_BUY_SWAP_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_BUY_SWAP_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_BUY_SWAP_LOGO, containerId: "TOKEN_BUY_SWAP_PANEL", tokenContract: tokenContract, emptyTitle: "No buy token selected." }));
+    return (_jsx(TokenSlotDetailPanel, { panelEnum: 'TOKEN_BUY_SWAP_PANEL', metaDataEnum: 'TOKEN_BUY_SWAP_META_DATA', logoEnum: 'TOKEN_BUY_SWAP_LOGO', containerId: "TOKEN_BUY_SWAP_PANEL", tokenContract: tokenContract, emptyTitle: "No buy token selected." }));
 }
 export function TokenSellSwapPanel() {
     const { exchangeContext } = useExchangeContext();
     const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.swapSellTokenContract ?? exchangeContext?.apiCoreSyncedMembers?.tradeData?.sellTokenContract;
-    return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_SELL_SWAP_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_SELL_SWAP_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_SELL_SWAP_LOGO, containerId: "TOKEN_SELL_SWAP_PANEL", tokenContract: tokenContract, emptyTitle: "No sell token selected." }));
+    return (_jsx(TokenSlotDetailPanel, { panelEnum: 'TOKEN_SELL_SWAP_PANEL', metaDataEnum: 'TOKEN_SELL_SWAP_META_DATA', logoEnum: 'TOKEN_SELL_SWAP_LOGO', containerId: "TOKEN_SELL_SWAP_PANEL", tokenContract: tokenContract, emptyTitle: "No sell token selected." }));
 }
 /** Read from activeTokens.sendTokenContract, the field the web app's useSendTokenContract reads. */
 export function TokenSendPanel() {
     const { exchangeContext } = useExchangeContext();
     const tokenContract = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.sendTokenContract;
-    return (_jsx(TokenSlotDetailPanel, { panelEnum: SP_COIN_DISPLAY.TOKEN_SEND_PANEL, metaDataEnum: SP_COIN_DISPLAY.TOKEN_SEND_META_DATA, logoEnum: SP_COIN_DISPLAY.TOKEN_SEND_LOGO, containerId: "TOKEN_SEND_PANEL", tokenContract: tokenContract, emptyTitle: "No send token selected." }));
+    return (_jsx(TokenSlotDetailPanel, { panelEnum: 'TOKEN_SEND_PANEL', metaDataEnum: 'TOKEN_SEND_META_DATA', logoEnum: 'TOKEN_SEND_LOGO', containerId: "TOKEN_SEND_PANEL", tokenContract: tokenContract, emptyTitle: "No send token selected." }));
 }

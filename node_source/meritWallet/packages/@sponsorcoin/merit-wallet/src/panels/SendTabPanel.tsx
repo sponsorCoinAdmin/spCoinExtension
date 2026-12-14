@@ -16,11 +16,11 @@
 
 'use client';
 
+
 import React from 'react';
 import { PANEL_GAP, panelBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import { TradeAmountRow, PanelGate, SendButton, amountGate, usePanelSizeScale, usePinchPanelSize } from '@sponsorcoin/spcoin-panels';
 
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 
 
 
@@ -134,7 +134,7 @@ export default function SendTabPanel({
       {/* 2026-10-03 — gated on the same panel-tree flags as the web app's Send tab
           (SEND_SELECT_PANEL around the amount row, SEND_BUTTON around the submit
           button), so a flag toggle changes both apps the same way. */}
-      <PanelGate panel={SP_COIN_DISPLAY.SEND_SELECT_PANEL}>
+      <PanelGate panel={'SEND_SELECT_PANEL'}>
       <TradeAmountRow
         label="You Send"
         tokenIcon={sendTokenIcon}
@@ -152,7 +152,7 @@ export default function SendTabPanel({
       />
       </PanelGate>
       <TradeAmountRow label="Recipient" amountTitle={amountGate({ side: 'recipient', hasRecipient: !!recipientAddress }).title} listOwnerId="sendRecipient" emptyPillLabel="Select Recipient" balanceText={recipientBalanceText} balanceTitle={recipientBalanceTitle} balanceLoading={recipientBalanceLoading} tokenIcon={recipientIcon} tokenSymbol={recipientSymbol} tokenAddress={recipientAddress} onTokenPillClick={onRecipientClick} />
-      <PanelGate panel={SP_COIN_DISPLAY.SEND_BUTTON}>
+      <PanelGate panel={'SEND_BUTTON'}>
       {/* The shared SendButton (it turns into the Connect button while no account is active). */}
       <SendButton id="SEND_BUTTON_ACTION" amount={sendAmount ?? ''} decimals={sendDecimals} balanceRaw={sendBalanceRaw} hasRecipient={sendHasRecipient} symbol={sendSymbol} isPending={submitBusy} onSend={() => onSubmit?.()} />
       </PanelGate>

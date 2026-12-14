@@ -14,7 +14,7 @@ import ConnectedSponsorStakingList, { type SponsorStakingHost } from '../sponsor
 import { createChainClock } from './chainClock';
 import { meritDebug } from '../debug/debugStore';
 import { withRoleFlags } from './accountRoleFlags';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { AssetSelectDisplayProvider, AssetSelectProvider, useExchangeContext, usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 import {
   AddressSelect,
@@ -100,7 +100,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
   const externalStore = extras.autoRefreshStore;
   const useRegisterRefresh = extras.useRegisterRefresh ?? noopRegisterRefresh;
   const { exchangeContext } = useExchangeContext();
-  const pendingVisible = usePanelVisible(SP_COIN_DISPLAY.MANAGE_PENDING_REWARDS);
+  const pendingVisible = usePanelVisible('MANAGE_PENDING_REWARDS');
   // 2026-12-02 (owner): the Unstake button's confirmation runs over this page (the list's own logic, nothing of the list drawn)
   const [unstakeAllOpen, setUnstakeAllOpen] = useState(false);
   const activeAccount = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount;
@@ -298,7 +298,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
         }
         addressSelectContent={
           <AssetSelectDisplayProvider>
-            <AssetSelectProvider containerType={SP_COIN_DISPLAY.MANAGE_SPONSORSHIPS_PANEL} closePanelCallback={() => extras.onClose?.()} setSelectedAssetCallback={() => undefined}>
+            <AssetSelectProvider containerType={'MANAGE_SPONSORSHIPS_PANEL'} closePanelCallback={() => extras.onClose?.()} setSelectedAssetCallback={() => undefined}>
               <AddressSelect callingParent="ManageSponsorshipsPanel" defaultAddress={extras.depositAddress ?? host.contractAddress()} bypassDefaultFsm useActiveAddr shortAddr preText="Deposit Account:" showAccount={false} />
             </AssetSelectProvider>
           </AssetSelectDisplayProvider>

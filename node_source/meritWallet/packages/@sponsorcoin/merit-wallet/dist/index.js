@@ -10,7 +10,7 @@ export { createRefreshTree } from './refresh/refreshTree';
 export { RefreshBranch, useRefreshNode, useCachedImage } from './refresh/refreshReact';
 export { default as ConnectedAgentSelectDropDown } from './AgentSelectDropDown';
 export { DEFAULT_WALLET_CONFIG, sanitizeWalletConfig, parseMeritWalletStored, clampPersistedPasswordTimeoutHours, persistedTimeoutMs, isIdleLockDue, passwordDescriptionFor, extensionDownloadPathFor, createWalletConfig, useWalletConfig, } from './walletConfig';
-export { RADIO_PANEL_GROUPS_WITH_FALLBACKS, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
+export { radioPanelGroupsWithFallbacks, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 export { WalletDataProvider, useWalletData } from './walletData';
 export { TokenBuyPanel, TokenSellPanel, TokenBuySwapPanel, TokenSellSwapPanel, TokenSendPanel } from './TokenSlotPanels';
 export { default as ConnectedMessagePanel } from './ConnectedMessagePanel';

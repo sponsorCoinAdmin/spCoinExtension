@@ -15,9 +15,9 @@
 // two rows can't move.
 'use client';
 
+import type { PanelName } from '@sponsorcoin/spcoin-common/panels';
 import React, { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePlatform } from '../platform/platform';
-import { SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
 import type { ErrorMessage, MessageAccountEntry, MessageTokenEntry } from '@sponsorcoin/spcoin-common/context';
 import { MESSAGE_ACCOUNTS_MARKER } from '@sponsorcoin/spcoin-common/context';
 import { usePanelVisible, usePanelTree, getPanelOpenLog, describePanelOpen, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
@@ -137,7 +137,7 @@ export const KEY_SHOW_MS = 30_000;
 const KEY_MASK = '***...***';
 
 export interface MessagePanelRealProps {
-  panelId?: SP_COIN_DISPLAY;
+  panelId?: PanelName;
   errorMessage: ErrorMessage | undefined;
   renderAccountRow: (entry: MessageAccountEntry, index: number) => ReactNode;
   renderTokenRow: (entry: MessageTokenEntry, index: number) => ReactNode;
@@ -305,7 +305,7 @@ function ApprovalDecisionRow({ pendingApproval, light = false }: { pendingApprov
 }
 
 export default function MessagePanelReal({
-  panelId = SP_COIN_DISPLAY.MESSAGE_PANEL,
+  panelId = 'MESSAGE_PANEL',
   errorMessage,
   renderAccountRow,
   renderTokenRow,

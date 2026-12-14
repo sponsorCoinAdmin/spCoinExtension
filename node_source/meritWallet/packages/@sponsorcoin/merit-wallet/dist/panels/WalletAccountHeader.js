@@ -35,7 +35,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { accountHeaderStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useState } from 'react';
-import { addPageMapping, SP_COIN_DISPLAY } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { PanelGate, usePinchDisplay } from '@sponsorcoin/spcoin-panels';
 import ActiveAccountSelectDropDown from './ActiveAccountSelectDropDown';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
@@ -73,5 +73,5 @@ export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address,
     const resolvedRole = roleSlot === null ? null : roleSlot ?? _jsx(DefaultRoleTable, { roles: roles, onRoleClick: onRoleClick, activeOnly: activeOnly });
     // 2026-11-24 (owner): a two-finger pinch on this bar changes the Display Size
     const pinch = usePinchDisplay();
-    return (_jsxs("div", { ref: pinch.ref, title: walletName ? `Signs with ${walletName}` : undefined, style: mergeStyle(accountHeaderStyle.row, pinch.style), children: [_jsx("div", { style: accountHeaderStyle.pill, children: _jsx(PanelGate, { panel: SP_COIN_DISPLAY.ACCOUNT_SELECT_DROP_DOWN, children: resolvedPill }) }), resolvedRole && (_jsx("div", { style: accountHeaderStyle.role, children: _jsx(PanelGate, { panel: SP_COIN_DISPLAY.ACCOUNT_ROLE_COMPONENT, children: resolvedRole }) }))] }));
+    return (_jsxs("div", { ref: pinch.ref, title: walletName ? `Signs with ${walletName}` : undefined, style: mergeStyle(accountHeaderStyle.row, pinch.style), children: [_jsx("div", { style: accountHeaderStyle.pill, children: _jsx(PanelGate, { panel: 'ACCOUNT_SELECT_DROP_DOWN', children: resolvedPill }) }), resolvedRole && (_jsx("div", { style: accountHeaderStyle.role, children: _jsx(PanelGate, { panel: 'ACCOUNT_ROLE_COMPONENT', children: resolvedRole }) }))] }));
 }

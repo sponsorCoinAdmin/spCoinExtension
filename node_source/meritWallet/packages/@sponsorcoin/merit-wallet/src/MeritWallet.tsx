@@ -40,7 +40,7 @@ import WalletImage from './WalletImage';
 import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
-import { PlatformCopyProvider, AccountRoleSourceContext, planSwapDirection, swapArrowAvailable } from '@sponsorcoin/spcoin-panels';
+import { requestDisplayStackReveal, PlatformCopyProvider, AccountRoleSourceContext, planSwapDirection, swapArrowAvailable } from '@sponsorcoin/spcoin-panels';
 import { MouseScrollProvider, useWheelScroll } from './display/mouseScroll';
 import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleControl, OwnDisplayScale, useMetaTableScale, metaTableScaleControl, usePanelSizeScale, panelSizeScaleControl, PANEL_SCALE_MIN, PANEL_SCALE_MAX, useMessagePanelsScale, messagePanelsScaleControl, MESSAGE_SCALE_MIN, MESSAGE_SCALE_MAX, useMouseScrollScale, mouseScrollScaleControl, TABLE_SCALE_MIN, TABLE_SCALE_MAX, META_SCALE_MIN, META_SCALE_MAX, FRAME_BASE_FACTOR } from './display/walletFrameScale';
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
@@ -1328,6 +1328,14 @@ function MeritWalletInner({
   const [pendingUnlock, setPendingUnlock] = useState<{ password: string; confirm: string; steps: SignInOptions } | undefined>(undefined);
   const imageVersionSeenRef = useRef(0);
   const imagePlatform = usePlatform();
+  // 2026-12-14 (owner: "a quick reference to the display stack"): Ctrl+Alt+S opens the Config tab with the Exchange Context Layout section open, the displayStack branch open and in view. Nothing happens while the wallet is locked (there is no Config tab to show).
+  React.useEffect(() => {
+    if (walletLocked) return undefined;
+    return imagePlatform.onHotkey?.('ctrl+alt+s', () => {
+      requestDisplayStackReveal();
+      openPanel(TAB_PANEL_IDS.CONFIG, 'MeritWallet:hotkey:ctrl+alt+s');
+    });
+  }, [imagePlatform, walletLocked, openPanel]);
   useEffect(() => imagePlatform.onImageCacheUpdated?.(() => setImageVersion((n) => n + 1)), [imagePlatform]);
   // 2026-11-20 (owner request, Import Network): a network added by hand joins the list at once
   useEffect(() => subscribeCustomNetworks(() => setImageVersion((n) => n + 1)), []);

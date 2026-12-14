@@ -27,5 +27,7 @@ export interface NetworkSelectDropDownProps {
     restrictRowClickToChevron?: boolean;
     /** The icon is as tall as the text beside it (see AssetSelectDropDown's iconFitsText). Default false. */
     iconFitsText?: boolean;
+    /** 2026-12-14 (owner: it works like AccountSelectDropDown): a left click on the image opens the network's own panel (NETWORK_PANEL, Network Details) and does NOT fall through to the row (the network list; only the chevron / the pill opens that). Default false, as AccountSelectDropDown's. */
+    iconReturnsToRow?: boolean;
 }
-export default function NetworkSelectDropDown({ icon, label, onSelectClick, onIconClick, onIconContextMenu, onIconOpened, chevronUp, symbol, name, id, rootId, restrictRowClickToChevron, iconFitsText, }: NetworkSelectDropDownProps): React.JSX.Element;
+export default function NetworkSelectDropDown({ icon, label, onSelectClick, onIconClick, onIconContextMenu, onIconOpened, chevronUp, symbol, name, id, rootId, restrictRowClickToChevron, iconFitsText, iconReturnsToRow, }: NetworkSelectDropDownProps): React.JSX.Element;

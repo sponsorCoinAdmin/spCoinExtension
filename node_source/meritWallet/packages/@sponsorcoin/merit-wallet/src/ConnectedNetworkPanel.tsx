@@ -31,7 +31,7 @@ import { useWalletData } from './walletData';
 import RpcSpeedPicker from './chain/RpcSpeedPicker';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS' });
+addPageMapping('NETWORK_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS', entry: true });
 addPageMapping('NETWORK_META_DATA', { parent: 'NETWORK_PANEL', defaultVisible: true });
 addPageMapping('NETWORK_LOGO', { parent: 'NETWORK_PANEL', defaultVisible: true });
 

@@ -19,7 +19,7 @@ import { useWalletData } from './walletData';
 import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('TOKEN_META_DATA', { parent: 'TOKEN_PANEL', defaultVisible: true });
-addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES' });
+addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES', entryOf: 'TOKEN_SELECT_LIST_PANEL' });
 /**
  * TokenPanel
  * - Single gate: TOKEN_PANEL

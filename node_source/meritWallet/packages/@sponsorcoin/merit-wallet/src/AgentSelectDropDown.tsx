@@ -27,7 +27,7 @@ import { AccountAvatar, PanelGate } from '@sponsorcoin/spcoin-panels';
 import { AgentSelectDropDown as PortableAgentSelectDropDown } from './panels';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES' });
+addPageMapping('REMOTE_ACCOUNT_AGENT_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES', entryOf: 'AGENT_SELECT_LIST_PANEL' });
 
 
 export interface ConnectedAgentSelectDropDownProps {

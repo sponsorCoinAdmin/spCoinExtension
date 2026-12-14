@@ -32,7 +32,7 @@ import { usePanelVisible } from '@sponsorcoin/spcoin-exchange-engine';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('TOKEN_ADDRESS_COMPONENT', {});
 addPageMapping('ACTIVE_LIST_PANEL', { parent: 'ASSET_SELECT_LIST_PANEL' });
-addPageMapping('NETWORK_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES' });
+addPageMapping('NETWORK_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES', entryOf: 'NETWORK_SELECT_LIST_PANEL' });
 
 
 export interface TokenAddressComponentProps {

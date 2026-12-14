@@ -20,10 +20,10 @@ import { RefreshBranch } from '../refresh/refreshReact';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('AFFILIATE_FEE', { parent: 'TRADING_STATION_PANEL' });
 addPageMapping('EXCHANGE_TRADING_PAIR', { parent: 'TRADING_STATION_PANEL', defaultVisible: true });
-addPageMapping('TRADING_STATION_PANEL', { parent: 'WALLET_RADIO_PANELS', defaultVisible: true, tabOrder: 0, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', radioFallback: true });
-addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 4, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('TRADING_STATION_PANEL', { parent: 'WALLET_RADIO_PANELS', defaultVisible: true, tabOrder: 0, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', radioFallback: true, entry: true });
+addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 4, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('WALLET_RADIO_PANELS', { parent: 'MERIT_WALLET', defaultVisible: true });
-addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('SEND_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
 addPageMapping('SEND_ADDRESS_HEADER_BAR', { parent: 'SEND_PANEL', defaultVisible: true });
 addPageMapping('SEND_BUTTON', { parent: 'SEND_PANEL', defaultVisible: true });

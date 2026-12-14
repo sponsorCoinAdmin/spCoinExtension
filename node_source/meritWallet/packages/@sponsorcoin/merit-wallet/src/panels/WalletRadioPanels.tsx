@@ -97,7 +97,7 @@ import { panelBoxStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { usePanelVisible, usePanelTree, useActiveRadioPanel } from '@sponsorcoin/spcoin-exchange-engine';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
-addPageMapping('MANAGE_SPONSORSHIPS_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 3, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
+addPageMapping('MANAGE_SPONSORSHIPS_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 3, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 
 
 // 2026-09-30 — this panel's own internal bottom buffer (distinct from

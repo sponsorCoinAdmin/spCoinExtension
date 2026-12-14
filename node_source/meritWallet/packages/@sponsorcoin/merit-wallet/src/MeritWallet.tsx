@@ -63,7 +63,6 @@ import {
   useOpenActiveListPanel,
   useActiveListPanelChild,
   useRegisterListReceivers,
-  useEnforceRadioPanelGroups,
   useEnforcePanelAncestorVisibility,
   useAgentAccount,
   useActiveAccount,
@@ -178,10 +177,8 @@ const TAB_KEY_BY_PANEL_ID: Partial<Record<PanelName, MenuTabKey>> = Object.fromE
 // web app's version, shared with WalletOverlayHost. This file used to keep its own copy, which lacked the STAKED_SP_COIN_PANEL_MODES fallback.
 // EMPTY_RADIO_PANEL_GROUPS is manageRadioPanels=false's no-op input (see that prop's doc comment on MeritWalletProps).
 import type { AuthenticationType } from './auth/authenticationType';
-import { radioPanelGroupsWithFallbacks, EMPTY_RADIO_PANEL_GROUPS } from './radioPanelGroups';
 import { PersistedTimeoutPicker } from './walletConfigPanelProps';
 import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/DebugBug';
-import { PanelSystemConfigSection } from './debug/PanelSystemConfigSection';
 import { installRpcGate } from './platform/rpcGateDevice';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
@@ -1003,7 +1000,7 @@ function MeritWalletInner({
   sendBusy,
   onSendSubmit,
   tradeHost,
-  manageRadioPanels = true,
+  manageRadioPanels: _manageRadioPanels = true,
   fetchBalance,
   passwordMode = 'unlock',
   passwordIconSrc,
@@ -1270,8 +1267,6 @@ function MeritWalletInner({
   // a second, independent instance fighting it. Passing [] rather than
   // skipping the call keeps this Rules-of-Hooks-compliant (same hook
   // called every render, just with nothing to enforce when disabled).
-  const radioPanelGroups = useMemo(() => radioPanelGroupsWithFallbacks(), []);
-  useEnforceRadioPanelGroups(manageRadioPanels ? radioPanelGroups : EMPTY_RADIO_PANEL_GROUPS);
   useEnforcePanelAncestorVisibility();
   // 2026-11-01 (owner rule): closing a panel closes just that panel. The container enforcement that used to run here (it force-closed a group's
   // members when their container closed) is removed. See docs/re-architect_WIP/meritFixes.txt, "PANEL CLOSE RULE".
@@ -2673,7 +2668,7 @@ function MeritWalletInner({
                 },
                 resetPanelsContent: configResetPanelsContent,
                 // 2026-11-27 (owner): the Debug card sits at the bottom of the Exchange Context Layout section
-                debugPanelContent: React.createElement(React.Fragment, null, React.createElement(PanelSystemConfigSection), React.createElement(DebugConfigSection)),
+                debugPanelContent: React.createElement(DebugConfigSection),
                 extensionChannel: configExtensionChannel,
                 onExtensionChannelChange: onConfigExtensionChannelChange,
                 extensionDownloadPath: configExtensionDownloadPath,

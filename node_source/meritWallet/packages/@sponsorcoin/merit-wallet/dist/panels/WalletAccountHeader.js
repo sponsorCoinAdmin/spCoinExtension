@@ -37,10 +37,9 @@ import { accountHeaderStyle, mergeStyle } from '@sponsorcoin/spcoin-common/style
 import { useState } from 'react';
 import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { PanelGate, usePinchDisplay } from '@sponsorcoin/spcoin-panels';
-import SponsorSelectDropDown from './SponsorSelectDropDown';
+import WalletSelectDropDown from './WalletSelectDropDown';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('WALLET_ACCOUNT_HEADER', { parent: 'MERIT_WALLET', defaultVisible: true });
-addPageMapping('ACCOUNT_ROLE_COMPONENT', { parent: 'WALLET_ACCOUNT_HEADER', defaultVisible: true });
 const DEFAULT_ROLES = { isSponsor: false, isRecipient: false, isAgent: false };
 function RoleCell({ label, active, title, onClick, borderRight, }) {
     const [hovered, setHovered] = useState(false);
@@ -51,7 +50,7 @@ function RoleCell({ label, active, title, onClick, borderRight, }) {
  *  still calls this with the old icon/address/symbol/... props). */
 function DefaultAccountPill(props) {
     // 2026-11-01: ActiveAccountSelectDropDown replaces AccountSelectDropDown here and decides its own chevron from the panel tree.
-    return _jsx(SponsorSelectDropDown, { ...props });
+    return _jsx(WalletSelectDropDown, { ...props });
 }
 /** This package's own inert default role table — same "used only when the
  *  caller doesn't pass roleSlot" reasoning as DefaultAccountPill above. */
@@ -73,5 +72,5 @@ export default function WalletAccountHeader({ pillSlot, roleSlot, icon, address,
     const resolvedRole = roleSlot === null ? null : roleSlot ?? _jsx(DefaultRoleTable, { roles: roles, onRoleClick: onRoleClick, activeOnly: activeOnly });
     // 2026-11-24 (owner): a two-finger pinch on this bar changes the Display Size
     const pinch = usePinchDisplay();
-    return (_jsxs("div", { ref: pinch.ref, title: walletName ? `Signs with ${walletName}` : undefined, style: mergeStyle(accountHeaderStyle.row, pinch.style), children: [_jsx("div", { style: accountHeaderStyle.pill, children: _jsx(PanelGate, { panel: 'SPONSOR_SELECT_DROP_DOWN', children: resolvedPill }) }), resolvedRole && (_jsx("div", { style: accountHeaderStyle.role, children: _jsx(PanelGate, { panel: 'ACCOUNT_ROLE_COMPONENT', children: resolvedRole }) }))] }));
+    return (_jsxs("div", { ref: pinch.ref, title: walletName ? `Signs with ${walletName}` : undefined, style: mergeStyle(accountHeaderStyle.row, pinch.style), children: [_jsx("div", { style: accountHeaderStyle.pill, children: _jsx(PanelGate, { panel: 'WALLET_SELECT_DROP_DOWN', children: resolvedPill }) }), resolvedRole && (_jsx("div", { style: accountHeaderStyle.role, children: resolvedRole }))] }));
 }

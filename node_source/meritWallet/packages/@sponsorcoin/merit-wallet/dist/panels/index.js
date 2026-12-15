@@ -6,7 +6,7 @@ export { createMeritWalletIconCaches, buildNetworkRows, fetchAccountGroups, buil
 export { default as AddressPanel } from './AddressPanel';
 export { default as WalletAccountHeader } from './WalletAccountHeader';
 export { default as ActiveAccountSelectDropDown, useWalletAccountListVisible } from './ActiveAccountSelectDropDown';
-export { default as SponsorSelectDropDown } from './SponsorSelectDropDown';
+export { default as WalletSelectDropDown } from './WalletSelectDropDown';
 export { default as NetworkSelectDropDown } from './NetworkSelectDropDown';
 export { default as AnonymousAvatar, ANONYMOUS_ACCOUNT_ICON_SRC } from './AnonymousAvatar';
 export { default as AgentSelectDropDown } from './AgentSelectDropDown';

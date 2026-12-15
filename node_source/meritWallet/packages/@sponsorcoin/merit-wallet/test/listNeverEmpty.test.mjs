@@ -49,8 +49,8 @@ test('it restores in this order: the wallet slot, then the nested list that was 
 
 test('a saved child is used only when it is one of the list panels (ACTIVE_LIST_PANEL_MODES)', () => {
   assert.match(effect, /const child = activeListPanelStore\.getPersistedChild\(\);/);
-  assert.match(effect, /\(ACTIVE_LIST_PANEL_MODES as readonly number\[\]\)\.includes\(child\)/);
-  assert.match(source, /import \{ SP_COIN_DISPLAY, ACTIVE_LIST_PANEL_MODES \} from '@sponsorcoin\/spcoin-common\/panels';/);
+  assert.match(effect, /\(ACTIVE_LIST_PANEL_MODES as readonly string\[\]\)\.includes\(child as string\)/);
+  assert.match(source, /import \{ addPageMapping, ACTIVE_LIST_PANEL_MODES, type PanelName \} from '@sponsorcoin\/spcoin-common\/panels';/);
 });
 
 test('it leaves a trace of what it restored, and from where', () => {
@@ -58,7 +58,7 @@ test('it leaves a trace of what it restored, and from where', () => {
 });
 
 test('the account list is what the default opens: slot "account" is the LOCAL_ACCOUNT_WALLET_LIST panel', () => {
-  assert.match(source, /account: SP_COIN_DISPLAY\.LOCAL_ACCOUNT_WALLET_LIST,/);
+  assert.match(source, /account: 'LOCAL_ACCOUNT_WALLET_LIST',/);
 });
 
 test('the wallet uses no browser global for it (the platform boundary: timers are not the device)', () => {

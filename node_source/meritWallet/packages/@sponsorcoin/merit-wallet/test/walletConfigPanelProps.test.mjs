@@ -14,7 +14,7 @@ const req = createRequire(import.meta.url);
 const ts = req('typescript');
 let src = fs.readFileSync(path.join(HERE, '..', 'src', 'walletConfigPanelProps.tsx'), 'utf8').replace(/\r\n/g, '\n');
 const m = process.env.MUTANT;
-// the clamp lives in walletConfig.ts now (docs/meritMigration.txt row 21): load it from there, with the mutants applied to it
+// the clamp lives in walletConfig.ts now (docs/re-architect_WIP/meritMigration.txt row 21): load it from there, with the mutants applied to it
 let cfgSrc = fs.readFileSync(path.join(HERE, '..', 'src', 'walletConfig.ts'), 'utf8').split(String.fromCharCode(13)).join('');
 if (m === 'noMinimum') cfgSrc = cfgSrc.replace('Math.min(24, Math.max(1 / 60, hours))', 'Math.min(24, hours)');
 if (m === 'noMaximum') cfgSrc = cfgSrc.replace('Math.min(24, Math.max(1 / 60, hours))', 'Math.max(1 / 60, hours)');

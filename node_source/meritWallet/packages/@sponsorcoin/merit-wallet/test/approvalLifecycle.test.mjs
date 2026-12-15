@@ -1,6 +1,6 @@
 // File: test/approvalLifecycle.test.mjs
 //
-// docs/meritMigration.txt row 28: the approval lifecycle (src/approval/approvalLifecycle.ts) the web's MeritApprovalOrchestrator used to hold. Pins the decisions and RUNS the hook against a small fake of React's hooks and the approval store,
+// docs/re-architect_WIP/meritMigration.txt row 28: the approval lifecycle (src/approval/approvalLifecycle.ts) the web's MeritApprovalOrchestrator used to hold. Pins the decisions and RUNS the hook against a small fake of React's hooks and the approval store,
 // so the order of effects (clear when the message panel shows, fallback timer, open the wallet once per new request) is checked, not only read.
 // Run: node test/approvalLifecycle.test.mjs
 // MUTANT=noFallback|openEveryRender|clearWithoutPanel run against deliberately broken copies and must report failures.

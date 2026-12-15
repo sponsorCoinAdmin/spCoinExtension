@@ -1,6 +1,6 @@
 // File: test/nativeSend.test.mjs
 //
-// docs/meritMigration.txt row 34: the Send tab hands the native coin to the host as its PLACEHOLDER address (0xEeee...). A host that read that as an ERC20 contract sent a call with no value to the placeholder (found live on the web, component body). The shared rule is isNativePlaceholder; the package exports it so a host asks the same question the shared executeSend asks.
+// docs/re-architect_WIP/meritMigration.txt row 34: the Send tab hands the native coin to the host as its PLACEHOLDER address (0xEeee...). A host that read that as an ERC20 contract sent a call with no value to the placeholder (found live on the web, component body). The shared rule is isNativePlaceholder; the package exports it so a host asks the same question the shared executeSend asks.
 // Run: node test/nativeSend.test.mjs
 // MUTANT=noExport|wrongPlaceholder|caseSensitive run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

@@ -1,6 +1,6 @@
 // File: test/hostPerforms.test.mjs
 //
-// docs/meritMigration.txt row 10: a host that performs an add entry itself for its own wallet (the web app's dev keystore: no vault importKey / importPhrase flags, but its Add flow writes the key) is not told "cannot import" by the wallet's feature flags; for any other wallet the flags still decide.
+// docs/re-architect_WIP/meritMigration.txt row 10: a host that performs an add entry itself for its own wallet (the web app's dev keystore: no vault importKey / importPhrase flags, but its Add flow writes the key) is not told "cannot import" by the wallet's feature flags; for any other wallet the flags still decide.
 // Run: node test/hostPerforms.test.mjs
 // MUTANT=performsIgnored|allTargets|hostReasonDropped run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

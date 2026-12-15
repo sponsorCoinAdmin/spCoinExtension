@@ -1,6 +1,6 @@
 // File: test/chainReconcile.test.mjs
 //
-// docs/meritMigration.txt row 25: reconcileChain (src/chain/chainReconcile.ts) is the rules of the web's useNetworkController, moved. ORACLE: the original effect body, kept verbatim as test/fixtures/useNetworkController.reconcile.original.txt, run with recording fakes
+// docs/re-architect_WIP/meritMigration.txt row 25: reconcileChain (src/chain/chainReconcile.ts) is the rules of the web's useNetworkController, moved. ORACLE: the original effect body, kept verbatim as test/fixtures/useNetworkController.reconcile.original.txt, run with recording fakes
 // over EVERY combination of the inputs (and its refs), each run twice in a row on the same refs (so the log de-duplication and the "previous" memory are exercised). The new function must leave exactly the same calls, in the same order, with the same log payloads,
 // and the same refs afterwards.
 // Run: node test/chainReconcile.test.mjs

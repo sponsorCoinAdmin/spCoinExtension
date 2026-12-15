@@ -1,6 +1,6 @@
 // File: test/balanceReader.test.mjs
 //
-// docs/meritMigration.txt row 27: createBalanceReader (src/balance/createBalanceReader.ts), the one balance reader for the web app and the extension. Runs it against a fake client that records every call.
+// docs/re-architect_WIP/meritMigration.txt row 27: createBalanceReader (src/balance/createBalanceReader.ts), the one balance reader for the web app and the extension. Runs it against a fake client that records every call.
 // Run: node test/balanceReader.test.mjs
 // MUTANT=noCodeCheck|noLowerCase|noClient run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

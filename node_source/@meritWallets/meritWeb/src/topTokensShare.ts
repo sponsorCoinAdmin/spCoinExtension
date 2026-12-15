@@ -1,6 +1,6 @@
 // File: src/topTokensShare.ts
 //
-// 2026-12-12 (docs/design/topTokensDesign.txt, "Share"): the top-token list is built once, on the site the wallet is open on, and then SENT to each other ticked site instead of being built again there. For one target and the chains the job builds:
+// 2026-12-12 (docs/design/dataCentralizationDesign.txt appendix A, "Share"): the top-token list is built once, on the site the wallet is open on, and then SENT to each other ticked site instead of being built again there. For one target and the chains the job builds:
 //   1. sign in to the target (owner/admin account; the wallet shows its approval screen)
 //   2. read what the source and the target have (GET tokens/bundle?manifest=1)
 //   3. send the token folders the target lacks, 25 at a time (GET source tokens/bundle?only=, POST target tokens/import)

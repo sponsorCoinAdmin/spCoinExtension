@@ -19,7 +19,7 @@ const swap = (text, from, to) => { assert.ok(text.includes(from), 'mutant anchor
 let flow = read(PKG, 'src', 'account', 'AddAccountFlow.tsx');
 let wallet = read(PKG, 'src', 'MeritWallet.tsx');
 let screens = read(NODE_SOURCE, 'spCoinPanels', 'packages', '@sponsorcoin', 'spcoin-panels', 'src', 'AccountManagementScreens.tsx');
-if (m === 'menuDoesNothing') wallet = swap(wallet, ": SP_COIN_DISPLAY.IMPORT_A_WALLET, 'MeritWallet:addAccounts:leaf'", ": undefined, 'MeritWallet:addAccounts:leaf'");
+if (m === 'menuDoesNothing') wallet = swap(wallet, ": 'IMPORT_A_WALLET', 'MeritWallet:addAccounts:leaf'", ": undefined, 'MeritWallet:addAccounts:leaf'");
 if (m === 'noDefaultReason') flow = swap(flow, "if (!host.importWallet) unavailable.importWallet ??= 'Importing a wallet is not available here.';", '');
 if (m === 'phraseNotNormalised') flow = swap(flow, 'host.importWallet!(normalizeMnemonic(phrase), target?.id)', 'host.importWallet!(phrase, target?.id)');
 if (m === 'noPreviewGate') screens = swap(screens, '<PrimaryButton disabled={!previewAddress || isImporting} onClick={onImport}>\n        {isImporting ? \'Importing...\' : \'Import Wallet\'}', '<PrimaryButton disabled={isImporting} onClick={onImport}>\n        {isImporting ? \'Importing...\' : \'Import Wallet\'}');
@@ -37,7 +37,7 @@ await test('the host can import a whole wallet (a phrase), and the flow has a sc
 });
 
 await test('the Add Account(s) drop-down option "Import Wallet" opens that screen (the Add menu is gone, 2026-11-12)', () => {
-  assert.match(wallet, /: SP_COIN_DISPLAY\.IMPORT_A_WALLET, 'MeritWallet:addAccounts:leaf'/);
+  assert.match(wallet, /: 'IMPORT_A_WALLET', 'MeritWallet:addAccounts:leaf'/);
   assert.doesNotMatch(flow, /<AddWalletMenu/);
 });
 

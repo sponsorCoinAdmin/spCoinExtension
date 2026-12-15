@@ -1,6 +1,6 @@
 // File: test/indexedDbKey.test.mjs
 //
-// docs/meritMigration.txt row 21: createIndexedDbKeyProvider (src/session/indexedDbKey.ts). Runs it against a small fake of IndexedDB (open with an upgrade, an object store with get and put) and Node's real WebCrypto.
+// docs/re-architect_WIP/meritMigration.txt row 21: createIndexedDbKeyProvider (src/session/indexedDbKey.ts). Runs it against a small fake of IndexedDB (open with an upgrade, an object store with get and put) and Node's real WebCrypto.
 // Run: node test/indexedDbKey.test.mjs
 // MUTANT=extractable|noReuse|noUpgrade run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

@@ -54,7 +54,7 @@ import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, visibilityLogDump } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
-import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
+import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useRepairMissingTradeTokens, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
@@ -153,6 +153,7 @@ addPageMapping('CREATE_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent:
 addPageMapping('PASSWORD_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('AGENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS', entry: true });
 addPageMapping('SPONSOR_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS', entry: true });
+addPageMapping('STAKED_RECIPIENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS', entry: true });
 addPageMapping('RECIPIENT_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS', entry: true });
 addPageMapping('ASSET_RADIO_PANELS', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
 addPageMapping('AGENT_LOGO', { parent: 'AGENT_PANEL', defaultVisible: true });
@@ -770,8 +771,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // or null for none, with NO lastKnownTabRef-style fallback (that fallback
     // is exactly the bug: it remembers a tab that is no longer on top).
     const { displayStackIds } = useDisplayStack();
-    const topOfStackId = displayStackIds.length > 0 ? displayStackIds[displayStackIds.length - 1] : undefined;
-    const highlightedTab = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[topOfStackId] ?? null : null;
+    // 2026-12-14 (owner): every tab owns a stack that starts with the tab itself, so the highlighted tab is the ROOT of the active stack, however many pages deep the user is. (It used to be the top of the one shared stack.)
+    const rootOfStackId = displayStackIds.length > 0 ? displayStackIds[0] : undefined;
+    const highlightedTab = rootOfStackId != null ? TAB_KEY_BY_PANEL_ID[rootOfStackId] ?? null : null;
     // 2026-11-22 (owner report: closing the Send receipt landed on the Swap tab): a receipt opens in MESSAGE_PANEL, which replaces the tab's own panel in its radio group,
     // and when it closes the group falls back to its default (Swap, TRADING_STATION_PANEL). Remember the tab that was up when the message opened and, if the message closes
     // and the fallback is what is left, put that tab back. Not done when the user clicked a tab while it was open, or when something else (an account list, a detail) took over.
@@ -817,6 +819,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     useRegisterListReceivers();
     // 2026-12-06 (owner): keeps each tab's token pair in activeTokens (swapSell / swapBuy / sponsorSell). It ran only in the web app's own wrapper, so the framed wallet (:3101) and the extension never filled those fields.
     useTradeTokenTabSync();
+    useRepairMissingTradeTokens();
     // The wallet's own list overlays are not radio members: the tab stays the main overlay while one is open, and the list the person just opened must show.
     // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says it is open): the selection slot is not state about what is on screen, it is the picker destination. It counts only while the list's own panel,
     // ASSET_SELECT_LIST_PANEL, is visible. Without this, a tab switch (which no longer clears the slot) left the account list drawn over the Swap tab.
@@ -1275,7 +1278,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // The role detail panels (an agent, a sponsor, a recipient) show the same account detail screen for the account the exchange context holds in that role.
     const agentPanelVisible = usePanelVisible('AGENT_PANEL') && assetRadioOpen;
     const sponsorPanelVisible = usePanelVisible('SPONSOR_PANEL') && assetRadioOpen;
-    const recipientPanelVisible = usePanelVisible('RECIPIENT_PANEL') && assetRadioOpen;
+    const recipientPanelVisible = (usePanelVisible('RECIPIENT_PANEL') || usePanelVisible('STAKED_RECIPIENT_PANEL')) && assetRadioOpen;
     const { exchangeContext: roleContext } = useExchangeContext();
     const [activeAccountForDetail] = useActiveAccount();
     // Same idea, for the token-list's own info icon (Select a Token).

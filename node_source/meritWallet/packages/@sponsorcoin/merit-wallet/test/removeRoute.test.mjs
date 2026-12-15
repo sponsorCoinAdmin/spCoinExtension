@@ -1,6 +1,6 @@
 // File: test/removeRoute.test.mjs
 //
-// 2026-11-10 (docs/design/removeAccountPlan.txt rows 8 and 10; rule X5): the web app's POST /api/spCoin/meritConnect/removeAccount, pinned from source: the guards come first (dev keystore gate, same origin, the shared unlock rate limit), the
+// 2026-11-10 (docs/design/meritWalletDesign.txt appendix A rows 8 and 10; rule X5): the web app's POST /api/spCoin/meritConnect/removeAccount, pinned from source: the guards come first (dev keystore gate, same origin, the shared unlock rate limit), the
 // password is checked (the account's own key, or the master verifier for a legacy entry) BEFORE the entry is removed, a wrong password is 401 and removes nothing, and nothing secret is returned. The vault's client side is in devKeystoreVault.test.mjs.
 // Run: node test/removeRoute.test.mjs     MUTANT=removeFirst|noOriginCheck|noRateLimit|noGate|keyReturned|noPasswordCheck run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

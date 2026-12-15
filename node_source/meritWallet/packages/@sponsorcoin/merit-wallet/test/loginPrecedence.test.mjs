@@ -1,6 +1,6 @@
 // File: test/loginPrecedence.test.mjs
 //
-// docs/meritMigration.txt row 24: resolveLoginState (src/session/validateLogin.ts) is the "gate mirror" rule that sat inline in the web's walletState.tsx: an unacknowledged recovery phrase keeps the state LOGGED_OUT, the dev bypass reads LOGGED_IN, otherwise the facts decide.
+// docs/re-architect_WIP/meritMigration.txt row 24: resolveLoginState (src/session/validateLogin.ts) is the "gate mirror" rule that sat inline in the web's walletState.tsx: an unacknowledged recovery phrase keeps the state LOGGED_OUT, the dev bypass reads LOGGED_IN, otherwise the facts decide.
 // ORACLE: that inline expression as it stood, over every combination of its inputs.
 // Run: node test/loginPrecedence.test.mjs     MUTANT=bypassFirst|noPendingRule|bootIgnored|lockedIgnored|nullPasswordLoggedIn run against broken copies and must report failures.
 import assert from 'node:assert/strict';

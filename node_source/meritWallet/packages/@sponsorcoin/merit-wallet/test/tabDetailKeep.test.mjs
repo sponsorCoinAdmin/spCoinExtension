@@ -1,6 +1,6 @@
 // File: test/tabDetailKeep.test.mjs
 //
-// docs/design/spcoinPackagesDesign.txt 8.5.10 and docs/meritMigration.txt row 5: a detail screen (account, token, network) stays with its tab like a list does; its record (the address or id) is data tied to its PANEL, so it is cleared
+// docs/design/spcoinPackagesDesign.txt 8.5.10 and docs/re-architect_WIP/meritMigration.txt row 5: a detail screen (account, token, network) stays with its tab like a list does; its record (the address or id) is data tied to its PANEL, so it is cleared
 // when the detail's panel closes, not when the tab changes (a cleared record under a flag still on the stack drew a blank body on return).
 // Run: node test/tabDetailKeep.test.mjs
 // MUTANT=clearOnTab|noClearOnClose run against deliberately broken copies and must report failures.

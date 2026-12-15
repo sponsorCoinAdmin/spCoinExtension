@@ -1,6 +1,6 @@
 // File: test/configTimeout.test.mjs
 //
-// docs/meritMigration.txt row 18: the Config tab's Time Limit picker is DRAWN BY THE COMPONENT from data (the persisted-password hours) and an action (what a change does); a host passes no React node for it.
+// docs/re-architect_WIP/meritMigration.txt row 18: the Config tab's Time Limit picker is DRAWN BY THE COMPONENT from data (the persisted-password hours) and an action (what a change does); a host passes no React node for it.
 // Run: node test/configTimeout.test.mjs
 // MUTANT=nodeSlotBack|noPickerComponent|hoursNotClamped run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

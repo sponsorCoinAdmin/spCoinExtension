@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ts = createRequire(import.meta.url)('typescript');
-const file = path.join(HERE, '..', '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src', 'panels', 'tabStack.ts');
+const file = path.join(HERE, '..', '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src', 'panels', 'panelNav', 'legacy', 'tabStack.ts');
 let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const mutate = (from, to) => { assert.ok(src.includes(from), 'mutant anchor missing: ' + from); src = src.replace(from, to); };
 const m = process.env.MUTANT;

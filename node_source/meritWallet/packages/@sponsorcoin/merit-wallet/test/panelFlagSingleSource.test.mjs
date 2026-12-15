@@ -11,7 +11,7 @@ let failed = 0;
 const check = (name, ok) => { if (!ok) { failed++; console.error('FAIL', name); } };
 
 check('no local menuOpen state', !/\[\s*menuOpen\s*,\s*setMenuOpen\s*\]/.test(src));
-check('hamburger writes the tree flag', /closePanel\(SP_COIN_DISPLAY\.MENU_TAB_HEADER_BAR/.test(src) && /openPanel\(SP_COIN_DISPLAY\.MENU_TAB_HEADER_BAR/.test(src));
+check('hamburger writes the tree flag', /closePanel\('MENU_TAB_HEADER_BAR'/.test(src) && /openPanel\('MENU_TAB_HEADER_BAR'/.test(src));
 check('hamburger lit from the tree flag', /menuOpen=\{menuTabHeaderVisible\}/.test(src));
 check('tab bar shown from the tree flag alone', /<MenuTabHeaderBar open=\{menuTabHeaderVisible && !passwordPanelShowing\}/.test(src));
 

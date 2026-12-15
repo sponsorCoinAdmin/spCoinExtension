@@ -1,6 +1,6 @@
 // File: test/syncToken.test.mjs
 //
-// docs/meritMigration.txt row 32: createSyncTokenProvider (src/sync/syncToken.ts) is the web app's ensureSyncToken policy, moved. ORACLE: the original file, kept verbatim as test/fixtures/ensureSyncToken.original.ts.txt, run through the same ten scenarios with a fake clock
+// docs/re-architect_WIP/meritMigration.txt row 32: createSyncTokenProvider (src/sync/syncToken.ts) is the web app's ensureSyncToken policy, moved. ORACLE: the original file, kept verbatim as test/fixtures/ensureSyncToken.original.ts.txt, run through the same ten scenarios with a fake clock
 // and fake timers. The new provider must leave EXACTLY the same trace: every signer request, every sign-in, every timer set or cleared, every token and every error. Recorded outputs: syncToken.golden.json (recorded from the ORIGINAL).
 // Run: node test/syncToken.test.mjs [--record]
 // MUTANT=noDedupe|noLead|noDisableClear|noRefreshClear|wrongExpiryPart|alwaysInteractive run against deliberately broken copies and must report failures.

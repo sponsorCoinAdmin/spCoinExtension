@@ -1,6 +1,6 @@
 // File: test/hostSendResult.test.mjs
 //
-// docs/meritMigration.txt row 28: sendOutcomeToHostResult and sendFailureToHostResult (src/receipt/transactionReceipts.ts) are how the web host's handleSendSubmit shaped a send's outcome for the wallet (MeritWallet.tsx), now shared with the extension.
+// docs/re-architect_WIP/meritMigration.txt row 28: sendOutcomeToHostResult and sendFailureToHostResult (src/receipt/transactionReceipts.ts) are how the web host's handleSendSubmit shaped a send's outcome for the wallet (MeritWallet.tsx), now shared with the extension.
 // ORACLE: that inline code as it stood, over every combination of hash / receipt shape / thrown value.
 // Run: node test/hostSendResult.test.mjs     MUTANT=noHashOk|dropReceipt|extraReceiptFields|failureMessage|errorNotInstance run against broken copies and must report failures.
 import assert from 'node:assert/strict';

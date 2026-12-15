@@ -1,6 +1,6 @@
 // File: test/persistedPassword.test.mjs
 //
-// docs/meritMigration.txt row 21: createPersistedPasswordStore (src/session/persistedPassword.ts), the one "Persisted" password store for the web app and the extension. Runs it with Node's real WebCrypto and an in-memory backend.
+// docs/re-architect_WIP/meritMigration.txt row 21: createPersistedPasswordStore (src/session/persistedPassword.ts), the one "Persisted" password store for the web app and the extension. Runs it with Node's real WebCrypto and an in-memory backend.
 // Run: node test/persistedPassword.test.mjs
 // MUTANT=noDeleteOnBadBlob|noClamp|sameIv|persistThrows run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

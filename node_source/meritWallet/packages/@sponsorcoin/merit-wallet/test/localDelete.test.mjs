@@ -1,6 +1,6 @@
 // File: test/localDelete.test.mjs
 //
-// 2026-11-10 (docs/design/removeAccountPlan.txt rows 7, 8 and 10; rules X2, X5, X6, P2): deleting ONE local account from the vault. The password is checked first; an imported key is erased; a phrase-derived account is hidden (listed no more,
+// 2026-11-10 (docs/design/meritWalletDesign.txt appendix A rows 7, 8 and 10; rules X2, X5, X6, P2): deleting ONE local account from the vault. The password is checked first; an imported key is erased; a phrase-derived account is hidden (listed no more,
 // not shown, not signed with, the phrase still derives it); the ACTIVE account is refused. Real vault, WebCrypto and viem; the storage is a map. Run: node test/localDelete.test.mjs
 // MUTANT=noPasswordCheck|derivedErased|activeAllowed|hiddenStillListed|hiddenStillSigns run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

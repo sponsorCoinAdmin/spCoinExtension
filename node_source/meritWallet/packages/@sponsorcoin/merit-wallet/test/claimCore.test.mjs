@@ -1,6 +1,6 @@
 // File: test/claimCore.test.mjs
 //
-// docs/meritMigration.txt row 23: the reward claim is ONE implementation, executeClaimTransactionCore in @sponsorcoin/spcoin-onchain, run with each host's TradeExecutor (the extension's vault signer, a future host's own).
+// docs/re-architect_WIP/meritMigration.txt row 23: the reward claim is ONE implementation, executeClaimTransactionCore in @sponsorcoin/spcoin-onchain, run with each host's TradeExecutor (the extension's vault signer, a future host's own).
 // This test RUNS the built module: the calldata of every claim method, the executor call (target, data, chain, confirmation copy), the refusals and the confirm hook.
 // Run: node test/claimCore.test.mjs   (needs the on-chain package built: npm run build in spCoinOnChain)
 // MUTANT=wrongSelector|noAccountCheck|noConfirmHook run against a deliberately broken copy of the module's source text and must report failures.

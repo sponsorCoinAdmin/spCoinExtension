@@ -1,6 +1,6 @@
 // File: test/accountDetailScreen.test.mjs
 //
-// docs/meritMigration.txt row 14: the account detail screen is written once in the package (src/account/AccountDetailScreen.tsx, with the Private Key row in AccountPrivateKeyRow.tsx). A host passes data and functions only (AccountDetailHost);
+// docs/re-architect_WIP/meritMigration.txt row 14: the account detail screen is written once in the package (src/account/AccountDetailScreen.tsx, with the Private Key row in AccountPrivateKeyRow.tsx). A host passes data and functions only (AccountDetailHost);
 // each role has its own pair of panel-tree flags; the Private Key row is offered only when the host can reveal and the account is one it holds keys for; a reveal is tried without a password first and the password dialog opens only when the host asks for it.
 // Run: node test/accountDetailScreen.test.mjs
 // MUTANT=roleFlagsShared|rowAlwaysOn|revealPasswordFirst|noDialogOnRequired|dialogOnAnyError|noHide|hostNodeProp|dialogIsAForm run against deliberately broken copies and must report failures.
@@ -19,7 +19,7 @@ let screen = read(PKG, 'src', 'account', 'AccountDetailScreen.tsx');
 let row = read(PKG, 'src', 'account', 'AccountPrivateKeyRow.tsx');
 const index = read(PKG, 'src', 'index.ts');
 let dialog = read(PKG, 'src', 'PasswordPromptDialog.tsx');
-if (m === 'roleFlagsShared') screen = swap(screen, "if (role === SP_COIN_DISPLAY.AGENT_ACCOUNT) return [SP_COIN_DISPLAY.AGENT_LOGO, SP_COIN_DISPLAY.AGENT_META_DATA];", '');
+if (m === 'roleFlagsShared') screen = swap(screen, "if (role === 'AGENT_ACCOUNT') return ['AGENT_LOGO', 'AGENT_META_DATA'];", '');
 if (m === 'rowAlwaysOn') screen = swap(screen, "const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);", 'const showKeyRow = true;');
 if (m === 'revealPasswordFirst') row = swap(row, 'setKey(await reveal(address));', "setKey(await reveal(address, ''));");
 if (m === 'noDialogOnRequired') row = swap(row, 'if (isPasswordRequired(e)) setMode', 'if (false) setMode');
@@ -40,7 +40,7 @@ await test('the host contract is data and functions only (no React node), and th
 });
 await test('each role has its own avatar and table flags', () => {
   for (const [role, a, b] of [['AGENT_ACCOUNT', 'AGENT_LOGO', 'AGENT_META_DATA'], ['SPONSOR_ACCOUNT', 'SPONSOR_LOGO', 'SPONSOR_META_DATA'], ['RECIPIENT_ACCOUNT', 'RECIPIENT_LOGO', 'RECIPIENT_META_DATA']]) {
-    assert.ok(screen.includes(`if (role === SP_COIN_DISPLAY.${role}) return [SP_COIN_DISPLAY.${a}, SP_COIN_DISPLAY.${b}];`), role);
+    assert.ok(screen.includes(`if (role === '${role}') return ['${a}', '${b}'];`), role);
   }
 });
 await test('the Private Key row is offered only when the host can reveal and the account is one it holds', () => {
@@ -132,9 +132,9 @@ await test('2026-11-09 (owner): the top yellow button is split; the second half 
   assert.match(controls, /\{hideUpload \? null : upload\(avatarControlsStyle\.upload\(isUploadHovered, false\)\)\}/);
   const token = read(PKG, 'src', 'TokenPanel.tsx');
   const network = read(PKG, 'src', 'ConnectedNetworkPanel.tsx');
-  assert.match(token, /logoFlag=\{SP_COIN_DISPLAY\.TOKEN_LOGO\}\s+metaFlag=\{SP_COIN_DISPLAY\.TOKEN_META_DATA\}/);
+  assert.match(token, /logoFlag=\{'TOKEN_LOGO'\}\s+metaFlag=\{'TOKEN_META_DATA'\}/);
   assert.match(token, /toggleLabel="Token Meta"/);
-  assert.match(network, /logoFlag=\{SP_COIN_DISPLAY\.NETWORK_LOGO\}\s+metaFlag=\{SP_COIN_DISPLAY\.NETWORK_META_DATA\}/);
+  assert.match(network, /logoFlag=\{'NETWORK_LOGO'\}\s+metaFlag=\{'NETWORK_META_DATA'\}/);
   assert.match(network, /toggleLabel="Network Meta"/);
 });
 await test('2026-11-09 (owner): with the meta block hidden the logo block is the last one and gets the bottom padding that gives back the active body\'s -mb-[10px]; the image reserves the same room in both states', () => {

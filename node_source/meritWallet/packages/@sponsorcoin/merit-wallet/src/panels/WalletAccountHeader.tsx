@@ -38,7 +38,7 @@ import { accountHeaderStyle, mergeStyle } from '@sponsorcoin/spcoin-common/style
 import React, { useState } from 'react';
 import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { PanelGate, usePinchDisplay } from '@sponsorcoin/spcoin-panels';
-import ActiveAccountSelectDropDown from './ActiveAccountSelectDropDown';
+import SponsorSelectDropDown from './SponsorSelectDropDown';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('WALLET_ACCOUNT_HEADER', { parent: 'MERIT_WALLET', defaultVisible: true });
@@ -150,7 +150,7 @@ function RoleCell({
  *  still calls this with the old icon/address/symbol/... props). */
 function DefaultAccountPill(props: Pick<WalletAccountHeaderProps, 'icon' | 'address' | 'symbol' | 'name' | 'placeholderLabel' | 'onSelectClick' | 'onIconClick' | 'onActivate' | 'onIconContextMenu' | 'onIconOpened'>) {
   // 2026-11-01: ActiveAccountSelectDropDown replaces AccountSelectDropDown here and decides its own chevron from the panel tree.
-  return <ActiveAccountSelectDropDown {...props} />;
+  return <SponsorSelectDropDown {...props} />;
 }
 
 /** This package's own inert default role table — same "used only when the
@@ -227,7 +227,7 @@ export default function WalletAccountHeader({
       style={mergeStyle(accountHeaderStyle.row, pinch.style)}
     >
       <div style={accountHeaderStyle.pill}>
-        <PanelGate panel={'ACCOUNT_SELECT_DROP_DOWN'}>
+        <PanelGate panel={'SPONSOR_SELECT_DROP_DOWN'}>
           {resolvedPill}
         </PanelGate>
       </div>

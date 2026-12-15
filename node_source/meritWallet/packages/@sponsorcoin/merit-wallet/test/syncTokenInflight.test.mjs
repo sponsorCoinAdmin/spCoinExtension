@@ -33,7 +33,7 @@ const modules = {
 const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const mod = { exports: {} };
 new Function('module', 'exports', js)(mod, mod.exports);
-// docs/meritMigration.txt row 32: the policy lives in the package (createSyncTokenProvider); the web's ensureSyncToken.ts is only an adapter.
+// docs/re-architect_WIP/meritMigration.txt row 32: the policy lives in the package (createSyncTokenProvider); the web's ensureSyncToken.ts is only an adapter.
 const provider = mod.exports.createSyncTokenProvider({
   getSigner: modules['@/lib/spCoin/getConnectedSigner'].getConnectedSigner,
   signInForSync: modules['./exchangeContextClient'].signInForSync,

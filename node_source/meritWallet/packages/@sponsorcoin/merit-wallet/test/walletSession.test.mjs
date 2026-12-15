@@ -1,6 +1,6 @@
 // File: test/walletSession.test.mjs
 //
-// docs/meritMigration.txt row 18: Reset Password and Delete Wallet are written once in the component: a host passes a WalletSessionHost (functions and words, no React node), the component draws the dialogs, and the Config buttons open them.
+// docs/re-architect_WIP/meritMigration.txt row 18: Reset Password and Delete Wallet are written once in the component: a host passes a WalletSessionHost (functions and words, no React node), the component draws the dialogs, and the Config buttons open them.
 // The web app's 'Remove Account' deletes the whole wallet (deleteButton 'removeAccount'); the extension has its own 'Delete Wallet' button (default). Without the host's call the button keeps the host's own handler.
 // Run: node test/walletSession.test.mjs
 // MUTANT=pendingSurvivesSubmit|pendingSurvivesUnlockedStatus|resetIgnoresSession|deleteAlwaysRemoveAccount|deleteAlwaysDeleteWallet|noHostFallback|hostNodeProp|noWalletPassed run against deliberately broken copies and must report failures.

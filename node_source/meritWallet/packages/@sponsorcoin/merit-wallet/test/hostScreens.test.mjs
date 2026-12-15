@@ -1,6 +1,6 @@
 // File: test/hostScreens.test.mjs
 //
-// docs/meritMigration.txt rows 27 / 28 (2026-10-19): a host passes data and functions, it never draws a wallet screen. First-run setup is `onboarding` (data and functions, in the HostLock section of the host contract); the component draws the setup screen INSTEAD of the wallet.
+// docs/re-architect_WIP/meritMigration.txt rows 27 / 28 (2026-10-19): a host passes data and functions, it never draws a wallet screen. First-run setup is `onboarding` (data and functions, in the HostLock section of the host contract); the component draws the setup screen INSTEAD of the wallet.
 // The switch lives in the exported component, which has no hooks, so turning setup on and off never changes a hook count: the wired wallet is a separate component that remounts when setup ends.
 // Run: node test/hostScreens.test.mjs
 // MUTANT=noSwitch|switchInsideWired|noPlatform|notInContract|nodeProp run against deliberately broken copies and must report failures.

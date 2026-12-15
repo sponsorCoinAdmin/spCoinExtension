@@ -1,6 +1,6 @@
 // File: test/chainChanged.test.mjs
 //
-// docs/meritMigration.txt row 25: decideWalletChainChanged (src/chain/chainReconcile.ts) is the decision inside the web's raw `chainChanged` listener (useNetworkController.ts), moved. ORACLE: that listener's logic as it stood, run over a grid of event values, supported-chain
+// docs/re-architect_WIP/meritMigration.txt row 25: decideWalletChainChanged (src/chain/chainReconcile.ts) is the decision inside the web's raw `chainChanged` listener (useNetworkController.ts), moved. ORACLE: that listener's logic as it stood, run over a grid of event values, supported-chain
 // sets, app chains and connection states; the decision, the unsupported-chain message text and the connected flag must match exactly.
 // Run: node test/chainChanged.test.mjs     MUTANT=acceptsZero|noSupportedCheck|messageTypo|alwaysMarkConnected|wrongRadix run against broken copies and must report failures.
 import assert from 'node:assert/strict';

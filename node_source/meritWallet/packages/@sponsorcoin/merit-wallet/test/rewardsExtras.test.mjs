@@ -1,6 +1,6 @@
 // File: test/rewardsExtras.test.mjs
 //
-// docs/meritMigration.txt row 20: the web's Rewards tab and its Un-Stake list ran through the web's own adapters (deleted with the overlay); a host now passes the same pieces as DATA on the host contract: rewardsHost, rewardsExtras
+// docs/re-architect_WIP/meritMigration.txt row 20: the web's Rewards tab and its Un-Stake list ran through the web's own adapters (deleted with the overlay); a host now passes the same pieces as DATA on the host contract: rewardsHost, rewardsExtras
 // (Auto Refresh store, deposit address, refresh hook, trace) and stakingHost. The component draws both screens from them, the same in every app.
 // Run: node test/rewardsExtras.test.mjs
 // MUTANT=extrasDropped|extrasNotInContract|stakingHostIgnored run against deliberately broken copies and must report failures.

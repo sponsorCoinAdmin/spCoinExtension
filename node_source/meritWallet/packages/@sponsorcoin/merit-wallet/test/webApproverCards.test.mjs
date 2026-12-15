@@ -104,7 +104,7 @@ await test('the header Connect and Disconnect use the shared connect / disconnec
 });
 
 await test('the main wallet connects and disconnects MetaMask through the shared one (the shared Add flow host and the wallet list); the account list has no MetaMask header badge of its own (the groups are the shared builders, lib/spCoin/webAccountGroups.ts)', () => {
-  // connect: the web host of the shared add flow (docs/meritMigration.txt row 10), the one connect (useWebApproverConnection)
+  // connect: the web host of the shared add flow (docs/re-architect_WIP/meritMigration.txt row 10), the one connect (useWebApproverConnection)
   assert.match(addHost, /if \(entry === 'connectMetaMask'\) await latest\.current\.approvers\.connect\(METAMASK, \{ firstIfSeveral: true \}\);/);
   // disconnect: the list's own function, the same one
   assert.match(manager, /void approvers\.disconnect\(id\)/);

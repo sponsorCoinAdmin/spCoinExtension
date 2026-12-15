@@ -25,9 +25,8 @@ addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder:
 addPageMapping('WALLET_RADIO_PANELS', { parent: 'MERIT_WALLET', defaultVisible: true });
 addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('SEND_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
-addPageMapping('SEND_ADDRESS_HEADER_BAR', { parent: 'SEND_PANEL', defaultVisible: true });
+addPageMapping('RECIPIENT_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
 addPageMapping('SEND_BUTTON', { parent: 'SEND_PANEL', defaultVisible: true });
-addPageMapping('ACTIVE_ACCOUNT_ADDRESS_EXPANDED', { parent: 'SEND_ADDRESS_HEADER_BAR', defaultVisible: true });
 
 
 export type { DetailAvatarProps };

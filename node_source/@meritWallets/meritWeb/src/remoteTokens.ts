@@ -1,6 +1,6 @@
 // File: src/remoteTokens.ts
 //
-// 2026-12-12 (docs/design/topTokensDesign.txt): the wallet's token calls (/api/spCoin/tokens) used to be answered only from the snapshot bundled in the page, so a top-100 list built on a data server never reached the wallet. remoteFirst() asks the chosen Data Source's server first and falls back to the bundled handler when that server does not answer. A server that failed is not asked again for a minute, so a stopped Local server costs one short wait, not one per call. When the chosen server changes, `onBaseChange` runs (the wallet clears its token-list cache there).
+// 2026-12-12 (docs/design/dataCentralizationDesign.txt appendix A): the wallet's token calls (/api/spCoin/tokens) used to be answered only from the snapshot bundled in the page, so a top-100 list built on a data server never reached the wallet. remoteFirst() asks the chosen Data Source's server first and falls back to the bundled handler when that server does not answer. A server that failed is not asked again for a minute, so a stopped Local server costs one short wait, not one per call. When the chosen server changes, `onBaseChange` runs (the wallet clears its token-list cache there).
 export interface HandlerRequest { method: string; query: Record<string, string>; body?: unknown; headers: Record<string, string>; params: Record<string, string> }
 export interface HandlerResponse { status: number; body: unknown; headers?: Record<string, string> }
 export type Handler = (request: HandlerRequest) => Promise<HandlerResponse>;

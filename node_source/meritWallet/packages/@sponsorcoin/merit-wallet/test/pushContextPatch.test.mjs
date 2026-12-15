@@ -1,6 +1,6 @@
 // File: test/pushContextPatch.test.mjs
 //
-// docs/meritMigration.txt row 32: pushContextPatch (src/sync/pushContextPatch.ts), the one best-effort push that four callers used to copy. Pins the order of calls, that a failure at either step is swallowed and reported, and that the settled approval is cleared in EVERY case.
+// docs/re-architect_WIP/meritMigration.txt row 32: pushContextPatch (src/sync/pushContextPatch.ts), the one best-effort push that four callers used to copy. Pins the order of calls, that a failure at either step is swallowed and reported, and that the settled approval is cleared in EVERY case.
 // Run: node test/pushContextPatch.test.mjs
 // MUTANT=noFinally|throws|wrongKey|noRevision|clearBeforePush|failedHookBreaks run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

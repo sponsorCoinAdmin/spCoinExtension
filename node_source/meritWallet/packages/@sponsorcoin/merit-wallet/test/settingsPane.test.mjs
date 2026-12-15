@@ -38,7 +38,7 @@ test('the engine knows every slot name (the slot type)', () => {
 test('each slot opens the list of its own kind', () => {
   const map = /const LIST_PANEL_ID_FOR_MODE[\s\S]*?\n\};/.exec(wallet)[0];
   for (const [slot, panel] of [['defaultsNetwork', 'NETWORK_LIST'], ['defaultsSpCoin', 'REMOTE_TOKEN_LIST'], ['defaultsSellToken', 'REMOTE_TOKEN_LIST'], ['defaultsBuyToken', 'REMOTE_TOKEN_LIST'], ['defaultsActiveAccount', 'LOCAL_ACCOUNT_WALLET_LIST'], ['defaultsRecipient', 'REMOTE_ACCOUNT_RECIPIENT_LIST'], ['defaultsAgent', 'REMOTE_ACCOUNT_AGENT_LIST']]) {
-    assert.ok(map.includes(`${slot}: SP_COIN_DISPLAY.${panel},`), `${slot} opens ${panel}`);
+    assert.ok(map.includes(`${slot}: '${panel}',`), `${slot} opens ${panel}`);
   }
 });
 

@@ -1,6 +1,6 @@
 // File: src/topTokensUpdate.ts
 //
-// 2026-12-12 (docs/design/topTokensDesign.txt): the Config tab's "Update Top Tokens" call. It asks a data server (Local, Test or Prod) to refresh its top-token lists for Ethereum and Base: POST starts the run, GET reports it. Never throws; the answer is a short message the panel shows.
+// 2026-12-12 (docs/design/dataCentralizationDesign.txt appendix A): the Config tab's "Update Top Tokens" call. It asks a data server (Local, Test or Prod) to refresh its top-token lists for Ethereum and Base: POST starts the run, GET reports it. Never throws; the answer is a short message the panel shows.
 export type UpdateFetch = (url: string, init?: { method?: string }) => Promise<{ status: number; json: () => Promise<any> }>;
 
 export interface UpdateResult { ok: boolean; message: string; status?: number }

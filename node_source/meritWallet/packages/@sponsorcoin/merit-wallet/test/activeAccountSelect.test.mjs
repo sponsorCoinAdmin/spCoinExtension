@@ -16,7 +16,7 @@ const panels = path.join(SRC, '..', '..', '..', '..', '..', 'spCoinPanels', 'pac
 const hosted = fs.readFileSync(path.join(panels, 'containers', 'dropdowns', 'AccountSelectDropDown.tsx'), 'utf8');
 assert.match(hosted, /activate=\{false\}/, 'the generic dropdown never makes an account active');
 const avatar = fs.readFileSync(path.join(panels, 'containers', 'account', 'AccountAvatarWithOpen.tsx'), 'utf8');
-assert.match(avatar, /!activate && mode === SP_COIN_DISPLAY\.ACTIVE_ACCOUNT/, 'an ACTIVE_ACCOUNT avatar click does nothing when activation is not allowed');
+assert.match(avatar, /!activate && mode === 'ACTIVE_ACCOUNT'/, 'an ACTIVE_ACCOUNT avatar click does nothing when activation is not allowed');
 console.log('PASS ActiveAccountSelectDropDown activates then delegates; AccountSelectDropDown never activates');
 
 // 2026-11-11 (owner): a right click on the avatar opens ACCOUNT_PANEL for that account, without making it active; ActiveAccountSelectDropDown hands it to AccountSelectDropDown

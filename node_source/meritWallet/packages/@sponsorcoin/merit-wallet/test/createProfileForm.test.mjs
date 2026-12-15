@@ -1,6 +1,6 @@
 // File: test/createProfileForm.test.mjs
 //
-// docs/meritMigration.txt row 10: the shared Create Account screen can carry the account's public profile (name, symbol, description, avatar) for a host that asks for it (createProfile), so the web app does not keep its own create form.
+// docs/re-architect_WIP/meritMigration.txt row 10: the shared Create Account screen can carry the account's public profile (name, symbol, description, avatar) for a host that asks for it (createProfile), so the web app does not keep its own create form.
 // 2026-11-07 (owner: removing redundancy): the screen is now the Account Details table in add mode (Add New Account), not a form of its own; the profile is always passed. Run: node test/createProfileForm.test.mjs
 // MUTANT=profileDropped|noLogoPicker|noReset run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

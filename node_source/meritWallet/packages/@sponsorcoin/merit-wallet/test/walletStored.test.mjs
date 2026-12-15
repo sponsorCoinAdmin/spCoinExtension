@@ -1,6 +1,6 @@
 // File: test/walletStored.test.mjs
 //
-// docs/meritMigration.txt row 22: parseMeritWalletStored / sanitizeWalletConfig are the ONE reader of the stored wallet config for the web app and the extension. This pins the migrations the web app had (legacy password modes, legacy sync flags, the 'disabled' mode), the limits, and the single set of defaults.
+// docs/re-architect_WIP/meritMigration.txt row 22: parseMeritWalletStored / sanitizeWalletConfig are the ONE reader of the stored wallet config for the web app and the extension. This pins the migrations the web app had (legacy password modes, legacy sync flags, the 'disabled' mode), the limits, and the single set of defaults.
 // Run: node test/walletStored.test.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

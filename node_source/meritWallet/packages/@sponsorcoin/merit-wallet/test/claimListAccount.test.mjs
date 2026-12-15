@@ -1,6 +1,6 @@
 // File: test/claimListAccount.test.mjs
 //
-// 2026-11-16, docs/meritFixes.txt ISSUE 1 (docs/claimRewardFixes.txt): the Claim list (Sponsor / Recipient / Agent) was always built for the ACTIVE account, so a Recipient or Agent picked in the Rewards account pill got "No active staked
+// 2026-11-16, docs/re-architect_WIP/meritFixes.txt ISSUE 1 (docs/re-architect_WIP/claimRewardFixes.txt): the Claim list (Sponsor / Recipient / Agent) was always built for the ACTIVE account, so a Recipient or Agent picked in the Rewards account pill got "No active staked
 // sponsorships for this account." The list now follows the picked account: the list mode carries it, the Rewards panel passes it, the list uses it. The claim itself is still sent by the active account's wallet.
 // Run: node test/claimListAccount.test.mjs
 // MUTANT=modeDropsAccount|panelNotPassing|listIgnoresMode|receiptUsesActive run against deliberately broken copies and must report failures.

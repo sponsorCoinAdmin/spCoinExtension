@@ -1,6 +1,6 @@
 // File: test/addFlowBack.test.mjs
 //
-// docs/meritMigration.txt row 19: when the Add a Wallet/Account screens close, the active tab's panel must be shown again. Found by the deep parity walk (2026-10-20): in BOTH apps the back arrow left the tab title over a blank body, because the add flow is opened
+// docs/re-architect_WIP/meritMigration.txt row 19: when the Add a Wallet/Account screens close, the active tab's panel must be shown again. Found by the deep parity walk (2026-10-20): in BOTH apps the back arrow left the tab title over a blank body, because the add flow is opened
 // AFTER the account-list overlay is closed (nothing for the panel tree to restore) and selecting the tab you are on is a no-op by rule. A first version called openPanel in the same tick as the pop and made the first tap on Go back do nothing, so the restore is an
 // EFFECT that runs after the pop has been applied. A source pin (the behaviour itself is walked by the parity walk's add-account case with DEEP_ONE_BACK=1).
 // Run: node test/addFlowBack.test.mjs

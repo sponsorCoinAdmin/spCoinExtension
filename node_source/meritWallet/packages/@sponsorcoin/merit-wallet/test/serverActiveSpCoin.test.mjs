@@ -21,7 +21,7 @@ const mod = { exports: {} };
 const metaFile = path.join(path.dirname(path.join(HERE, '..', '..', '..', '..', '..', 'spCoinExchangeEngine', 'packages', '@sponsorcoin', 'spcoin-exchange-engine', 'src', 'hooks', 'trade', 'useServerActiveSpCoin.ts')), '..', '..', 'utils', 'spCoinMetaData.ts');
 const metaMod = { exports: {} };
 new Function('require', 'module', 'exports', ts.transpileModule(fs.readFileSync(metaFile, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)((id) => (id === 'viem' ? { parseAbi: (x) => x } : {}), metaMod, metaMod.exports);
-// the in-process API (docs/meritMigration.txt row 27): what a host with no server registers; undefined means no local answer for the route
+// the in-process API (docs/re-architect_WIP/meritMigration.txt row 27): what a host with no server registers; undefined means no local answer for the route
 let localAnswer;
 const stub = (id) => id.endsWith('api/localApi') ? { localGetJson: async (route) => { localAnswer && (localAnswer.asked = route); return localAnswer && localAnswer.result; } } : id.endsWith('utils/spCoinMetaData') ? metaMod.exports : (id === 'react' ? { useEffect() {}, useRef() {} } : id.endsWith('utils/address') ? { isAddress: (a) => /^0x[0-9a-fA-F]{40}$/.test(a) } : {});
 new Function('require', 'module', 'exports', js)(stub, mod, mod.exports);

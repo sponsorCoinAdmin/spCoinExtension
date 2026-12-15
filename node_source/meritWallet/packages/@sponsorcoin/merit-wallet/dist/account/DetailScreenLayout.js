@@ -23,9 +23,8 @@ addPageMapping('WALLET_CONFIG_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder:
 addPageMapping('WALLET_RADIO_PANELS', { parent: 'MERIT_WALLET', defaultVisible: true });
 addPageMapping('SEND_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 1, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('SEND_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
-addPageMapping('SEND_ADDRESS_HEADER_BAR', { parent: 'SEND_PANEL', defaultVisible: true });
+addPageMapping('RECIPIENT_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
 addPageMapping('SEND_BUTTON', { parent: 'SEND_PANEL', defaultVisible: true });
-addPageMapping('ACTIVE_ACCOUNT_ADDRESS_EXPANDED', { parent: 'SEND_ADDRESS_HEADER_BAR', defaultVisible: true });
 /** 2026-11-09 (owner): the space (px) kept clear around the image inside its box when a screen does not set its own: 20 above, 5 below, 20 left and right. */
 /** 2026-11-24 (owner rule 1, changed from 2px to 0px; sides 20px to 2px): the box holds the picture edge to edge, top and bottom, with 2px at each side, on every detail screen. */
 export const DEFAULT_IMAGE_BUFFER = { t: 0, b: 0, l: 2, r: 2 };

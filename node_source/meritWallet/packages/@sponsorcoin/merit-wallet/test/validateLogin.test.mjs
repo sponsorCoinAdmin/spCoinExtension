@@ -1,6 +1,6 @@
 // File: test/validateLogin.test.mjs
 //
-// Tests for ValidateLogin and the login state (src/session/validateLogin.ts; docs/design/passwordSecurity.txt section 7, docs/passwordSecurityToDo.txt P3). Run: node test/validateLogin.test.mjs
+// Tests for ValidateLogin and the login state (src/session/validateLogin.ts; docs/design/passwordSecurity.txt section 7, docs/re-architect_WIP/passwordSecurityToDo.txt P3). Run: node test/validateLogin.test.mjs
 // The table below IS the decision tree of passwordSecurityToDo.txt section 2, row by row, plus invariants over the whole input space.
 // MUTANT=initialBrowseNeedsLogin|unknownShowsLogin|allApproves|mandatoryIgnored|persistedLikeAll|disabledAsksLogin|loggedOutWriteNone|deriveIgnoresBoot|approvalIgnored|appBrowseOpen|mandatoryNoPassword run against deliberately broken copies and must report failures.
 import assert from 'node:assert/strict';

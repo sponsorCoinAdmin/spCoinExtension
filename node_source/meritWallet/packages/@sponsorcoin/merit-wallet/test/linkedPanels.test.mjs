@@ -10,15 +10,18 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const panels = require(path.join(HERE, '..', '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'dist', 'panels', 'index.js'));
-const { SP_COIN_DISPLAY: SP, writeFlatTree, flattenPersistedPanelTree, LINKED_PANEL_GROUPS, LINKED_PANEL_CHILDREN } = panels;
-const KNOWN = new Set(Object.values(SP).filter((v) => typeof v === 'number'));
+const { addPageMapping, hydrateByName, setPanelVisibleByName, isPanelVisibleByName, LINKED_PANEL_GROUPS, LINKED_PANEL_CHILDREN } = panels;
+const SP = new Proxy({}, { get: (_t, k) => String(k) }); // a panel is its name
+const ALL = new Set();
+for (const g of LINKED_PANEL_GROUPS) for (const n of g) ALL.add(n);
+for (const c of LINKED_PANEL_CHILDREN) { ALL.add(c.parent); for (const n of c.children) ALL.add(n); }
+ALL.add('SEND_PANEL');
+for (const n of ALL) addPageMapping(n, {});
 
-const ctxWith = (flags) => ({ apiCoreSyncedMembers: { displayPanelsOLD: Object.entries(flags).map(([panel, visible]) => ({ id: Number(panel), panel: Number(panel), visible, name: SP[panel] })) } });
-const read = (ctx) => Object.fromEntries(flattenPersistedPanelTree(ctx.apiCoreSyncedMembers.displayPanelsOLD, KNOWN).map((e) => [Number(e.panel), e.visible]));
-const write = (prev, changes) => {
-  const flat = flattenPersistedPanelTree(prev.apiCoreSyncedMembers.displayPanelsOLD, KNOWN).map((e) => (changes[Number(e.panel)] === undefined ? e : { ...e, visible: changes[Number(e.panel)] }));
-  return read(writeFlatTree(prev, flat));
-};
+// ctxWith/write keep the old shape: a layout is a name -> visible map; a write changes some of them through the registry's one setter
+const ctxWith = (flags) => { for (const n of ALL) setPanelVisibleByName(n, false); hydrateByName(flags); return flags; };
+const read = () => Object.fromEntries([...ALL].map((n) => [n, isPanelVisibleByName(n)]));
+const write = (prev, changes) => { for (const [n, v] of Object.entries(changes)) setPanelVisibleByName(n, v); return read(); };
 
 const results = [];
 const test = (name, fn) => { try { fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + (e && e.message)]); } };
@@ -62,7 +65,7 @@ for (const [engine, [buy, recipient]] of [['Uniswap', UNI], ['0X', ZX], ['1inch'
 for (const [engine, [buy, recipient], button] of [['Uniswap', UNI, SP.UNI_SPONSOR_CONNECT_TRADE_BUTTON], ['0X', ZX, SP.ZERO_X_SPONSOR_CONNECT_TRADE_BUTTON]]) {
   const all = (v) => ({ [buy]: v, [recipient]: v, [button]: v });
   test(`${engine}: the trade button is nested under the recipient panel (the tree link table)`, () => {
-    assert.ok(LINKED_PANEL_CHILDREN.some((c) => Number(c.parent) === Number(recipient) && c.children.map(Number).includes(Number(button))));
+    assert.ok(LINKED_PANEL_CHILDREN.some((c) => String(c.parent) === String(recipient) && c.children.includes(button)));
   });
   test(`${engine}: closing the recipient panel closes the trade button (and the buy panel, which is linked to it)`, () => {
     const out = write(ctxWith(all(true)), { [recipient]: false });

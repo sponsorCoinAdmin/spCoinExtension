@@ -1,6 +1,6 @@
 // File: test/tokenOrder.test.mjs
 //
-// docs/meritMigration.txt row 16: one token-list order in every app, whichever source answered. The hosted tokens API (the web app) answers by address alone; the extension's bundled feed was sorted by the component. Both now pass
+// docs/re-architect_WIP/meritMigration.txt row 16: one token-list order in every app, whichever source answered. The hosted tokens API (the web app) answers by address alone; the extension's bundled feed was sorted by the component. Both now pass
 // through the same sort: the native token first, then the spCoins, then the rest by address.
 // Run: node test/tokenOrder.test.mjs
 // MUTANT=noSharedSort|rankNativeLast|rankIgnoresSpCoin run against deliberately broken copies and must report failures.

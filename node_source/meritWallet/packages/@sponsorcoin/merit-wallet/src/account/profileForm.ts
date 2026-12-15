@@ -27,22 +27,8 @@ export const LOGO_TARGET_PX = 400;
 export const LOGO_MAX_OUTPUT_BYTES = 500 * 1024;
 export const LOGO_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 
-export function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-export function isValidWebsite(value: string): boolean {
-  if (!value) return true;
-  if (value.startsWith('/assets/') || value.startsWith('assets/')) return true;
-  try {
-    const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
-    const url = new URL(candidate);
-    const hostname = String(url.hostname || '').toLowerCase();
-    return /^https?:$/i.test(url.protocol) && hostname.includes('.');
-  } catch {
-    return false;
-  }
-}
+export { isValidEmail, isValidWebsite } from './form/formHelpers';
+import { isValidEmail, isValidWebsite } from './form/formHelpers';
 
 const TOO_LARGE: Record<ProfileField, string> = {
   name: 'Name too large',

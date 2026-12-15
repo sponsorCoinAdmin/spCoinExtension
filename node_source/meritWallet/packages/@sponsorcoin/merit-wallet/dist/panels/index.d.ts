@@ -4,6 +4,7 @@ export { default as AddressPanel, type AddressPanelProps } from './AddressPanel'
 export { default as WalletAccountHeader } from './WalletAccountHeader';
 export { default as ActiveAccountSelectDropDown, useWalletAccountListVisible } from './ActiveAccountSelectDropDown';
 export type { ActiveAccountSelectDropDownProps } from './ActiveAccountSelectDropDown';
+export { default as SponsorSelectDropDown } from './SponsorSelectDropDown';
 export type { WalletAccountHeaderProps, WalletAccountHeaderRoles } from './WalletAccountHeader';
 export { default as NetworkSelectDropDown } from './NetworkSelectDropDown';
 export type { NetworkSelectDropDownProps } from './NetworkSelectDropDown';

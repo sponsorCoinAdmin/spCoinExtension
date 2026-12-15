@@ -3,7 +3,7 @@
 // docs/design/spcoinPackagesDesign.txt 8.5.12: the affiliate fee has ONE source. The server's AFFILIATE_FEE / FEE_RECIPIENT_WALLET decide whether 0x v2 is asked for a fee (lib/server/affiliateFee.ts) and the screens disclose only what the quote
 // reports as charged (fees.integratorFee.amount); no screen or host carries a fee rate of its own and NEXT_PUBLIC_AFFILIATE_FEE is read nowhere. Run: node test/affiliateFee.test.mjs
 // MUTANT=v1Names|noCap|noRecipientCheck|screenRate|routeOwnFee run against deliberately broken copies and must report failures.
-// (2026-10-20, docs/meritMigration.txt row 29: the web's own AffiliateFee wrapper and its Trading Station screen were deleted, so the envRead mutant and the wrapper assertions are gone; the panel and the server module are the whole of it.)
+// (2026-10-20, docs/re-architect_WIP/meritMigration.txt row 29: the web's own AffiliateFee wrapper and its Trading Station screen were deleted, so the envRead mutant and the wrapper assertions are gone; the panel and the server module are the whole of it.)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,6 +1,6 @@
 // File: test/styleBoundary.test.mjs
 //
-// docs/meritMigration.txt row 35 (owner, 2026-10-18): meritWalletStyles.ts (spcoin-common/src/styles) is the Merit Wallet's one standardized style file; Merit Wallet styling lives there, as plain values, and a component imports it.
+// docs/re-architect_WIP/meritMigration.txt row 35 (owner, 2026-10-18): meritWalletStyles.ts (spcoin-common/src/styles) is the Merit Wallet's one standardized style file; Merit Wallet styling lives there, as plain values, and a component imports it.
 // This check counts the styling LITERALS still written inside the package's src (a non-empty className string, style={{ ... }}, style: { ... }, a module-level CSSProperties object) per file and holds each file to its baseline: a file may not gain one (put the style in the
 // style file), and when a file loses one the baseline must shrink with it (--update-baseline), so the count only goes down. Files that no longer appear have no baseline entry.
 // Run: node test/styleBoundary.test.mjs [--update-baseline]

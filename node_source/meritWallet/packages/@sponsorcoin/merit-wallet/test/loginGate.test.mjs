@@ -1,6 +1,6 @@
 // File: test/loginGate.test.mjs
 //
-// Tests for the wiring of the login gate (docs/passwordSecurityToDo.txt P2 to P7; docs/design/passwordSecurity.txt section 7): the engine's panel gate (which panels are held while the login is
+// Tests for the wiring of the login gate (docs/re-architect_WIP/passwordSecurityToDo.txt P2 to P7; docs/design/passwordSecurity.txt section 7): the engine's panel gate (which panels are held while the login is
 // needed or unknown, and the boot panel state with nothing but the password page), and pins on the source of the pieces that cannot run without a browser (the one approval screen with the
 // password field, the module-level gate registration, the per-platform stored password). The live check of the whole thing is scripts/live/passwordGate.cjs. Run: node test/loginGate.test.mjs
 // Parts that read the exchange engine's source are skipped when that checkout is not present (web-only CI).

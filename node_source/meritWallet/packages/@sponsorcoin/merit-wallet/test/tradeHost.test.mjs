@@ -55,7 +55,7 @@ await test('the Sponsor tab takes the same tradeHost; a recipient site opens thr
   assert.match(panel, /if \(host\?\.onRecipientSiteClick\) host\.onRecipientSiteClick\(href\);\n\s+else platform\.openUrl\(href\);/);
   assert.doesNotMatch(wallet, /\n  sponsorPanel\?: React\.ReactNode;/);
   assert.doesNotMatch(wallet, /\n  listHost\?: React\.ReactNode;/);
-  // 2026-10-23 (docs/meritFixes.txt §11-12): sharedListHost now also passes
+  // 2026-10-23 (docs/re-architect_WIP/meritFixes.txt §11-12): sharedListHost now also passes
   // renderNetworkList/renderAccountManagement — ActiveListPanelHost's own
   // typed callback props for the two modes it can't render through its
   // generic PanelListSelectWrapper (network/account need the host's own

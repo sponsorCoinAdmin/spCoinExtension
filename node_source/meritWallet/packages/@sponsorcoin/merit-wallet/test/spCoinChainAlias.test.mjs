@@ -1,6 +1,6 @@
 // File: test/spCoinChainAlias.test.mjs
 //
-// docs/meritMigration.txt row 34: the Sponsor tab goes to STAKE mode (no approve, no swap) when the pay token is the active spCoin (useSponsorMode -> isSpCoin). On the Hardhat fork the token list is read through the
+// docs/re-architect_WIP/meritMigration.txt row 34: the Sponsor tab goes to STAKE mode (no approve, no swap) when the pay token is the active spCoin (useSponsorMode -> isSpCoin). On the Hardhat fork the token list is read through the
 // asset map (31337 -> 8453), so the token carries 8453 while spCoinDeployment.json keys the spCoins under 31337: isSpCoin must also try the ORIGINAL chain id, or the extension stays in SPONSOR mode and fails at the swap step.
 // Run: node test/spCoinChainAlias.test.mjs
 // MUTANT=noOriginalId|noMappedId|modeIgnoresSpCoin run against deliberately broken copies and must report failures.

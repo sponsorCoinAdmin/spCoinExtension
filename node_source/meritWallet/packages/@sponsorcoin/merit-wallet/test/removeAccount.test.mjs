@@ -1,6 +1,6 @@
 // File: test/removeAccount.test.mjs
 //
-// 2026-11-08 (docs/design/removeAccountPlan.txt rows 3, 5, 6; rules X2, X3, X7): who holds an account (resolveAccountSource, src/account/accountSource.ts) and what the Account Details screen offers for it:
+// 2026-11-08 (docs/design/meritWalletDesign.txt appendix A rows 3, 5, 6; rules X2, X3, X7): who holds an account (resolveAccountSource, src/account/accountSource.ts) and what the Account Details screen offers for it:
 // an account only ANOTHER wallet holds reads "Held by <wallet>" and, when that wallet can remove accounts, offers "Remove from Merit"; the ACTIVE account's button is disabled; an account a vault holds (a local account) offers nothing yet.
 // The screen's wiring is pinned from source. Run: node test/removeAccount.test.mjs
 // MUTANT=activeRemovable|vaultRemovable|noKnownAccounts|screenNoButton run against deliberately broken copies and must report failures.
@@ -201,15 +201,15 @@ await test('the screen: Account Details asks the host who holds the account, dra
   assert.match(wallet, /openAccountDetail\(account\.address!, group\.id\)/);
   assert.match(wallet, /accountDetailTitle \?\? 'Account Details'/);
   // 2026-11-11 (owner): after a removal MESSAGE_PANEL and ACCOUNT_PANEL are closed BY NAME, never one pop of whatever is on top (a single pop left ACCOUNT_PANEL on the stack under the list)
-  assert.match(wallet, /closePanel\(SP_COIN_DISPLAY\.MESSAGE_PANEL, 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);
-  assert.match(wallet, /closePanel\(SP_COIN_DISPLAY\.ACCOUNT_PANEL, 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);
+  assert.match(wallet, /closePanel\('MESSAGE_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);
+  assert.match(wallet, /closePanel\('ACCOUNT_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);
   assert.doesNotMatch(wallet, /closePanel\('NAV_POP:MeritWallet:accountRemoved'\)/);
 });
 
 await test('the confirmation is shown in MESSAGE_PANEL (owner, 2026-11-10), not in a popup: the words and the account row are the message, the password / Show-Hide key / buttons are the panel\'s pending-decision controls', async () => {
   const panel = read('account', 'RemoveAccountPanel.tsx');
   assert.ok(!/DialogPortal|role="dialog"/.test(panel), 'no popup');
-  assert.match(panel, /openPanel\(SP_COIN_DISPLAY\.MESSAGE_PANEL, 'RemoveAccount:confirm'\)/);
+  assert.match(panel, /openPanel\('MESSAGE_PANEL', 'RemoveAccount:confirm'\)/);
   assert.match(panel, /pendingApprovalMessageStore\.set\(/);
   assert.match(panel, /requirePassword: !!local/, 'the password is asked only for a local account');
   assert.match(panel, /approveLabel: removal\.confirmLabel/);

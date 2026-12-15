@@ -28,13 +28,13 @@ export default function UnlockSecondStep({ steps, signIn, onPassed, onCancel }: 
   useEffect(() => {
     if (!steps.passkey || started.current) return;
     started.current = true;
-    void usePasskey();
+    void unlockWithPasskey();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 2026-12-05 (owner): wrong codes and unconfirmed passkeys count toward a lockout (the password has its own, in the vault)
   const guard = useMemo(() => createLockoutGuard(platformLockoutStore(platform.storage)), [platform]);
-  const usePasskey = async () => {
+  const unlockWithPasskey = async () => {
     const waiting = guard.blocked();
     if (waiting) return setError(waiting);
     setBusy(true);
@@ -70,7 +70,7 @@ export default function UnlockSecondStep({ steps, signIn, onPassed, onCancel }: 
     setCode('');
     setError('');
     setUseBackup(false);
-    if (next === 'passkey') void usePasskey();
+    if (next === 'passkey') void unlockWithPasskey();
   };
   const codeReady = useBackup ? code.replace(/[^A-Za-z0-9]/g, '').length === 8 : code.replace(/\s/g, '').length === 6;
   return (
@@ -78,7 +78,7 @@ export default function UnlockSecondStep({ steps, signIn, onPassed, onCancel }: 
       {method === 'passkey' && (
         <>
           <p style={muted}>{error ? 'Your passkey was not confirmed.' : 'Confirm with your passkey on this device…'}</p>
-          {!busy && error && <button type="button" id="WALLET_UNLOCK_PASSKEY" style={formKitStyle.primary} onClick={() => void usePasskey()}>Try again</button>}
+          {!busy && error && <button type="button" id="WALLET_UNLOCK_PASSKEY" style={formKitStyle.primary} onClick={() => void unlockWithPasskey()}>Try again</button>}
         </>
       )}
       {method === 'totp' && (

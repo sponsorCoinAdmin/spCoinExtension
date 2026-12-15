@@ -33,7 +33,7 @@ export default function PhraseFreeRecovery({ methods, recover, secretProviders, 
   const [error, setError] = useState('');
   const setSecret = (id: string, value: string) => setSecrets((previous) => ({ ...previous, [id]: value }));
 
-  const useDevice = async (method: { id: string; type: string }) => {
+  const readFromDevice = async (method: { id: string; type: string }) => {
     setError('');
     try {
       const provider = secretProviders?.[method.type];
@@ -75,7 +75,7 @@ export default function PhraseFreeRecovery({ methods, recover, secretProviders, 
           <div key={method.id} style={passwordRecoveryStyle.card}>
             <span style={passwordRecoveryStyle.labelRow}>{method.type === 'passkey-prf' && method.id !== 'passkey' ? `${label.title} 2` : label.title}</span>
             <input aria-label={label.title} autoComplete="off" placeholder={label.placeholder} value={secrets[method.id] ?? ''} onChange={(event) => setSecret(method.id, event.target.value)} readOnly={label.device} style={passwordRecoveryStyle.input} />
-            {label.device ? <button type="button" id={`WALLET_PHRASE_FREE_GET_${method.id}`} onClick={() => void useDevice(method)} style={passwordRecoveryStyle.link}>Use my passkey</button> : null}
+            {label.device ? <button type="button" id={`WALLET_PHRASE_FREE_GET_${method.id}`} onClick={() => void readFromDevice(method)} style={passwordRecoveryStyle.link}>Use my passkey</button> : null}
             {!label.typed && !label.device ? <input type="file" aria-label="Recovery key file" accept=".txt,.json,text/plain,application/json" onChange={(event) => readKeyFile(method, event.target.files?.[0])} style={passwordRecoveryStyle.input} /> : null}
           </div>
         );

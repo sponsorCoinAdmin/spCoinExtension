@@ -37,7 +37,7 @@ export default function PhraseFreeSettings({ api, credentials }: { api: WalletSe
   const toggle = (id: string, checked: boolean) => setChosen((previous) => (checked ? [...previous, id].slice(-2) : previous.filter((x) => x !== id)));
   const ready = chosen.length === 2 && chosen.every((id) => (secrets[id] ?? '').trim());
 
-  const useDevice = async (id: string) => {
+  const readFromDevice = async (id: string) => {
     setMessage('');
     try {
       setSecret(id, await withPasskeyRoom(platform, () => derivePrfSecret(credentials!)));
@@ -101,7 +101,7 @@ export default function PhraseFreeSettings({ api, credentials }: { api: WalletSe
               </label>
               {chosen.includes(method.id) && (method.type === 'passkey-prf' ? (
                 credentials && passkeysSupported(credentials)
-                  ? <div>{button(`WALLET_PHRASE_FREE_USE_${method.id}`, secrets[method.id] ? 'Passkey confirmed' : method.id === 'passkey' ? 'Use my passkey' : 'Use my second passkey', () => void useDevice(method.id), !!secrets[method.id])}</div>
+                  ? <div>{button(`WALLET_PHRASE_FREE_USE_${method.id}`, secrets[method.id] ? 'Passkey confirmed' : method.id === 'passkey' ? 'Use my passkey' : 'Use my second passkey', () => void readFromDevice(method.id), !!secrets[method.id])}</div>
                   : <p style={formKitStyle.muted}>A passkey is not available in this browser.</p>
               ) : (
                 <input id={`WALLET_PHRASE_FREE_SECRET_${method.id}`} autoComplete="off" placeholder={method.type === 'recovery-code' ? 'Type the one-time recovery code' : 'Paste the recovery key'} value={secrets[method.id] ?? ''} onChange={(event) => setSecret(method.id, event.target.value)} style={formKitStyle.input} />

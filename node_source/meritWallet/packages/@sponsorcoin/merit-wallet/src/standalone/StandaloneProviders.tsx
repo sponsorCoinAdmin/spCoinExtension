@@ -15,7 +15,6 @@ import {
   useActiveSpCoin,
   buildDefaultExchangeContext,
   clone as cloneContext,
-  deriveStandardBootPanelState,
   disableHostApi,
   type ExchangeContextWalletSource,
   type ExchangeProviderHost,
@@ -60,6 +59,6 @@ export default function StandaloneProviders({ chainId, address, children }: Stan
   return React.createElement(
     QueryClientProvider,
     { client: queryClient },
-    React.createElement(ExchangeProviderCore, { walletSource, bootExtensions: { derivePanelState: deriveStandardBootPanelState as never }, host }, React.createElement(PanelBootstrap), React.createElement(ActiveSpCoinLoader), children),
+    React.createElement(ExchangeProviderCore, { walletSource, host }, React.createElement(PanelBootstrap), React.createElement(ActiveSpCoinLoader), children),
   );
 }

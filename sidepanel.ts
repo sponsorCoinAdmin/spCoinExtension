@@ -21,7 +21,6 @@ import {
   ExchangeProviderCore,
   DisplayStackProvider,
   buildDefaultExchangeContext,
-  deriveStandardBootPanelState,
   clone as cloneContext,
   type ExchangeProviderHost,
   PanelBootstrap,
@@ -47,7 +46,7 @@ import { readDisplayStackRaw, makeSyncDisplayStackStorage } from './src/displayS
 // 2026-09-30 (docs/design/visibilityEnumDesign.txt, Stage A) — panelStore's
 // own chrome.storage.local persistence + boot seeding.
 import {
-  readPanelVisibilityAndLegacy,
+  readPanelVisibility,
   bootstrapPanelVisibility,
 } from './src/panelVisibilityStorage';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
@@ -295,7 +294,7 @@ async function renderWallet() {
     readOpenTarget(),
     readMeritWalletUiState(),
     readDisplayStackRaw(),
-    readPanelVisibilityAndLegacy(),
+    readPanelVisibility(),
     readMeritWalletConfigState(),
   ]);
   // 2026-09-30 (docs/design/visibilityEnumDesign.txt, Stage A) — panelStore's
@@ -306,7 +305,7 @@ async function renderWallet() {
   // LiteExchangeProvider's first non-null render already mounts components
   // that read panelStore. Idempotent — see bootstrapPanelVisibility's own
   // doc comment.
-  bootstrapPanelVisibility(panelVisibility.persisted, panelVisibility.legacy);
+  bootstrapPanelVisibility(panelVisibility);
   // 2026-10-11 (owner: "I do not want any dependency on the web app"): the extension uses its own bundle and the chain, never the hosted app. `baseUrl` is what the libraries fetch hosted data from: empty, so none of them requests anything from the web app;
   // the Open button has its own address (src/openApp.ts, urlForOpenTarget) and is unaffected.
   const baseUrl = '';
@@ -872,7 +871,6 @@ async function renderWallet() {
           walletSource,
           storageExtensions: extensionExchangeContextStorageExtensions,
           writeExtensions: extensionExchangeContextWriteExtensions,
-          bootExtensions: { derivePanelState: deriveStandardBootPanelState as never },
           host: providerHost,
         },
         React.createElement(PanelBootstrap),

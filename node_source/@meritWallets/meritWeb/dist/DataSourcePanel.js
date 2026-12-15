@@ -1,10 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // File: src/DataSourcePanel.tsx
 //
-// 2026-12-12 (docs/design/topTokensDesign.txt): the Config tab's Update Top Tokens section. Tick the sites to update; the site this wallet is open on (the Popup on localhost, Prod on sponsorcoin.org) is ticked to start with. With ONE site ticked the list is built on that site. With SEVERAL, it is built once on the open site (or the first ticked one when the open site is not ticked) and then SENT to each other ticked site (src/topTokensShare.ts), not built again there. The work shows in MESSAGE_PANEL, newest line first: the job's log, then "PUSHING to <site>" for every send. (This replaced the Source dropdown: the wallet reads and publishes accounts to the site it is open on.)
+// 2026-12-12 (docs/design/dataCentralizationDesign.txt appendix A): the Config tab's Update Top Tokens section. Tick the sites to update; the site this wallet is open on (the Popup on localhost, Prod on sponsorcoin.org) is ticked to start with. With ONE site ticked the list is built on that site. With SEVERAL, it is built once on the open site (or the first ticked one when the open site is not ticked) and then SENT to each other ticked site (src/topTokensShare.ts), not built again there. The work shows in MESSAGE_PANEL, newest line first: the job's log, then "PUSHING to <site>" for every send. (This replaced the Source dropdown: the wallet reads and publishes accounts to the site it is open on.)
 import { useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { SP_COIN_DISPLAY as SP } from '@sponsorcoin/spcoin-common/panels';
 import { invalidateTokenListCache, useExchangeContext, usePanelTree } from '@sponsorcoin/spcoin-exchange-engine';
 import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSitesStyle } from '@sponsorcoin/spcoin-common/styles';
 import { activeSiteId, dataSourceUrl, updateSites } from './accountServer';
@@ -44,7 +43,7 @@ function TopTokensUpdate({ signIn }) {
                 return;
             setErrorMessage({ errCode: 0, msg: progressMessage(title, all, running), source: 'TopTokensUpdate', status: STATUS.INFO });
             if (!opened) {
-                openPanel(SP.MESSAGE_PANEL, 'TopTokensUpdate');
+                openPanel('MESSAGE_PANEL', 'TopTokensUpdate');
                 opened = true;
             }
         };

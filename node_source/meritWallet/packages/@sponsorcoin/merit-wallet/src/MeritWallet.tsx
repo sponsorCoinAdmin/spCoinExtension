@@ -37,7 +37,7 @@
 import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
 import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
-import { engineTagStyle, lockLogoStyle,fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
+import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
 import { requestDisplayStackReveal, PlatformCopyProvider, AccountRoleSourceContext, planSwapDirection, swapArrowAvailable } from '@sponsorcoin/spcoin-panels';
@@ -46,7 +46,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { addPageMapping, ACTIVE_LIST_PANEL_MODES, type PanelName, nameOfOldId } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, ACTIVE_LIST_PANEL_MODES, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom, type FoundDefaults } from './settings/walletDefaults';
@@ -57,42 +57,7 @@ import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, visibilityLogDump } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
-import {
-  usePanelTree,
-  usePanelVisible,
-  useOpenActiveListPanel,
-  useActiveListPanelChild,
-  useRegisterListReceivers,
-  useEnforcePanelAncestorVisibility,
-  useAgentAccount,
-  useActiveAccount,
-  useSelectedAccount,
-  buildSpCoinAccount,
-  hydrateAccountFromAddress,
-  useExchangeContext,
-  useSellTokenContract,
-  useBuyTokenContract,
-  useSendTokenContract,
-  useTradeTokenTabSync,
-  useActiveListPanelParams,
-  useUniBuyTokenContract,
-  useEngineBuyTokenContract,
-  useSlippage,
-  useTradeDirection,
-  useSellAmount,
-  useBuyAmount,
-  announceTargetEngine,
-  useYieldDirectionToOtherTarget,
-  activeListPanelStore,
-  type WalletListSelectionSlot,
-  panelTreeTrace,
-  useDisplayStack,
-  usePreviewTokenContract,
-  clampDisplay,
-  isIntermediateDecimal,
-  maxInputSz,
-  TYPING_GRACE_MS,
-} from '@sponsorcoin/spcoin-exchange-engine';
+import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, type WalletListSelectionSlot, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import type { Wallet } from './wallet/wallet';
 import { domPlatform } from './platform/domPlatform';
@@ -1474,7 +1439,7 @@ function MeritWalletInner({
   // is exactly the bug: it remembers a tab that is no longer on top).
   const { displayStackIds } = useDisplayStack();
   const topOfStackId = displayStackIds.length > 0 ? displayStackIds[displayStackIds.length - 1] : undefined;
-  const highlightedTab: MenuTabKey | null = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[nameOfOldId(Number(topOfStackId)) as PanelName] ?? null : null;
+  const highlightedTab: MenuTabKey | null = topOfStackId != null ? TAB_KEY_BY_PANEL_ID[topOfStackId as PanelName] ?? null : null;
   // 2026-11-22 (owner report: closing the Send receipt landed on the Swap tab): a receipt opens in MESSAGE_PANEL, which replaces the tab's own panel in its radio group,
   // and when it closes the group falls back to its default (Swap, TRADING_STATION_PANEL). Remember the tab that was up when the message opened and, if the message closes
   // and the fallback is what is left, put that tab back. Not done when the user clicked a tab while it was open, or when something else (an account list, a detail) took over.
@@ -1581,7 +1546,7 @@ function MeritWalletInner({
       if (!now.listPanelOpen || now.activeChild) return;
       // 1) the wallet's own slot (it also restores that list's parameters), 2) the nested list that was saved as open (a list a panel opened, such as a token list), 3) the account list
       const child = activeListPanelStore.getPersistedChild();
-      const savedChild = child != null && (ACTIVE_LIST_PANEL_MODES as readonly string[]).includes(nameOfOldId(Number(child)) as string) ? (nameOfOldId(Number(child)) as PanelName) : null;
+      const savedChild = child != null && (ACTIVE_LIST_PANEL_MODES as readonly string[]).includes(child as string) ? (child as PanelName) : null;
       if (now.slot) {
         engineTrace('MeritWallet:listChildRestored', { from: 'slot', slot: now.slot });
         now.setActiveList(now.slot);
@@ -2291,7 +2256,7 @@ function MeritWalletInner({
   useEffect(() => {
     if (!remoteCancel) return;
     return registerPreOpenAction((panelNumber) => {
-      const panel = nameOfOldId(Number(panelNumber)) as PanelName;
+      const panel = panelNumber as PanelName;
       engineTrace('remoteSelection:preOpen', { panel: panel, closesSelector: !!TAB_KEY_BY_PANEL_ID[panel] });
       if (TAB_KEY_BY_PANEL_ID[panel]) remoteCancel();
     });

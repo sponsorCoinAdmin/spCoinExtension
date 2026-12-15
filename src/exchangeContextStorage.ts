@@ -18,7 +18,6 @@ import {
   type ExchangeContextWriteExtensions,
 } from '@sponsorcoin/spcoin-exchange-engine';
 
-import { migrateDefaultOnPanelList } from './panelVisibilityStorage';
 import { rpcUrlForChain } from './chainRpc';
 
 const STORAGE_KEY = 'spcoin_exchange_context';
@@ -86,12 +85,6 @@ async function readExchangeContext(): Promise<unknown | undefined> {
       console.error('[exchangeContextStorage] the saved sell or buy token is not a contract on its chain, starting fresh');
       await chrome.storage.local.remove(STORAGE_KEY);
       return undefined;
-    }
-    // 2026-10-05 — a panel whose default became ON (ZERO_X_TRADE_BUTTON) must also flip in this saved tree, which
-    // wins over the panel-visibility snapshot at boot. Written back so the change survives the next boot.
-    const list = (parsed as { apiCoreSyncedMembers?: { displayPanels?: unknown } } | undefined)?.apiCoreSyncedMembers?.displayPanels;
-    if (Array.isArray(list) && (await migrateDefaultOnPanelList(list))) {
-      await chrome.storage.local.set({ [STORAGE_KEY]: stringifyWithBigInt(parsed) });
     }
     return parsed;
   } catch (error) {

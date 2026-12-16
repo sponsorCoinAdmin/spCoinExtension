@@ -11,7 +11,7 @@
 import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
-import { addPageMapping, usePanelEntryData } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
 import {
   defaultStaticImage,

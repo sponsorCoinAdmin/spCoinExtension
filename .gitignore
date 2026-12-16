@@ -10,3 +10,6 @@ node_modules
 .env
 .env.local
 .DS_Store
+
+# 2026-12-15: the meritWeb app build output (vite.config.ts writes it); nothing reads it, `npm run build` in meritWeb regenerates it
+**/@meritWallets/meritWeb/dist-app/

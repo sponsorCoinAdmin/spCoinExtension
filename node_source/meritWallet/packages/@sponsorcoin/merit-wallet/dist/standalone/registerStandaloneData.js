@@ -6,9 +6,7 @@
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
 import { createAccountsApi, createBundledAccountsStore, createBundledTokensStore, createTokensApi } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import { loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerNetworkData, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
-/** The chains the bundled token lists cover (the snapshot's own set). */
-const TOKEN_LIST_CHAINS = [1, 8453, 137, 31337, 11155111];
+import { loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerNetworkData, resolveSpCoinDiskChainId, tokenListsFromSnapshot } from '@sponsorcoin/spcoin-exchange-engine';
 const SNAPSHOT_ID = Symbol.for('merit-wallet.standalone.snapshot');
 export function registerStandaloneData(snapshot) {
     const g = globalThis;
@@ -22,17 +20,14 @@ export function registerStandaloneData(snapshot) {
         const raw = data[path] ?? data[path.toLowerCase()];
         return Array.isArray(raw) ? raw : [];
     };
-    const tokenListOf = (chainId) => {
-        const key = Object.keys(data).find((k) => k.toLowerCase() === `/assets/blockchains/${chainId}/tokenlist.json`);
-        return key && Array.isArray(data[key]) ? data[key] : [];
-    };
     registerEngineBundledFeeds({
         accountRoles: {
             recipients: listOf('/assets/accounts/recipients.accounts.json'),
             agents: listOf('/assets/accounts/agents.accounts.json'),
             sponsors: [],
         },
-        tokenLists: Object.fromEntries(TOKEN_LIST_CHAINS.map((id) => [id, tokenListOf(id)])),
+        // 2026-12-15 (owner: the token list follows the network): every chain the snapshot has a list for, not a fixed set
+        tokenLists: tokenListsFromSnapshot(data),
     });
     const configured = listConfiguredNetworks({ showTestNets: true });
     registerNetworkData({

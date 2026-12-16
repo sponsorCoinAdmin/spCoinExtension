@@ -12,7 +12,8 @@ import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
 import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
-import { defaultStaticImage, panelTreeOpenSourceStore, panelTreeTrace, useBuyTokenContract, useExchangeContext, usePanelTree, usePanelTreeOpenSource, usePanelVisible, usePreviewTokenContract, usePreviewTokenSource, useSellTokenContract, } from '@sponsorcoin/spcoin-exchange-engine';
+import { defaultStaticImage, panelTreeOpenSourceStore, panelTreeTrace, useBuyTokenContract, useExchangeContext, usePanelTree, usePanelTreeOpenSource, usePanelVisible, usePreviewTokenSource, useSellTokenContract, } from '@sponsorcoin/spcoin-exchange-engine';
+import { useEntryPreviewToken } from './useEntryPreviewToken';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { tokenDetailRows } from './TokenSlotPanels';
 import { useWalletData } from './walletData';
@@ -36,7 +37,7 @@ export default function TokenPanel(_props) {
     const fromPanelTree = usePanelTreeOpenSource('TOKEN_PANEL');
     const [sellToken] = useSellTokenContract();
     const [buyToken] = useBuyTokenContract();
-    const [previewToken, setPreviewTokenContract] = usePreviewTokenContract();
+    const { previewToken, globalPreviewToken, setPreviewTokenContract } = useEntryPreviewToken();
     const [, setPreviewTokenSource] = usePreviewTokenSource();
     const isPreviewMode = previewToken != null;
     // A directly clicked preview is an unambiguous "show this" signal and is never blocked by a sibling list flag that may have been left stuck true.
@@ -78,10 +79,10 @@ export default function TokenPanel(_props) {
         prevVisibleRef.current = vTokenPanel;
         if (!wasVisible || vTokenPanel)
             return;
-        if (previewToken)
+        if (globalPreviewToken)
             setPreviewTokenContract(undefined);
         setPreviewTokenSource(null);
-    }, [vTokenPanel, previewToken, setPreviewTokenContract, setPreviewTokenSource]);
+    }, [vTokenPanel, globalPreviewToken, setPreviewTokenContract, setPreviewTokenSource]);
     // Auto-close when TOKEN_PANEL is open but has nothing to display (the persisted-state case: previewToken is never persisted, so after a refresh it
     // would show an empty panel forever). Skipped when opened from the debug panel tree, which is a deliberate manual force-open.
     useEffect(() => {

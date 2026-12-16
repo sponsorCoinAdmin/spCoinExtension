@@ -15,7 +15,7 @@
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
-import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, usePanelEntryData } from '@sponsorcoin/spcoin-common/panels';
 import type { NetworkElement } from '@sponsorcoin/spcoin-common/context';
 import {
   defaultStaticImage,
@@ -91,7 +91,10 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
   const { resolveNetwork, loadNetworkInfo } = useWalletData();
 
   const { network: liveNetwork, chainId: liveChainId } = useLiveNetwork();
-  const previewChainId = usePreviewNetworkChainId();
+  // 2026-12-15 (owner: each stack entry carries its own data): the network of THIS entry on the active tab's stack (null = the live one); the shared preview value is only the fallback for an open that carried no data.
+  const globalPreviewChainId = usePreviewNetworkChainId();
+  const networkEntry = usePanelEntryData<{ chainId?: number }>('NETWORK_PANEL');
+  const previewChainId = networkEntry ? (typeof networkEntry.chainId === 'number' ? networkEntry.chainId : null) : globalPreviewChainId;
   const isPreviewMode = previewChainId != null;
 
   const previewNetwork: NetworkElement | undefined = useMemo(

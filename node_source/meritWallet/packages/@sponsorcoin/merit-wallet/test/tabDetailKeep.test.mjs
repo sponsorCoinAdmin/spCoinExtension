@@ -28,7 +28,8 @@ await test('each detail record is cleared when its own panel closes', () => {
   assert.match(wallet, /if \(accountDetailVisible \|\| messageVisible\) return undefined;\n\s+const timer = setTimeout\(\(\) => \{\n\s+if \(accountDetailVisibleRef\.current\) return;\n\s+setAccountDetailGroup\(null\);\n\s+setAccountDetailTitle\(null\);/);
   // the token record clears only on a genuine was-open-now-closed transition (a wasVisible ref), never on "has not opened yet"
   assert.match(wallet, /const wasVisible = tokenDetailWasVisibleRef\.current;\n\s+tokenDetailWasVisibleRef\.current = tokenDetailVisible;\n\s+if \(!wasVisible \|\| tokenDetailVisible\) return;/);
-  assert.match(wallet, /useEffect\(\(\) => \{ if \(!networkDetailVisible\) setNetworkDetailId\(null\); \}, \[networkDetailVisible\]\);/);
+  // 2026-12-15: cleared when the panel is closed (it left every stack), not when a tab switch only hides it
+  assert.match(wallet, /useEffect\(\(\) => \{ if \(!networkDetailVisible && !Object\.values\(getStacksByName\(\)\)\.some\(\(names\) => names\.includes\('NETWORK_PANEL'\)\)\) setNetworkDetailId\(null\); \}, \[networkDetailVisible\]\);/);
 });
 
 let failed = 0;

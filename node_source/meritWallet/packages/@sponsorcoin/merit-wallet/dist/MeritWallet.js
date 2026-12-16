@@ -45,7 +45,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, getActiveStackName, getTabOrder, getStacksByName, subscribePanelNames, useTopPanelEntryData, setEntryData } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom } from './settings/walletDefaults';
@@ -54,7 +54,7 @@ import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, visibilityLogDump } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
-import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useRepairMissingTradeTokens, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, panelTreeTrace, useDisplayStack, usePreviewTokenContract, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
+import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useRepairMissingTradeTokens, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, panelTreeTrace, useDisplayStack, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
@@ -73,6 +73,7 @@ import { Ban, Eye, Pencil } from 'lucide-react';
 import { addCustomNetwork, editNetwork, getNetworkConfiguration, setNetworkDisabled, subscribeCustomNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import { createMeritWalletIconCaches, buildNetworkRows as selfFetchNetworkRows, fetchAccountGroups as selfFetchAccountGroups, buildTokenRows as selfFetchTokenRows, NetworkSelectDropDown, WalletAccountHeader, PanelTitle, MenuTabHeaderBar, WalletRadioPanels, TradingStationPanel, SendTabPanel, MeritInfoPanelReal } from './panels';
 import TokenPanel from './TokenPanel';
+import { useEntryPreviewToken } from './useEntryPreviewToken';
 import { TokenBuyPanel, TokenSellPanel, TokenBuySwapPanel, TokenSellSwapPanel, TokenSendPanel } from './TokenSlotPanels';
 import ConnectedNetworkPanel from './ConnectedNetworkPanel';
 // Panel visibility in this component goes through exactly one engine:
@@ -1256,7 +1257,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // closed; a real address string while showing that account's details.
     // 2026-11-11 (owner): the account whose details show is the SELECTED account of ExchangeContext (persisted, cleared when the account is removed or the details are left), no longer a local state that was forgotten whenever the details panel hid.
     const [selectedAccount, setSelectedAccount] = useSelectedAccount();
-    const accountDetailAddress = selectedAccount?.address ? String(selectedAccount.address) : null;
+    // 2026-12-15 (owner: each stack entry carries its own data): the account of the detail entry on the active tab's stack; the selected account (one shared value) is only the fallback for an open that carried no data.
+    const accountEntryAddress = useTopPanelEntryData(['ACCOUNT_PANEL', 'AGENT_PANEL', 'SPONSOR_PANEL', 'RECIPIENT_PANEL', 'STAKED_RECIPIENT_PANEL'])?.address;
+    const accountDetailAddress = accountEntryAddress ? String(accountEntryAddress) : selectedAccount?.address ? String(selectedAccount.address) : null;
     const latestSelectedRef = useRef(null);
     const setAccountDetailAddress = (address) => {
         latestSelectedRef.current = address ? address.toLowerCase() : null;
@@ -1295,7 +1298,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // now reads the one real source directly: the same previewToken
     // TokenPanel.tsx (the package's own, separately-mounted copy) already
     // correctly uses.
-    const [previewToken, setPreviewTokenContract] = usePreviewTokenContract();
+    const { previewToken, globalPreviewToken, setPreviewTokenContract } = useEntryPreviewToken();
     // 2026-11-23 (owner: the image of any token dropdown opens its asset panel on a right click / touch-and-hold): the token detail screen is drawn for TOKEN_PANEL and for each slot's own panel (the Swap tab's sell and buy token, the Sponsor tab's, the Send tab's)
     const tokenPanelOpen = usePanelVisible('TOKEN_PANEL');
     const tokenSlotPanelOpen = [
@@ -1324,6 +1327,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const openAccountDetail = (address, groupId) => {
         setAccountDetailAddress(address);
         setAccountDetailGroup(groupId ?? null);
+        setEntryData('ACCOUNT_PANEL', { address }); // this entry's own account (2026-12-15)
         openPanel('ACCOUNT_PANEL', 'MeritWallet:openAccountDetail');
     };
     // 2026-10-23 — openTokenDetail (the token-row equivalent of
@@ -1440,10 +1444,10 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         tokenDetailWasVisibleRef.current = tokenDetailVisible;
         if (!wasVisible || tokenDetailVisible)
             return;
-        if (previewToken)
+        if (globalPreviewToken)
             setPreviewTokenContract(undefined);
-    }, [tokenDetailVisible, previewToken, setPreviewTokenContract]);
-    useEffect(() => { if (!networkDetailVisible)
+    }, [tokenDetailVisible, globalPreviewToken, setPreviewTokenContract]);
+    useEffect(() => { if (!networkDetailVisible && !Object.values(getStacksByName()).some((names) => names.includes('NETWORK_PANEL')))
         setNetworkDetailId(null); }, [networkDetailVisible]);
     // 2026-09-21, Path A — initialActiveTab/onActiveTabChange used to be a
     // plain "seed local state, notify on every setActiveTab" pair; now that
@@ -2828,7 +2832,11 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // 2026-11-20: the header arrow's action is a value now (it was written inline on the arrow), so the host can hold it: a browser host runs it when the PHONE's back button is pressed.
     const stackTop = displayStackIds[displayStackIds.length - 1];
     const screenAboveList = displayStackIds.length > 1 && !!stackTop && !/LIST/.test(stackTop);
+    // 2026-12-15: an open list counts for Back only when it is on THIS tab's stack. The list state is one shared value; with an account list open on Swap, Back on the Send tab used to close it (and do nothing visible) instead of going to the tab you came from.
+    const listOnThisTab = displayStackIds.some((id) => /LIST/.test(String(id)));
     // 2026-12-15 (owner: Back returns to the tab you came from): at a tab's root, with another tab visited before it, Back goes to that tab (as it was left). The visit order is read each render; a tab switch changes the stack, so this follows it.
+    // 2026-12-15 (owner: Swap right after Config had no back arrow): the visit order is written AFTER the render that shows the new tab, and nothing drew again; so the order is read as a subscribed value and a change redraws this component.
+    React.useSyncExternalStore(subscribePanelNames, () => getTabOrder().join('>'), () => '');
     const previousTab = displayStackIds.length <= 1 ? getPreviousTabByName() : undefined;
     const handleBack = (approvalOverlay
         ? approvalPage.onCancel
@@ -2876,7 +2884,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                     // proven correct for account/network.
                                     // 2026-12-15 (owner: Back did nothing after the header logo opened About Merit Wallet over the open account list): Back pops the TOP of the display stack. The list branch applies only while the list IS the top screen; with another screen
                                     // (About, a detail) above it, the stack pop below closes that screen first and the list is still under it.
-                                    : (activeListMode || activeChild != null) && !screenAboveList
+                                    : (activeListMode || activeChild != null) && listOnThisTab && !screenAboveList
                                         ? () => setActiveList(null)
                                         : previousTab
                                             ? () => { forgetActiveTabInOrder(); openPanel(previousTab, 'MeritWallet:back:previousTab'); }
@@ -2884,12 +2892,18 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const handleBackRef = React.useRef(handleBack);
     handleBackRef.current = handleBack;
     // does Back have somewhere to go? (an overlay, a detail screen or an open list, or more than the one home tab on the screen stack; never on the password screen)
-    const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || !!activeListMode || activeChild != null || displayStackIds.length > 1 || previousTab != null);
+    const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || ((!!activeListMode || activeChild != null) && listOnThisTab) || displayStackIds.length > 1 || previousTab != null);
     const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? '', previousTab ?? ''].join('|');
     React.useEffect(() => {
-        onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => handleBackRef.current() });
+        onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => { engineTrace('nav:BACK pressed', { tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), goesTo: previousTab ? `tab ${previousTab}` : displayStackIds.length > 1 ? `pop ${stackTop}` : 'list/screen close or none' }); handleBackRef.current(); } });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navigationKey]);
+    // 2026-12-15 (owner: log the navigation in the ladybug log, then check that Back retraces it): one "nav:state" line each time the tab, the stack or the visit order changes.
+    const navLine = `${getActiveStackName()}|${displayStackIds.join('>')}|${getTabOrder().join('>')}`;
+    React.useEffect(() => {
+        engineTrace('nav:state', { tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), canGoBack });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [navLine]);
     React.useEffect(() => () => onNavigationChange?.({ canGoBack: false, depth: 0, goBack: () => undefined }), []); // eslint-disable-line react-hooks/exhaustive-deps
     // opt-in: the visible tab goes on an empty screen stack (see seedTabOnStack)
     React.useEffect(() => {

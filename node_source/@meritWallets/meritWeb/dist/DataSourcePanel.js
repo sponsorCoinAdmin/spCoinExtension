@@ -9,6 +9,7 @@ import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSite
 import { activeSiteId, dataSourceChoices, dataSourceUrl, readDataSourceId, subscribeDataSource, updateSites, writeDataSourceId } from './accountServer';
 import { progressMessage, readTopTokensProgress, readTopTokensStatus, startTopTokensUpdate } from './topTokensUpdate';
 import { shareTopTokens } from './topTokensShare';
+import { reloadFromServer } from './reloadFromServer';
 let runToken = 0;
 const siteName = (id) => updateSites().find((s) => s.id === id)?.name ?? id;
 const siteLabel = (id) => `${siteName(id)} (${dataSourceUrl(id).replace(/^https?:\/\//, '')})`;
@@ -102,6 +103,11 @@ function DataSourceChoice() {
     const picked = current === 'prod' || current === 'test' ? 'prod' : choices[1].id;
     return (_jsxs("div", { id: "DATA_SOURCE_CHOICE", style: configSectionStyle.column(4), children: [_jsx("p", { style: configSectionStyle.note, children: "Data source: where the token lists, pictures and network settings are read from. If it cannot be reached, the lists built into this wallet are used." }), _jsx("div", { style: { ...configSectionStyle.column(4), paddingLeft: 8 }, role: "radiogroup", "aria-label": "Data source", children: choices.map((c) => (_jsxs("label", { style: testSitesStyle.check, children: [_jsx("input", { type: "radio", name: "dataSource", value: c.id, checked: picked === c.id, onChange: () => writeDataSourceId(c.id) }), c.id === 'prod' ? c.name : `${c.name} (${c.url.replace(/^https?:\/\//, '')})`] }, c.id))) })] }));
 }
+/** 2026-12-16 (owner: refresh data in place, keep the reload separate): the page reload the header's refresh button used to do (2026-11-20). It fetches the page again from the server, ignoring the browser's saved copy, then reloads, so a deployed wallet's new code is picked up. */
+function ReloadWalletCode() {
+    const [busy, setBusy] = useState(false);
+    return (_jsxs("div", { id: "RELOAD_WALLET_CODE", style: configSectionStyle.column(4), children: [_jsx("p", { style: configSectionStyle.note, children: "Reload wallet code: loads this page again from the server, ignoring the copy saved in the browser, so new code is used. The header's refresh button only re-reads data." }), _jsx("button", { type: "button", id: "RELOAD_WALLET_CODE_BUTTON", disabled: busy, onClick: () => { setBusy(true); void reloadFromServer(); }, style: smallYellowButtonStyle.button(smallYellowButton.background, smallYellowButton.color, smallYellowButton.fontSize, smallYellowButton.lineHeight, smallYellowButton.fontWeight, smallYellowButton.borderRadius, smallYellowButton.padding, busy), children: busy ? 'Reloading...' : 'Reload wallet code' })] }));
+}
 export default function DataSourcePanel(props) {
-    return _jsxs("div", { id: "DATA_SOURCE_SECTION", style: configSectionStyle.column(2), children: [_jsx(DataSourceChoice, {}), _jsx(TopTokensUpdate, { ...props })] });
+    return _jsxs("div", { id: "DATA_SOURCE_SECTION", style: configSectionStyle.column(2), children: [_jsx(DataSourceChoice, {}), _jsx(TopTokensUpdate, { ...props }), _jsx(ReloadWalletCode, {})] });
 }

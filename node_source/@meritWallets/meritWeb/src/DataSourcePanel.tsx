@@ -8,6 +8,7 @@ import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSite
 import { activeSiteId, dataSourceChoices, dataSourceUrl, readDataSourceId, subscribeDataSource, updateSites, writeDataSourceId, type DataSourceId } from './accountServer';
 import { progressMessage, readTopTokensProgress, readTopTokensStatus, startTopTokensUpdate } from './topTokensUpdate';
 import { shareTopTokens } from './topTokensShare';
+import { reloadFromServer } from './reloadFromServer';
 
 export interface DataSourcePanelProps {
   /** sign in to a site with the active (owner/admin) account and give back its bearer token; undefined when the host cannot sign */
@@ -127,6 +128,17 @@ function DataSourceChoice() {
   );
 }
 
+/** 2026-12-16 (owner: refresh data in place, keep the reload separate): the page reload the header's refresh button used to do (2026-11-20). It fetches the page again from the server, ignoring the browser's saved copy, then reloads, so a deployed wallet's new code is picked up. */
+function ReloadWalletCode() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div id="RELOAD_WALLET_CODE" style={configSectionStyle.column(4)}>
+      <p style={configSectionStyle.note}>Reload wallet code: loads this page again from the server, ignoring the copy saved in the browser, so new code is used. The header's refresh button only re-reads data.</p>
+      <button type="button" id="RELOAD_WALLET_CODE_BUTTON" disabled={busy} onClick={() => { setBusy(true); void reloadFromServer(); }} style={smallYellowButtonStyle.button(smallYellowButton.background, smallYellowButton.color, smallYellowButton.fontSize, smallYellowButton.lineHeight, smallYellowButton.fontWeight, smallYellowButton.borderRadius, smallYellowButton.padding, busy)}>{busy ? 'Reloading...' : 'Reload wallet code'}</button>
+    </div>
+  );
+}
+
 export default function DataSourcePanel(props: DataSourcePanelProps) {
-  return <div id="DATA_SOURCE_SECTION" style={configSectionStyle.column(2)}><DataSourceChoice /><TopTokensUpdate {...props} /></div>;
+  return <div id="DATA_SOURCE_SECTION" style={configSectionStyle.column(2)}><DataSourceChoice /><TopTokensUpdate {...props} /><ReloadWalletCode /></div>;
 }

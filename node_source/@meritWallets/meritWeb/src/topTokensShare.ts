@@ -12,7 +12,7 @@ export interface ShareDeps { fetch?: ShareFetch; sign: (baseUrl: string) => Prom
 export interface ShareTarget { name: string; url: string }
 export interface ShareResult { ok: boolean; sent: number; failed: string[] }
 
-export const SHARE_CHAINS = [1, 8453] as const;
+export const SHARE_CHAINS = [1, 8453, 42161, 56, 43114] as const; // 2026-12-15: the chains scripts/updateTopTokens.mjs builds
 const CHAIN_NAME: Record<number, string> = { 1: 'Ethereum', 8453: 'Base' };
 const CHUNK = 25;
 const folderOf = (address: string): string => `0X${address.slice(2).toUpperCase()}`;

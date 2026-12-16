@@ -11,17 +11,16 @@ import { accountServiceUrl, dataSourceUrl, readDataSourceId, subscribeDataSource
 import DataSourcePanel from './DataSourcePanel';
 import { loadResourceBundle } from './resourceBundle';
 import { walletFrameClassName, walletFrameStyle } from '@sponsorcoin/spcoin-common/styles';
-import { MeritWalletType, type MeritPlatform, accountDetailHostFromProfile, signInForToken, ensureAbsoluteAssetURL, type AddAccountHost, MeritWalletHostView, createSecuritySetup, type SecuritySetupHost, createBalanceReader, domPlatform, meritDebug, type BalanceClient, type StakeConfirmHostState, type TradeHost, type WalletSessionHost } from '@sponsorcoin/merit-wallet';
+import { useWalletRefresh, MeritWalletType, type MeritPlatform, accountDetailHostFromProfile, signInForToken, ensureAbsoluteAssetURL, type AddAccountHost, MeritWalletHostView, createSecuritySetup, type SecuritySetupHost, createBalanceReader, domPlatform, meritDebug, type BalanceClient, type StakeConfirmHostState, type TradeHost, type WalletSessionHost } from '@sponsorcoin/merit-wallet';
 import { DisplaySizePanel, DisplayScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { DISPLAY_PERCENT_MAX, DISPLAY_PERCENT_MIN, useDisplayScale } from './displayScale';
-import { reloadFromServer } from './reloadFromServer';
 import { zoomProbe } from './zoomProbe';
 import { claimBrowserStorage } from './claimBrowserStorage';
 import { useBackButtonSync } from './useBackButtonSync';
 import { publicClientFor } from './chainClients';
 import BrowserProviders from './BrowserProviders';
 import { getNetworkConfiguration, listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import { describeRecents, engineTrace, loadAccountRecord, peekAccountProfile, resolveAccountProfile, subscribeProfileEpoch, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
+import { describeRecents, engineTrace, loadAccountRecord, peekAccountProfile, resolveAccountProfile, subscribeProfileEpoch, triggerCacheRefresh, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { createBrowserSponsorHosts } from './browserSponsor';
 import { createBrowserSend, type BrowserSendParams } from './browserSend';
 import { useBrowserApproval } from './useBrowserApproval';
@@ -84,13 +83,14 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   const displayScale = useDisplayScale();
   // 2026-11-20: the phone's back button (the browser's Back) does what the wallet's own back arrow does
   const onNavigationChange = useBackButtonSync();
-  // 2026-11-20: the header's refresh button reloads the wallet from the server, bypassing the browser's saved copy of the page
-  const [reloading, setReloading] = useState(false);
-  const onRefresh = useCallback(() => {
-    if (reloading) return;
-    setReloading(true);
-    void reloadFromServer();
-  }, [reloading]);
+  // 2026-12-16 (owner: the refresh should re-read the files and update every dropdown, in place): the header's refresh button now runs the same refresh sequence as the web app and the extension (useWalletRefresh): every held account profile is forgotten (the header and the lists read them again), the active account's record is read again, and every mounted panel's refresh handler runs (the S R A check against the chain, the feeds).
+  // The page reload that used to be here (2026-11-20: reload the wallet's code from the server) is a separate button, Config > Data Source > Reload wallet code (reloadFromServer).
+  const { refreshing: reloading, refreshToken, refresh: onRefresh } = useWalletRefresh({
+    reload: async () => {
+      const active = addressRef.current;
+      await Promise.all([active ? loadAccountRecord(active, { forceRefresh: true }).catch(() => undefined) : Promise.resolve(), triggerCacheRefresh()]);
+    },
+  });
   // registered before the first render, so the first thing the wallet reads already has its data
   useState(() => {
     if (snapshot) registerBrowserData(snapshot);
@@ -349,7 +349,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   });
   const view = React.createElement(MeritWalletHostView, {
     host: {
-      layout: { walletType, docked, fullWidth, onClose, onRefresh, refreshing: reloading, onNavigationChange, seedTabOnStack: true },
+      layout: { walletType, docked, fullWidth, onClose, onRefresh: () => { void onRefresh(); }, refreshing: reloading, refreshToken, onNavigationChange, seedTabOnStack: true },
       data: { wallet: core.wallet, nativeWalletId: 'browserVault', approverHost,
         // the account list is the vault's (approverHost); giving the empty list up front stops the component asking a hosted app for test accounts (the "falling back to sample data" error)
         accountGroups: [], chainId: chain.chainId, baseUrl: '', accountServiceUrl: dataSourceUrl(dataSourceId), activeAccountAddress: address ?? '', fetchBalance, rewardsHost: sponsorHosts.rewardsHost, stakingHost: sponsorHosts.stakingHost },

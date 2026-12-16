@@ -46,7 +46,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates, type PeerConnection } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { addPageMapping, ACTIVE_LIST_PANEL_MODES, type PanelName } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom, type FoundDefaults } from './settings/walletDefaults';
@@ -3503,6 +3503,10 @@ function MeritWalletInner({
   const refreshBusy = !!refreshing || (refreshToken ?? 0) !== treeDoneToken;
 
   // 2026-11-20: the header arrow's action is a value now (it was written inline on the arrow), so the host can hold it: a browser host runs it when the PHONE's back button is pressed.
+  const stackTop = displayStackIds[displayStackIds.length - 1] as string | undefined;
+  const screenAboveList = displayStackIds.length > 1 && !!stackTop && !/LIST/.test(stackTop);
+  // 2026-12-15 (owner: Back returns to the tab you came from): at a tab's root, with another tab visited before it, Back goes to that tab (as it was left). The visit order is read each render; a tab switch changes the stack, so this follows it.
+  const previousTab = displayStackIds.length <= 1 ? getPreviousTabByName() : undefined;
   const handleBack = (
             approvalOverlay
               ? approvalPage!.onCancel
@@ -3547,15 +3551,19 @@ function MeritWalletInner({
                     // elsewhere) covers all six ACTIVE_LIST_PANEL_MODES
                     // members, not just two — same close action already
                     // proven correct for account/network.
-                    : activeListMode || activeChild != null
+                    // 2026-12-15 (owner: Back did nothing after the header logo opened About Merit Wallet over the open account list): Back pops the TOP of the display stack. The list branch applies only while the list IS the top screen; with another screen
+                    // (About, a detail) above it, the stack pop below closes that screen first and the list is still under it.
+                    : (activeListMode || activeChild != null) && !screenAboveList
                       ? () => setActiveList(null)
-                      : () => closePanel('MeritWallet:back')
+                      : previousTab
+                        ? () => { forgetActiveTabInOrder(); openPanel(previousTab as PanelName, 'MeritWallet:back:previousTab'); }
+                        : () => closePanel('MeritWallet:back')
   );
   const handleBackRef = React.useRef(handleBack);
   handleBackRef.current = handleBack;
   // does Back have somewhere to go? (an overlay, a detail screen or an open list, or more than the one home tab on the screen stack; never on the password screen)
-  const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || !!activeListMode || activeChild != null || displayStackIds.length > 1);
-  const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? ''].join('|');
+  const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || !!activeListMode || activeChild != null || displayStackIds.length > 1 || previousTab != null);
+  const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? '', previousTab ?? ''].join('|');
   React.useEffect(() => {
     onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => handleBackRef.current() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3710,7 +3718,8 @@ function MeritWalletInner({
           // 2026-10-03, on request — on the Account Login / Create Account
           // screen the title bar shows only its title: no back button (nothing
           // to go back to while locked) and no hamburger menu.
-          hideBackButton={passwordPanelShowing}
+          // 2026-12-15 (owner): the back arrow is off when the active tab's display stack is at its root and nothing else (an overlay, a detail screen, a list) can be popped: canGoBack is false then
+          hideBackButton={passwordPanelShowing || !canGoBack}
           hideMenuButton={passwordPanelShowing}
           // 2026-09-15 — the back arrow already existed (inert, no
           // onBackClick ever passed); now real whenever a list overlay is

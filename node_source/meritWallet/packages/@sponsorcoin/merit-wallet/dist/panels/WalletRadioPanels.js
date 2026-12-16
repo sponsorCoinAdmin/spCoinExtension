@@ -93,7 +93,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { useEffect } from 'react';
 import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { panelBoxStyle, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
-import { usePanelVisible, usePanelTree, useActiveRadioPanel } from '@sponsorcoin/spcoin-exchange-engine';
+import { usePanelVisible, usePanelTree, useActiveRadioPanel, useDisplayStack } from '@sponsorcoin/spcoin-exchange-engine';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('MANAGE_SPONSORSHIPS_PANEL', { parent: 'WALLET_RADIO_PANELS', tabOrder: 3, overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 export default function WalletRadioPanels({ children, activeRadioPanel }) {
@@ -105,13 +105,17 @@ export default function WalletRadioPanels({ children, activeRadioPanel }) {
     const rewardsOpen = usePanelVisible('MANAGE_SPONSORSHIPS_PANEL');
     const { openPanel } = usePanelTree();
     const currentlyActive = useActiveRadioPanel();
+    // a screen above the stack's root (a list, About, a detail) is a screen on show, even when no radio panel is open
+    const { displayStackIds } = useDisplayStack();
+    const screenOnStack = displayStackIds.length > 1;
     useEffect(() => {
         if (activeRadioPanel != null) {
             openPanel(activeRadioPanel, 'WalletRadioPanels:activeRadioPanel');
         }
-        else if (currentlyActive == null) {
+        else if (currentlyActive == null && !listOpen && !screenOnStack) {
+            // 2026-12-15 (owner: Back from About Merit Wallet reopened About at once, so Back did nothing): with a pick list on screen no radio panel is open either, and that is not a blank body: the default must not open over the list that Back just returned to.
             openPanel('MERIT_INFO_PANEL', 'WalletRadioPanels:activeRadioPanel:default');
         }
-    }, [activeRadioPanel, currentlyActive, openPanel]);
+    }, [activeRadioPanel, currentlyActive, listOpen, screenOnStack, openPanel]);
     return (_jsx("div", { "data-panel": 'WALLET_RADIO_PANELS', "data-visible": visible ? 'true' : 'false', style: panelBoxStyle.radioSlide(visible), children: _jsx("div", { style: panelBoxStyle.radioDebugFrame, children: _jsx("div", { className: WALLET_CLASS.menuTabBody, style: listOpen || rewardsOpen ? panelBoxStyle.radioScrollBodyList : panelBoxStyle.radioScrollBody, children: children }) }) }));
 }

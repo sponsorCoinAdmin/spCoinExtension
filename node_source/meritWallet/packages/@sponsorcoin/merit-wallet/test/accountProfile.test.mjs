@@ -18,7 +18,8 @@ function load(file, shims = {}) {
   new Function('require', 'module', 'exports', js)((name) => shims[name] ?? req(name), m, m.exports);
   return m.exports;
 }
-const form = load('profileForm.ts');
+// 2026-12-15: profileForm.ts re-exports the email / website checks from ./form/formHelpers (one copy of each); the loader has no module resolution of its own, so that file is loaded the same way and handed in
+const form = load('profileForm.ts', { './form/formHelpers': load('form/formHelpers.ts', { '@sponsorcoin/spcoin-exchange-engine': { withCacheBust: (u) => u } }) });
 
 const results = [];
 const test = async (name, fn) => { try { await fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + (e && e.message)]); } };

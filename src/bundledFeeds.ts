@@ -6,7 +6,7 @@
 // package, so the network info, token lists, role account lists and spCoin ABIs are still available when the hosted app cannot be reached
 // (the feeds ask the network first; fresh data wins). Import this file once at startup, before any feed is read.
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
-import { registerBundledFeeds as registerEngineBundledFeeds, registerNetworkData, registerLocalApi, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
+import { registerBundledFeeds as registerEngineBundledFeeds, registerNetworkData, registerLocalApi, resolveSpCoinDiskChainId, tokenListsFromSnapshot } from '@sponsorcoin/spcoin-exchange-engine';
 import { createTokensApi, createBundledTokensStore, createAccountsApi, createBundledAccountsStore } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import snapshot from '../node_source/spCoinData/packages/@sponsorcoin/spcoin-data/bundledFeedData.json';
@@ -22,10 +22,6 @@ const listOf = (path: string): unknown[] => {
   const raw = data[path] ?? data[path.toLowerCase()];
   return Array.isArray(raw) ? raw : [];
 };
-const tokenListOf = (chainId: number): unknown[] => {
-  const key = Object.keys(data).find((k) => k.toLowerCase() === `/assets/blockchains/${chainId}/tokenlist.json`);
-  return key && Array.isArray(data[key]) ? (data[key] as unknown[]) : [];
-};
 registerEngineBundledFeeds({
   accountRoles: {
     // 2026-11-16 (owner rules, docs/accountRegistryRules.txt): one shared registry file per role for every network; every account is a sponsor, so there is no sponsors file
@@ -33,7 +29,8 @@ registerEngineBundledFeeds({
     agents: listOf('/assets/accounts/agents.accounts.json'),
     sponsors: [],
   },
-  tokenLists: Object.fromEntries([1, 8453, 137, 31337, 11155111].map((id) => [id, tokenListOf(id)])),
+  // 2026-12-15 (owner: the token list follows the network): every chain the snapshot has a list for, not a fixed set
+  tokenLists: tokenListsFromSnapshot(data),
 });
 
 // The engine's network helpers (the context's network record: name, symbol, RPC) read the static network data a host registers: each chain's default settings from the bundle, and the chain list

@@ -185,6 +185,8 @@ export default function DetailImageBlock({
         crop={fitImageShape ? crop : undefined}
         cropAspect={aspect}
       />
+      {/* 2026-12-16 (owner: a wallet that cannot edit the account does not show Select Preview Image): a read-only view with no toggle has no button row at all (an empty element stays so the picture's sizing still has its measuring point) */}
+      {viewOnly && !toggleLabel && !actionButton ? <div ref={controlsRef as React.RefObject<HTMLDivElement>} /> : (
       <div style={detailImagePanelStyle.controls}>
       <AvatarControls
         connected={connected}
@@ -207,6 +209,7 @@ export default function DetailImageBlock({
         controlRef={controlsRef}
       />
       </div>
+      )}
       </div>
     </div>
   );

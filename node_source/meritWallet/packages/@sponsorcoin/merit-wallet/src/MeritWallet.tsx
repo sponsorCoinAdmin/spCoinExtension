@@ -1980,7 +1980,10 @@ function MeritWalletInner({
   // The role detail panels (an agent, a sponsor, a recipient) show the same account detail screen for the account the exchange context holds in that role.
   const agentPanelVisible = usePanelVisible('AGENT_PANEL') && assetRadioOpen;
   const sponsorPanelVisible = usePanelVisible('SPONSOR_PANEL') && assetRadioOpen;
-  const recipientPanelVisible = (usePanelVisible('RECIPIENT_PANEL') || usePanelVisible('STAKED_RECIPIENT_PANEL')) && assetRadioOpen;
+  // 2026-12-16 (owner: a right click on a list image, then back, left a blank page): both hooks are called on every render; `a() || b()` skipped the second one whenever the first was open, so React saw a different hook count and the whole wallet unmounted.
+  const recipientPanelOpen = usePanelVisible('RECIPIENT_PANEL');
+  const stakedRecipientPanelOpen = usePanelVisible('STAKED_RECIPIENT_PANEL');
+  const recipientPanelVisible = (recipientPanelOpen || stakedRecipientPanelOpen) && assetRadioOpen;
   const { exchangeContext: roleContext } = useExchangeContext();
   const [activeAccountForDetail] = useActiveAccount();
   // Same idea, for the token-list's own info icon (Select a Token).

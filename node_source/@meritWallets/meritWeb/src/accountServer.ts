@@ -5,7 +5,7 @@
 //   Prod  = https://sponsorcoin.org        (production data on the server; the wallet itself is wallet.sponsorcoin.org)
 //   Local = http://localhost:3000          (the developer machine)
 //   Popup = this page's own address       (the dev popup, localhost:3101; its dev server forwards /api/spCoin and the pictures to Local). Offered only on a localhost page.
-// The choice is saved on this device (merit.dataSource.v1). With none saved, a wallet page on localhost uses Local (until the Test server is live, then Test) and any other page uses Prod. The chosen server must list the wallet's origin for CORS (lib/security/apiCors.ts in the web app).
+// The choice is saved on this device (merit.dataSource.v1). With none saved, every page uses Prod (sponsorcoin.org). The Config offers a choice only on a localhost page (sponsorcoin.org or Localhost); on any other page Local and Popup are ignored. The chosen server must list the wallet's origin for CORS (lib/security/apiCors.ts in the web app).
 // This replaced the 2026-12-11 rule that followed the Config Test / Prod flag (merit.walletMode.v1), which only chose between localhost and the live server.
 export type DataSourceId = 'test' | 'prod' | 'local' | 'popup';
 export interface DataSource { id: DataSourceId; name: string; url: string }
@@ -20,19 +20,35 @@ const KEY = 'merit.dataSource.v1';
 const listeners = new Set<() => void>();
 
 const onLocalhost = (): boolean => typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-const isId = (v: unknown): v is DataSourceId => v === 'test' || v === 'prod' || v === 'local' || (v === 'popup' && onLocalhost());
+// 2026-12-16 (owner): Local and Popup are this machine's own servers, so only a page on localhost may use them (a saved choice of either is ignored anywhere else)
+const isId = (v: unknown): v is DataSourceId => v === 'test' || v === 'prod' || ((v === 'local' || v === 'popup') && onLocalhost());
 
-/** The sources this page may choose from, in the order the Config lists them: Popup only on a localhost page. */
+/** The sources this page may choose from, in the order the Config lists them: Local and Popup only on a localhost page. */
 export function availableDataSources(): readonly DataSource[] {
-  return DATA_SOURCES.filter((s) => s.id !== 'popup' || onLocalhost());
+  return DATA_SOURCES.filter((s) => (s.id !== 'popup' && s.id !== 'local') || onLocalhost());
 }
 
-/** The data source in force: the saved choice, else Local on a localhost page and Prod anywhere else. */
+/** This machine's own server as this page reaches it: the page's own address on the popup, localhost:3000 on the web app's page. */
+export function localMachineId(): DataSourceId {
+  return typeof window !== 'undefined' && window.location.port === '3000' ? 'local' : 'popup';
+}
+
+/** What the Config's Data Source control offers (2026-12-16, owner): sponsorcoin.org, and on a localhost page also this machine. Any other page is offered nothing: its data always comes from sponsorcoin.org. */
+export function dataSourceChoices(): readonly { id: DataSourceId; name: string; url: string }[] {
+  if (!onLocalhost()) return [];
+  const local = localMachineId();
+  return [
+    { id: 'prod', name: 'sponsorcoin.org', url: dataSourceUrl('prod') },
+    { id: local, name: 'Localhost', url: dataSourceUrl(local) },
+  ];
+}
+
+/** The data source in force: the saved choice, else sponsorcoin.org (2026-12-16, owner: the default is the server on every page, localhost included). */
 export function readDataSourceId(): DataSourceId {
   try {
     const saved = window.localStorage.getItem(KEY);
     if (isId(saved)) return saved;
-    return /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? 'local' : 'prod';
+    return 'prod';
   } catch {
     return 'prod';
   }

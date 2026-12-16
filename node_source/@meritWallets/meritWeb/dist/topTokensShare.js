@@ -1,4 +1,4 @@
-export const SHARE_CHAINS = [1, 8453];
+export const SHARE_CHAINS = [1, 8453, 42161, 56, 43114]; // 2026-12-15: the chains scripts/updateTopTokens.mjs builds
 const CHAIN_NAME = { 1: 'Ethereum', 8453: 'Base' };
 const CHUNK = 25;
 const folderOf = (address) => `0X${address.slice(2).toUpperCase()}`;

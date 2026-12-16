@@ -7,18 +7,33 @@ export const DATA_SOURCES = [
 const KEY = 'merit.dataSource.v1';
 const listeners = new Set();
 const onLocalhost = () => typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-const isId = (v) => v === 'test' || v === 'prod' || v === 'local' || (v === 'popup' && onLocalhost());
-/** The sources this page may choose from, in the order the Config lists them: Popup only on a localhost page. */
+// 2026-12-16 (owner): Local and Popup are this machine's own servers, so only a page on localhost may use them (a saved choice of either is ignored anywhere else)
+const isId = (v) => v === 'test' || v === 'prod' || ((v === 'local' || v === 'popup') && onLocalhost());
+/** The sources this page may choose from, in the order the Config lists them: Local and Popup only on a localhost page. */
 export function availableDataSources() {
-    return DATA_SOURCES.filter((s) => s.id !== 'popup' || onLocalhost());
+    return DATA_SOURCES.filter((s) => (s.id !== 'popup' && s.id !== 'local') || onLocalhost());
 }
-/** The data source in force: the saved choice, else Local on a localhost page and Prod anywhere else. */
+/** This machine's own server as this page reaches it: the page's own address on the popup, localhost:3000 on the web app's page. */
+export function localMachineId() {
+    return typeof window !== 'undefined' && window.location.port === '3000' ? 'local' : 'popup';
+}
+/** What the Config's Data Source control offers (2026-12-16, owner): sponsorcoin.org, and on a localhost page also this machine. Any other page is offered nothing: its data always comes from sponsorcoin.org. */
+export function dataSourceChoices() {
+    if (!onLocalhost())
+        return [];
+    const local = localMachineId();
+    return [
+        { id: 'prod', name: 'sponsorcoin.org', url: dataSourceUrl('prod') },
+        { id: local, name: 'Localhost', url: dataSourceUrl(local) },
+    ];
+}
+/** The data source in force: the saved choice, else sponsorcoin.org (2026-12-16, owner: the default is the server on every page, localhost included). */
 export function readDataSourceId() {
     try {
         const saved = window.localStorage.getItem(KEY);
         if (isId(saved))
             return saved;
-        return /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? 'local' : 'prod';
+        return 'prod';
     }
     catch {
         return 'prod';

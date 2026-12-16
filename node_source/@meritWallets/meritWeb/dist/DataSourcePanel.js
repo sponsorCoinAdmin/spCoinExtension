@@ -2,11 +2,11 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // File: src/DataSourcePanel.tsx
 //
 // 2026-12-12 (docs/design/dataCentralizationDesign.txt appendix A): the Config tab's Update Top Tokens section. Tick the sites to update; the site this wallet is open on (the Popup on localhost, Prod on sponsorcoin.org) is ticked to start with. With ONE site ticked the list is built on that site. With SEVERAL, it is built once on the open site (or the first ticked one when the open site is not ticked) and then SENT to each other ticked site (src/topTokensShare.ts), not built again there. The work shows in MESSAGE_PANEL, newest line first: the job's log, then "PUSHING to <site>" for every send. (This replaced the Source dropdown: the wallet reads and publishes accounts to the site it is open on.)
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { invalidateTokenListCache, useExchangeContext, usePanelTree } from '@sponsorcoin/spcoin-exchange-engine';
 import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSitesStyle } from '@sponsorcoin/spcoin-common/styles';
-import { activeSiteId, dataSourceUrl, updateSites } from './accountServer';
+import { activeSiteId, dataSourceChoices, dataSourceUrl, readDataSourceId, subscribeDataSource, updateSites, writeDataSourceId } from './accountServer';
 import { progressMessage, readTopTokensProgress, readTopTokensStatus, startTopTokensUpdate } from './topTokensUpdate';
 import { shareTopTokens } from './topTokensShare';
 let runToken = 0;
@@ -93,6 +93,15 @@ function TopTokensUpdate({ signIn }) {
     const button = (id, label, onClick) => (_jsx("button", { type: "button", id: id, disabled: busy, onClick: onClick, style: smallYellowButtonStyle.button(s.background, s.color, s.fontSize, s.lineHeight, s.fontWeight, s.borderRadius, s.padding, busy), children: label }));
     return (_jsxs("div", { id: "TOP_TOKENS_UPDATE", style: configSectionStyle.column(6), children: [_jsxs("p", { style: configSectionStyle.note, children: ["Tick the sites to update. One site: its top-100 Ethereum and Base lists (icons and details) are built there. Several: built once on ", siteName(active), " and sent to the others."] }), _jsx("div", { style: { ...configSectionStyle.column(4), paddingLeft: 8 }, role: "group", "aria-label": "Sites to update", children: updateSites().map((site) => (_jsxs("label", { style: testSitesStyle.check, children: [_jsx("input", { type: "checkbox", name: "topTokensSite", value: site.id, checked: ticked.includes(site.id), onChange: () => toggle(site.id) }), siteLabel(site.id), site.id === active ? ' - open site' : ''] }, site.id))) }), _jsxs("div", { style: configSectionStyle.buttonsWrap, children: [button('TOP_TOKENS_UPDATE_BUTTON', 'Update Top Tokens', () => void run()), button('TOP_TOKENS_STATUS_BUTTON', 'Check', () => void check())] }), line ? _jsx("p", { id: "TOP_TOKENS_UPDATE_RESULT", style: { ...(line.ok ? configSectionStyle.good : configSectionStyle.bad), whiteSpace: 'pre-line' }, children: line.message }) : null] }));
 }
+/** 2026-12-16 (owner): where this wallet reads its token lists, pictures and network settings. Offered only on a localhost page (sponsorcoin.org or Localhost); on sponsorcoin.org there is nothing to choose, as it cannot reach a localhost. */
+function DataSourceChoice() {
+    const current = React.useSyncExternalStore(subscribeDataSource, readDataSourceId, () => 'prod');
+    const choices = dataSourceChoices();
+    if (choices.length === 0)
+        return null;
+    const picked = current === 'prod' || current === 'test' ? 'prod' : choices[1].id;
+    return (_jsxs("div", { id: "DATA_SOURCE_CHOICE", style: configSectionStyle.column(4), children: [_jsx("p", { style: configSectionStyle.note, children: "Data source: where the token lists, pictures and network settings are read from. If it cannot be reached, the lists built into this wallet are used." }), _jsx("div", { style: { ...configSectionStyle.column(4), paddingLeft: 8 }, role: "radiogroup", "aria-label": "Data source", children: choices.map((c) => (_jsxs("label", { style: testSitesStyle.check, children: [_jsx("input", { type: "radio", name: "dataSource", value: c.id, checked: picked === c.id, onChange: () => writeDataSourceId(c.id) }), c.id === 'prod' ? c.name : `${c.name} (${c.url.replace(/^https?:\/\//, '')})`] }, c.id))) })] }));
+}
 export default function DataSourcePanel(props) {
-    return _jsx("div", { id: "DATA_SOURCE_SECTION", style: configSectionStyle.column(2), children: _jsx(TopTokensUpdate, { ...props }) });
+    return _jsxs("div", { id: "DATA_SOURCE_SECTION", style: configSectionStyle.column(2), children: [_jsx(DataSourceChoice, {}), _jsx(TopTokensUpdate, { ...props })] });
 }

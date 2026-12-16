@@ -22,5 +22,5 @@ export interface ShareResult {
     sent: number;
     failed: string[];
 }
-export declare const SHARE_CHAINS: readonly [1, 8453];
+export declare const SHARE_CHAINS: readonly [1, 8453, 42161, 56, 43114];
 export declare function shareTopTokens(sourceUrl: string, target: ShareTarget, deps: ShareDeps, chains?: readonly number[]): Promise<ShareResult>;

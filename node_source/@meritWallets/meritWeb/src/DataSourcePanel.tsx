@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { invalidateTokenListCache, useExchangeContext, usePanelTree } from '@sponsorcoin/spcoin-exchange-engine';
 import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSitesStyle } from '@sponsorcoin/spcoin-common/styles';
-import { activeSiteId, dataSourceUrl, updateSites, type DataSourceId } from './accountServer';
+import { activeSiteId, dataSourceChoices, dataSourceUrl, readDataSourceId, subscribeDataSource, updateSites, writeDataSourceId, type DataSourceId } from './accountServer';
 import { progressMessage, readTopTokensProgress, readTopTokensStatus, startTopTokensUpdate } from './topTokensUpdate';
 import { shareTopTokens } from './topTokensShare';
 
@@ -106,6 +106,27 @@ function TopTokensUpdate({ signIn }: DataSourcePanelProps) {
   );
 }
 
+/** 2026-12-16 (owner): where this wallet reads its token lists, pictures and network settings. Offered only on a localhost page (sponsorcoin.org or Localhost); on sponsorcoin.org there is nothing to choose, as it cannot reach a localhost. */
+function DataSourceChoice() {
+  const current = React.useSyncExternalStore(subscribeDataSource, readDataSourceId, () => 'prod' as DataSourceId);
+  const choices = dataSourceChoices();
+  if (choices.length === 0) return null;
+  const picked = current === 'prod' || current === 'test' ? 'prod' : choices[1].id;
+  return (
+    <div id="DATA_SOURCE_CHOICE" style={configSectionStyle.column(4)}>
+      <p style={configSectionStyle.note}>Data source: where the token lists, pictures and network settings are read from. If it cannot be reached, the lists built into this wallet are used.</p>
+      <div style={{ ...configSectionStyle.column(4), paddingLeft: 8 }} role="radiogroup" aria-label="Data source">
+        {choices.map((c) => (
+          <label key={c.id} style={testSitesStyle.check}>
+            <input type="radio" name="dataSource" value={c.id} checked={picked === c.id} onChange={() => writeDataSourceId(c.id)} />
+            {c.id === 'prod' ? c.name : `${c.name} (${c.url.replace(/^https?:\/\//, '')})`}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function DataSourcePanel(props: DataSourcePanelProps) {
-  return <div id="DATA_SOURCE_SECTION" style={configSectionStyle.column(2)}><TopTokensUpdate {...props} /></div>;
+  return <div id="DATA_SOURCE_SECTION" style={configSectionStyle.column(2)}><DataSourceChoice /><TopTokensUpdate {...props} /></div>;
 }

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { parseUnits } from 'viem';
 import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { engineTrace, panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible, refreshAccountTypesAfterWrite } from '@sponsorcoin/spcoin-exchange-engine';
+import { panelTreeTrace, useExchangeContext, usePanelTree, usePanelVisible, refreshAccountTypesAfterWrite } from '@sponsorcoin/spcoin-exchange-engine';
 import { SponsorStakingListPanel, StakeConfirmPopup, formatTokenAmount, } from '@sponsorcoin/spcoin-panels';
 import { AccountAvatarWithOpen, AccountSelectDropDownHosted, ACCOUNT_SELECT_DISPLAY, LoadingText } from '@sponsorcoin/spcoin-panels';
 import { buildClaimReceipt, buildUnstakeReceipt, toMessageAccount } from '../receipt/transactionReceipts';
@@ -55,9 +55,6 @@ export default function ConnectedSponsorStakingList({ host, headless, onClose })
     // everything else (the Unstake list, a Claim list with no picked account) is for the active account. The name `sponsor` is kept for the account all the code below reads and claims for: its stakes, its Claim rows and the claim target `who`.
     // The claim is still SENT by the active account's wallet (the hosts' claim takes this account as the contract's argument); the contract does not check the sender.
     const sponsor = listMode.kind === 'claim' && listMode.account ? listMode.account.trim() : activeAccountAddress;
-    const contextActiveAddress = exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount?.address ?? null;
-    // written from an effect (a trace in the render body traces again on every render)
-    useEffect(() => { engineTrace('unstakeListTrace:account', { all: listMode.kind === 'unstake' ? !!listMode.all : null, mode: listMode.kind, sponsor: sponsor || null, header: activeProfile?.address ?? null, context: contextActiveAddress }); }, [listMode.kind, sponsor, activeProfile?.address, contextActiveAddress]);
     const [recipients, setRecipients] = useState([]);
     const [stakeInfoByAddress, setStakeInfoByAddress] = useState({});
     // 2026-12-01 (owner: every breakdown is Sponsor > Recipient > Agent): the Agent Claim list's recipients under each sponsor (lower-case sponsor address)

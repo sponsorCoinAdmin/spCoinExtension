@@ -1041,7 +1041,6 @@ function MeritWalletInner({
 
     setPanelVisible: setRealPanelVisible,
   } = usePanelTree();
-  const passwordPanelVisible = usePanelVisible('PASSWORD_PANEL');
   // 2026-10-29, on request ("it should at least open in message panel [...]
   // Yes, move it into Message Panel") — replaces <ApprovalResponder
   // host={approvalHost} /> (see this file's own git history): same
@@ -1190,9 +1189,6 @@ function MeritWalletInner({
   const messageOwnTitle = messageVisible ? shownMessage?.title : undefined;
   const stepContentUp = React.useSyncExternalStore(stepPanelContentStore.subscribe, () => stepPanelContentStore.getSnapshot() != null, () => false) && messageVisible;
   const stepTitle = React.useSyncExternalStore(stepPanelTitleStore.subscribe, stepPanelTitleStore.getSnapshot, stepPanelTitleStore.getServerSnapshot);
-  React.useEffect(() => {
-    engineTrace('MeritWallet:stepContent', { stepContentUp, messageVisible, stepTitle });
-  }, [stepContentUp, messageVisible, stepTitle]);
   // 2026-10-13: where the wallet asset files are served from, for the pill, the list and the panel alike (a host on another origin, the extension, passes the web app's address)
   if (accountServiceUrl !== undefined) setAccountStoreBaseUrl(accountServiceUrl); // the same kind of module setting, read by the account form's sign-in and save
   if (walletAssetBaseUrl !== undefined) setWalletAssetBaseUrl(walletAssetBaseUrl); // set while rendering (an idempotent module setting), so the children's first render already reads it
@@ -2745,7 +2741,6 @@ function MeritWalletInner({
       // the network the wallet is on (its name and symbol; the image is looked up live, it is not saved)
       network: Number.isInteger(Number(activeNetworkRow?.id)) && Number(activeNetworkRow?.id) > 0 ? { chainId: Number(activeNetworkRow?.id), name: activeChainInfo?.name ?? activeNetworkRow?.name, symbol: activeChainInfo?.symbol ?? activeNetworkRow?.symbol } : undefined,
     };
-    engineTrace('MeritWallet:defaultsPopulate', { chain: appChainId, native: !!found.native, spCoin: !!found.spCoin });
     walletDefaults.populate(appChainId, found);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appChainId, nativeMeta?.chainId, nativeMeta?.symbol, nativeMeta?.decimals, knownSpCoinAddress, knownSpCoinSymbol, knownSpCoinDecimals, activeNetworkRow?.id, activeAccountEntry?.address]);
@@ -2761,21 +2756,18 @@ function MeritWalletInner({
     if (sell && applied.sell !== appChainId) {
       applied.sell = appChainId;
       if (!sellTokenContract) {
-        engineTrace('MeritWallet:defaultsApply', { side: 'sell', address: String(sell.address) });
         setSellTokenContract(sell);
       }
     }
     if (buy && applied.buy !== appChainId) {
       applied.buy = appChainId;
       if (!buyTokenContract) {
-        engineTrace('MeritWallet:defaultsApply', { side: 'buy|Zero X', address: String(buy.address) });
         setBuyTokenContract(buy);
       }
     }
     if (buy && applied.uniBuy !== appChainId) {
       applied.uniBuy = appChainId;
       if (!uniBuyTokenContract) {
-        engineTrace('MeritWallet:defaultsApply', { side: 'buy|Uniswap', address: String(buy.address) });
         setUniBuyTokenContract(buy);
       }
     }
@@ -2783,7 +2775,6 @@ function MeritWalletInner({
     if (buy && applied.oneInchBuy !== appChainId) {
       applied.oneInchBuy = appChainId;
       if (!oneInchBuyTokenContract) {
-        engineTrace('MeritWallet:defaultsApply', { side: 'buy|OneInch', address: String(buy.address) });
         setOneInchBuyTokenContract(buy);
       }
     }
@@ -3216,36 +3207,12 @@ function MeritWalletInner({
   // agent header's render site, so both follow the one condition.
   const passwordPanelShowing = !!walletLocked || activeMainOverlay === 'PASSWORD_PANEL';
   const enrolledRecoveryMethods = recoveryMethods ?? [];
-  const loginPanelDebug = React.useRef<Record<string, unknown>>({});
-  loginPanelDebug.current = {
-    walletLocked: walletLocked ?? '(unknown)',
-    loginMode: passwordMode ?? '(unset)',
-    activeOverlay: activeMainOverlay == null ? null : String(activeMainOverlay),
-    passwordPanelVisible,
-    passwordPanelShowing,
-    recoverActionAvailable: !!onRecoverWallet,
-    recoverActionVisible: passwordMode === 'unlock' && !!passwordErrorText && !!onRecoverWallet,
-    recoveryFormOpen: passwordRecoveryOpen,
-    recoveryMethods: enrolledRecoveryMethods.map(({ id, type }) => ({ id, type })),
-    wholeVaultRecoveryAvailable: enrolledRecoveryMethods.some((method) => method.id === 'phrase' && method.type === 'phrase')
-      && enrolledRecoveryMethods.some((method) => method.id === 'recovery-code' && method.type === 'recovery-code'),
-    staleLoginPanel: walletLocked === false && activeMainOverlay === 'PASSWORD_PANEL',
-  };
-  React.useEffect(() => {
-    meritDebug.setSection('loginPanel', () => loginPanelDebug.current);
-    return () => meritDebug.setSection('loginPanel', undefined);
-  }, []);
-  React.useEffect(() => {
-    engineTrace('MeritWallet:loginPanelState', loginPanelDebug.current);
-  }, [walletLocked, passwordMode, passwordErrorText, activeMainOverlay, passwordPanelVisible, passwordPanelShowing, onRecoverWallet, passwordRecoveryOpen]);
   // The stand-alone browser host has no app-level PasswordGateOrchestrator.
   // A restored PASSWORD_PANEL can therefore outlive the browser vault's
   // restored session and cover a wallet that is already unlocked. Pop that
   // stale overlay once the host has explicitly reported the unlocked state.
   React.useEffect(() => {
     if (walletLocked !== false || activeMainOverlay !== 'PASSWORD_PANEL') return;
-    loginPanelDebug.current = { ...loginPanelDebug.current, cleanup: 'popped stale login panel while wallet was unlocked' };
-    engineTrace('MeritWallet:staleLoginPanelCleanup', loginPanelDebug.current);
     closePanel('PASSWORD_PANEL', 'NAV_POP:MeritWallet:staleUnlockedPasswordPanel');
   }, [walletLocked, activeMainOverlay, closePanel]);
   const passwordOverlay =

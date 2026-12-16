@@ -4,7 +4,6 @@
 // the ladybug button for the header, its dump panel, the Config check box and the one hook that wires the hotkey and the error capture. The text itself comes from debugStore.ts, the same in every app.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { dropdownProbe } from '../platform/dropdownProbe';
 import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { rpcGateReport } from '../chain/rpcGate';
@@ -41,8 +40,6 @@ export function useDebugRuntime() {
         installRpcGate();
         meritDebug.setSection('rpcGate', rpcGateReport);
         meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport(), pictures: pictureLoadReport(), profileReads: profileReadReport() }));
-        // 2026-11-29 (owner: the dropdown icon size): the icon, text block, name line and button sizes of the Settings rows and the header's dropdowns, measured on screen
-        meritDebug.setSection('dropdownIcons', dropdownProbe);
         return () => {
             offKey?.();
             offError?.();

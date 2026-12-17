@@ -69,6 +69,7 @@ const chainReader = (reads = []) => (address) => async (fn) => {
 const server = (stored) => {
   const log = { puts: [] };
   const fetchImpl = async (url, init = {}) => {
+    if (init.method === 'PUT' && String(url).includes('/deployments')) return { ok: true, status: 200, json: async () => ({}) }; // the server's spCoin directory entry, not the active record
     if (init.method === 'PUT') { log.puts.push(JSON.parse(init.body)); return { ok: log.status ? log.status < 300 : true, status: log.status ?? 200, json: async () => ({}) }; }
     return stored ? { ok: true, status: 200, json: async () => stored } : { ok: false, status: 404, json: async () => ({}) };
   };

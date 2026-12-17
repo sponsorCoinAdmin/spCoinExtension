@@ -45,7 +45,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, getActiveStackName, getTabOrder, getNavStackByName, getStacksByName, subscribePanelNames, useTopPanelEntryData, setEntryData } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getActiveStackName, getStacksByName, useTopPanelEntryData, setEntryData } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom } from './settings/walletDefaults';
@@ -769,8 +769,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // is exactly the bug: it remembers a tab that is no longer on top).
     const { displayStackIds } = useDisplayStack();
     // 2026-12-14 (owner): every tab owns a stack that starts with the tab itself, so the highlighted tab is the ROOT of the active stack, however many pages deep the user is. (It used to be the top of the one shared stack.)
-    const rootOfStackId = displayStackIds.length > 0 ? displayStackIds[0] : undefined;
-    const highlightedTab = rootOfStackId != null ? TAB_KEY_BY_PANEL_ID[rootOfStackId] ?? null : null;
+    // 2026-12-16 (owner): Config is an entry that goes ON the current tab's stack, so the highlighted tab is the topmost tab panel on the stack: Config while it is on the stack, else the tab at [0].
+    const tabOnStack = [...displayStackIds].reverse().find((id) => TAB_KEY_BY_PANEL_ID[id] != null);
+    const highlightedTab = tabOnStack != null ? TAB_KEY_BY_PANEL_ID[tabOnStack] ?? null : null;
     // 2026-11-22 (owner report: closing the Send receipt landed on the Swap tab): a receipt opens in MESSAGE_PANEL, which replaces the tab's own panel in its radio group,
     // and when it closes the group falls back to its default (Swap, TRADING_STATION_PANEL). Remember the tab that was up when the message opened and, if the message closes
     // and the fallback is what is left, put that tab back. Not done when the user clicked a tab while it was open, or when something else (an account list, a detail) took over.
@@ -2805,9 +2806,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // 2026-12-15: an open list counts for Back only when it is on THIS tab's stack. The list state is one shared value; with an account list open on Swap, Back on the Send tab used to close it (and do nothing visible) instead of going to the tab you came from.
     const listOnThisTab = displayStackIds.some((id) => /LIST/.test(String(id)));
     // 2026-12-15 (owner: Back returns to the tab you came from): at a tab's root, with another tab visited before it, Back goes to that tab (as it was left). The visit order is read each render; a tab switch changes the stack, so this follows it.
-    // 2026-12-15 (owner: Swap right after Config had no back arrow): the visit order is written AFTER the render that shows the new tab, and nothing drew again; so the order is read as a subscribed value and a change redraws this component.
-    React.useSyncExternalStore(subscribePanelNames, () => getTabOrder().join('>'), () => '');
-    const previousTab = displayStackIds.length <= 1 ? getPreviousTabByName() : undefined;
+    // 2026-12-16 (owner, ONE stack): Back pops one entry of the one stack and never crosses tabs; at a tab's own entry [0] there is nothing to pop (the arrow is red).
     const handleBack = (approvalOverlay
         ? approvalPage.onCancel
         : remoteSelection
@@ -2854,24 +2853,26 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                     // proven correct for account/network.
                                     // 2026-12-15 (owner: Back did nothing after the header logo opened About Merit Wallet over the open account list): Back pops the TOP of the display stack. The list branch applies only while the list IS the top screen; with another screen
                                     // (About, a detail) above it, the stack pop below closes that screen first and the list is still under it.
-                                    : (activeListMode || activeChild != null) && listOnThisTab && !screenAboveList
+                                    // 2026-12-17 (owner: every screen is pushed, Back walks them in reverse): a list with another screen under it above the tab's own entry (the stack is longer than [tab, list]) goes back with a plain stack pop, which shows the screen under it; the list close below also closed the shared list containers and blanked that screen.
+                                    : (activeListMode || activeChild != null) && listOnThisTab && !screenAboveList && displayStackIds.length <= 2
                                         ? () => setActiveList(null)
-                                        : previousTab
-                                            ? () => { forgetActiveTabInOrder(); openPanel(previousTab, 'MeritWallet:back:previousTab'); }
-                                            : () => closePanel('MeritWallet:back'));
+                                        : () => { closePanel('MeritWallet:back'); activeListPanelStore.restoreCovered(); });
+    // 2026-12-17: lists covered by a newer list are forgotten once the stack is back to the tab's own entry.
+    React.useEffect(() => { if (displayStackIds.length <= 1)
+        activeListPanelStore.clearCovered(); }, [displayStackIds.length]);
     const handleBackRef = React.useRef(handleBack);
     handleBackRef.current = handleBack;
     // does Back have somewhere to go? (an overlay, a detail screen or an open list, or more than the one home tab on the screen stack; never on the password screen)
-    const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || ((!!activeListMode || activeChild != null) && listOnThisTab) || displayStackIds.length > 1 || previousTab != null);
-    const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? '', previousTab ?? ''].join('|');
+    const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || ((!!activeListMode || activeChild != null) && listOnThisTab) || displayStackIds.length > 1);
+    const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? ''].join('|');
     React.useEffect(() => {
-        onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => { engineTrace('nav:BACK pressed', { navStack: getNavStackByName().map((e) => `${e.tab.replace(/_PANEL$/, '')}:${e.id.replace(/_PANEL$/, '')}`).join(' > '), tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), goesTo: previousTab ? `tab ${previousTab}` : displayStackIds.length > 1 ? `pop ${stackTop}` : 'list/screen close or none' }); handleBackRef.current(); } });
+        onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => { engineTrace('nav:BACK pressed', { navStack: displayStackIds.join(' > '), tab: getActiveStackName(), stack: displayStackIds.join(' > '), goesTo: displayStackIds.length > 1 ? `pop ${stackTop}` : 'list/screen close or none' }); handleBackRef.current(); } });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navigationKey]);
     // 2026-12-15 (owner: log the navigation in the ladybug log, then check that Back retraces it): one "nav:state" line each time the tab, the stack or the visit order changes.
-    const navLine = `${getActiveStackName()}|${displayStackIds.join('>')}|${getTabOrder().join('>')}`;
+    const navLine = `${getActiveStackName()}|${displayStackIds.join('>')}`;
     React.useEffect(() => {
-        engineTrace('nav:state', { navStack: getNavStackByName().map((e) => `${e.tab.replace(/_PANEL$/, '')}:${e.id.replace(/_PANEL$/, '')}`).join(' > '), tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), canGoBack });
+        engineTrace('nav:state', { navStack: displayStackIds.join(' > '), tab: getActiveStackName(), stack: displayStackIds.join(' > '), canGoBack });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navLine]);
     React.useEffect(() => () => onNavigationChange?.({ canGoBack: false, depth: 0, goBack: () => undefined }), []); // eslint-disable-line react-hooks/exhaustive-deps

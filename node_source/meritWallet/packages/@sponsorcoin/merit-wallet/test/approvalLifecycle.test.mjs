@@ -76,6 +76,13 @@ test('a new request opens the wallet ONCE, however often the host re-renders', (
   publish({ id: 2, phase: 'decide' });
   assert.equal(t.host.opened, 2);
 });
+test('a BACKGROUND request (the silent sync push) never opens the wallet; a real one still does', () => {
+  const t = mount({ messagePanelVisible: false });
+  publish({ id: 1, phase: 'decide', background: true });
+  assert.equal(t.host.opened, 0);
+  publish({ id: 2, phase: 'decide' });
+  assert.equal(t.host.opened, 1);
+});
 test('a settling request is cleared when the message panel shows', () => {
   const t = mount({ messagePanelVisible: false });
   publish({ id: 1, phase: 'settling' });

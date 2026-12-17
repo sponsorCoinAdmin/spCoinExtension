@@ -36,7 +36,7 @@ export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible }) {
         const timer = setTimeout(() => clearSettledMeritApproval(), SETTLING_FALLBACK_MS);
         return () => clearTimeout(timer);
     }, [request?.phase, request?.id]);
-    // a new request brings the wallet up
+    // a new REAL request brings the wallet up (a background one does not)
     useEffect(() => {
         if (!request) {
             previousRequestIdRef.current = null;
@@ -45,6 +45,9 @@ export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible }) {
         const isNew = isNewApprovalRequest(previousRequestIdRef.current, request);
         previousRequestIdRef.current = request.id;
         if (!isNew)
+            return;
+        // 2026-12-17 (owner: the wallet must not pop up on its own at page load): a request marked background (the silent sync-token push, see syncToken.ts) is one the person never asked for and must not interrupt them; only a real request brings the wallet up.
+        if (request.background)
             return;
         openWallet();
     }, [request, openWallet]);

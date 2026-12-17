@@ -279,7 +279,8 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   const accountDetailHost = useMemo(
     () =>
       accountDetailHostFromProfile({
-        canEdit: (a) => core.vault.accounts().some((row) => row.address.toLowerCase() === a.toLowerCase()),
+        // 2026-12-17 (owner: the popup came up blank after a reload): a reload leaves the wallet LOCKED while the saved screen may be Account Details, and vault.accounts() throws "The wallet is locked" when locked; nothing caught it, so React unmounted the whole page and the password screen never showed. A locked wallet edits nothing.
+        canEdit: (a) => { try { return core.vault.isUnlocked() && core.vault.accounts().some((row) => row.address.toLowerCase() === a.toLowerCase()); } catch { return false; } },
         resolveAvatar: async (a) => {
           const url = String(((await loadAccountRecord(a).catch(() => undefined)) as { logoURL?: unknown } | undefined)?.logoURL ?? '');
           return url ? ensureAbsoluteAssetURL(url) : undefined;

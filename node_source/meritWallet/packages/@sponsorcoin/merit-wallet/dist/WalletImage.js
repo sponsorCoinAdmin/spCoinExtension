@@ -47,5 +47,5 @@ export default function WalletImage({ src, alt, style }) {
     if (settled?.ok)
         return _jsx("img", { src: settled.ok, alt: alt, style: style });
     // still loading: an empty box of the same shape; failed: the missing-image icon
-    return _jsx("div", { style: walletImageStyle.missingBox, children: settled ? _jsx(MissingImageIcon, {}) : null });
+    return _jsx("div", { style: walletImageStyle.missingBox, children: settled ? _jsx(MissingImageIcon, {}) : _jsx("div", { role: "status", "aria-label": "Loading", style: walletImageStyle.loadingSpinner }) });
 }

@@ -2000,7 +2000,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // rather than duplicated as separate props.
     const activeNetworkRow = networkRowsSource.find((row) => row.isActive);
     // the pill's "$symbol | $name" is the chain's own meta (assets/blockchains/<id>/info.json); the row's symbol and name stand in until it is read
-    const activeChainInfo = useChainInfo(activeNetworkRow?.id, walletAssetBaseUrl ?? '');
+    // 2026-12-17: only a numeric chain id has an info.json; the placeholder row shown before the real list loads is 'eth-mainnet', which asked for assets/blockchains/eth-mainnet/info.json (always a 404 in the console)
+    const activeChainInfo = useChainInfo(Number.isInteger(Number(activeNetworkRow?.id)) ? activeNetworkRow?.id : undefined, walletAssetBaseUrl ?? '');
     const flatAccountRows = effectiveAccountGroups.flatMap((group) => group.accounts);
     settingsAccountsRef.current = flatAccountRows.map((a) => ({ address: String(a.address ?? ''), name: a.name, symbol: a.symbol, logoURL: a.iconSrc }));
     // 2026-10-13 (owner request): the wallet pill names the wallet whose group is ACTIVE in the list below it (the web's list keys its groups 'hardhat' = the dev keystore, 'metamask'), whenever the host has no

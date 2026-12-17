@@ -250,7 +250,13 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     const sponsorHosts = useMemo(() => createBrowserSponsorHosts({ authenticator: core.authenticator, chainId: chain.chainId, rpcUrl: chain.rpcUrl, from: () => addressRef.current, onChanged: () => void refresh() }), [core, chain.chainId, chain.rpcUrl, refresh]);
     // 2026-11-23 (owner: the account image's right click opens Account Details): the shared account detail screen over this vault, as the extension has it: the vault says which accounts the wallet may edit and signs a profile save behind the approval page
     const accountDetailHost = useMemo(() => accountDetailHostFromProfile({
-        canEdit: (a) => core.vault.accounts().some((row) => row.address.toLowerCase() === a.toLowerCase()),
+        // 2026-12-17 (owner: the popup came up blank after a reload): a reload leaves the wallet LOCKED while the saved screen may be Account Details, and vault.accounts() throws "The wallet is locked" when locked; nothing caught it, so React unmounted the whole page and the password screen never showed. A locked wallet edits nothing.
+        canEdit: (a) => { try {
+            return core.vault.isUnlocked() && core.vault.accounts().some((row) => row.address.toLowerCase() === a.toLowerCase());
+        }
+        catch {
+            return false;
+        } },
         resolveAvatar: async (a) => {
             const url = String((await loadAccountRecord(a).catch(() => undefined))?.logoURL ?? '');
             return url ? ensureAbsoluteAssetURL(url) : undefined;

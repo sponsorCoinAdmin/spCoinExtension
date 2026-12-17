@@ -55,5 +55,5 @@ export default function WalletImage({ src, alt, style }: { src: string; alt: str
   const settled = state?.src === src ? state : undefined;
   if (settled?.ok) return <img src={settled.ok} alt={alt} style={style} />;
   // still loading: an empty box of the same shape; failed: the missing-image icon
-  return <div style={walletImageStyle.missingBox}>{settled ? <MissingImageIcon /> : null}</div>;
+  return <div style={walletImageStyle.missingBox}>{settled ? <MissingImageIcon /> : <div role="status" aria-label="Loading" style={walletImageStyle.loadingSpinner} />}</div>;
 }

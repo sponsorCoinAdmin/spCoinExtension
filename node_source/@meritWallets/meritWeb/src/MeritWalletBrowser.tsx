@@ -28,6 +28,7 @@ import { registerBrowserEngineHosts } from './registerBrowserEngineHosts';
 import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData, type BrowserDataSnapshot } from './registerBrowserData';
 import { createBrowserWallet, type BrowserChain, type BrowserWallet, type BrowserWalletOptions } from './createBrowserWallet';
+import { STATIC_MERIT_LOGIN_ART_URL } from '@sponsorcoin/spcoin-feeds/shared';
 
 export interface MeritWalletBrowserProps extends Omit<BrowserWalletOptions, 'chains'> {
   /** The chains the wallet works on. Ignored when `core` is given. */
@@ -64,7 +65,7 @@ function ChainFollower({ chainId }: { chainId: number }) {
   return null;
 }
 
-export default function MeritWalletBrowser({ chains, core: given, onClose, walletType = MeritWalletType.WEB, platform, securitySetup: givenSecuritySetup, docked = false, fullWidth = false, brandLogoSrc = '/assets/miscellaneous/meritWalletLogin.webp', configTestAccountsContent, configTestSitesContent, data: snapshot, namespace, storage, sessionStore, autoLockMs }: MeritWalletBrowserProps) {
+export default function MeritWalletBrowser({ chains, core: given, onClose, walletType = MeritWalletType.WEB, platform, securitySetup: givenSecuritySetup, docked = false, fullWidth = false, brandLogoSrc = STATIC_MERIT_LOGIN_ART_URL, configTestAccountsContent, configTestSitesContent, data: snapshot, namespace, storage, sessionStore, autoLockMs }: MeritWalletBrowserProps) {
   // 2026-11-26 (owner: the same Wallet Security section as the web app): one sign-in options store over this browser's own storage; the label is what the authenticator app and the passkey list show
   const securitySetup = useMemo(
     () => givenSecuritySetup ?? createSecuritySetup({

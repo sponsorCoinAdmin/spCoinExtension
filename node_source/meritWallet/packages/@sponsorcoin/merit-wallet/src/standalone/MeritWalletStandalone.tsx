@@ -20,6 +20,7 @@ import { registerStandaloneEngineHosts } from './registerStandaloneEngineHosts';
 import { registerStandaloneDebug } from './registerStandaloneDebug';
 import { registerStandaloneData, type StandaloneDataSnapshot } from './registerStandaloneData';
 import { createBalanceReader, type BalanceClient } from '../balance/createBalanceReader';
+import { STATIC_MERIT_LOGIN_ART_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { createStandaloneWallet, type StandaloneChain, type StandaloneWallet, type StandaloneWalletOptions } from './createStandaloneWallet';
 
 export interface MeritWalletStandaloneProps extends Omit<StandaloneWalletOptions, 'chains'> {
@@ -35,7 +36,7 @@ export interface MeritWalletStandaloneProps extends Omit<StandaloneWalletOptions
   docked?: boolean;
 }
 
-export default function MeritWalletStandalone({ chains, core: given, onClose, docked = false, brandLogoSrc = '/assets/miscellaneous/meritWalletLogin.webp', data: snapshot, namespace, storage, sessionStore, autoLockMs }: MeritWalletStandaloneProps) {
+export default function MeritWalletStandalone({ chains, core: given, onClose, docked = false, brandLogoSrc = STATIC_MERIT_LOGIN_ART_URL, data: snapshot, namespace, storage, sessionStore, autoLockMs }: MeritWalletStandaloneProps) {
   // registered before the first render, so the first thing the wallet reads already has its data
   useState(() => {
     if (snapshot) registerStandaloneData(snapshot);

@@ -37,6 +37,7 @@
 import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
 import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
+import { AccountPicture } from './panels/AnonymousAvatar';
 import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
@@ -75,6 +76,7 @@ import type { ApproverHost } from './wallet/approverAccounts';
 import { walletName, type AuthenticatorId } from './auth/authenticator';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import type { IconCacheStorage } from '@sponsorcoin/spcoin-feeds/shared';
+import { STATIC_ASSET_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { Ban, Eye, Pencil } from 'lucide-react';
 import { addCustomNetwork, editNetwork, getNetworkConfiguration, setNetworkDisabled, subscribeCustomNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import { createMeritWalletIconCaches, buildNetworkRows as selfFetchNetworkRows, fetchAccountGroups as selfFetchAccountGroups, buildTokenRows as selfFetchTokenRows, NetworkSelectDropDown, WalletAccountHeader, PanelTitle, MenuTabHeaderBar, type MenuTabKey, WalletRadioPanels, TradingStationPanel, SendTabPanel, MeritInfoPanelReal, type MeritWalletNetworkRow } from './panels';
@@ -2672,7 +2674,7 @@ function MeritWalletInner({
       icon:
         account.icon ??
         (account.iconSrc
-          ? React.createElement('img', {
+          ? React.createElement(AccountPicture, {
               src: account.iconSrc,
               alt: '',
               style: fitImageStyle,
@@ -2715,7 +2717,7 @@ function MeritWalletInner({
         name: activeAccountName || listedActiveRow?.name || undefined,
         symbol: activeAccountSymbol || listedActiveRow?.symbol || undefined,
         iconSrc: activeAccountLogoURL || listedActiveRow?.iconSrc || undefined,
-        icon: activeAccountLogoURL ? React.createElement('img', { src: activeAccountLogoURL, alt: '', style: fitImageStyle }) : listedActiveRow?.icon,
+        icon: activeAccountLogoURL ? React.createElement(AccountPicture, { src: activeAccountLogoURL, alt: '', style: fitImageStyle }) : listedActiveRow?.icon,
         isActive: true,
       } as (typeof flatAccountRows)[number])
     : undefined;
@@ -2980,7 +2982,8 @@ function MeritWalletInner({
           // 2026-11-20 (owner request): MetaMask's three options in a chevron menu: Discover (the network's block explorer), Edit (the Add Custom Network page with this network's values), Disable / Enable (the active network cannot be disabled)
           menu: networkRowMenu(row),
           icon: row.iconSrc
-            ? React.createElement('img', {
+            ? React.createElement(AccountPicture, {
+                fallbackSrc: STATIC_ASSET_ICON_URL,
                 src: row.iconSrc,
                 alt: '',
                 style: fitImageStyle,
@@ -3614,7 +3617,8 @@ function MeritWalletInner({
               // slot — same conversion the network-list rows already do.
               icon={
                 activeNetworkRow?.iconSrc
-                  ? React.createElement('img', {
+                  ? React.createElement(AccountPicture, {
+                      fallbackSrc: STATIC_ASSET_ICON_URL,
                       src: activeNetworkRow.iconSrc,
                       alt: '',
                       style: fitImageStyle,
@@ -3705,8 +3709,8 @@ function MeritWalletInner({
           // to go back to while locked) and no hamburger menu.
           // 2026-12-15 (owner): the back arrow is off when the active tab's display stack is at its root and nothing else (an overlay, a detail screen, a list) can be popped: canGoBack is false then
           // 2026-12-16 (owner: remove the rule that hides the back arrow at the top of Swap, Send, Sponsor and Rewards): the arrow is always drawn, except on the password screen. canGoBack still tells the host whether Back has somewhere to go.
-          hideBackButton={passwordPanelShowing}
-          backAtTop={!canGoBack}
+          // 2026-12-17 (owner: instead of a red arrow when Back has nowhere to go, hide it): at the root of any of the four tabs (nothing to pop) the arrow is not drawn at all; it also stays off on the password screen.
+          hideBackButton={passwordPanelShowing || !canGoBack}
           hideMenuButton={passwordPanelShowing}
           // 2026-09-15 — the back arrow already existed (inert, no
           // onBackClick ever passed); now real whenever a list overlay is

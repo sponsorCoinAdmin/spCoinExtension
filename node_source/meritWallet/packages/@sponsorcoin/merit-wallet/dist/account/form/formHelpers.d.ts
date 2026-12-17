@@ -1,5 +1,5 @@
 import type { AccountFormData, AccountFormField, RoleMetaData } from './formTypes';
-export declare const DEFAULT_ACCOUNT_LOGO_URL = "/assets/miscellaneous/Anonymous.png";
+export declare const DEFAULT_ACCOUNT_LOGO_URL: string;
 export declare const LOGO_TARGET_WIDTH_PX = 400;
 export declare const LOGO_TARGET_HEIGHT_PX = 400;
 export declare const LOGO_MAX_OUTPUT_BYTES: number;

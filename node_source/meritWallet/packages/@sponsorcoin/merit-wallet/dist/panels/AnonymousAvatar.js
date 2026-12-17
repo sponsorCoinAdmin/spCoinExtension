@@ -18,11 +18,18 @@
 // this package.
 'use client';
 import { jsx as _jsx } from "react/jsx-runtime";
+import { useState } from 'react';
 import { panelBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ANONYMOUS_ACCOUNT_AVATAR_URL } from '@sponsorcoin/spcoin-feeds/accounts';
 import { LoadableImage } from '@sponsorcoin/spcoin-panels';
 // Single source of truth: spcoin-feeds' ANONYMOUS_ACCOUNT_AVATAR_URL.
 export const ANONYMOUS_ACCOUNT_ICON_SRC = ANONYMOUS_ACCOUNT_AVATAR_URL;
+/** 2026-12-17 (owner: a missing avatar is Anonymous.png, never a broken-image box): an account picture that shows the standard Anonymous picture when its own address fails to load (a 404, an offline server). */
+export function AccountPicture({ src, alt = '', style, fallbackSrc = ANONYMOUS_ACCOUNT_ICON_SRC }) {
+    const [failed, setFailed] = useState(undefined);
+    const bad = failed === src;
+    return _jsx("img", { src: bad ? fallbackSrc : src, alt: bad ? 'No picture' : alt, style: style, onError: bad ? undefined : () => setFailed(src) });
+}
 export default function AnonymousAvatar({ src = ANONYMOUS_ACCOUNT_ICON_SRC, alt = 'No account selected', }) {
     return _jsx(LoadableImage, { src: src, alt: alt, style: panelBoxStyle.fitImage });
 }

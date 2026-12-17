@@ -27,6 +27,7 @@ import { registerBrowserEngineHosts } from './registerBrowserEngineHosts';
 import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData } from './registerBrowserData';
 import { createBrowserWallet } from './createBrowserWallet';
+import { STATIC_MERIT_LOGIN_ART_URL } from '@sponsorcoin/spcoin-feeds/shared';
 /** 2026-11-20: inside the providers, the engine's app chain follows the wallet's chain pick (the Swap tab and the engine's clients read the app chain). Only when the pick changes, so the engine's own mapping of a chain (a Base fork) is not fought. */
 function ChainFollower({ chainId }) {
     const [, setAppChainId] = useAppChainId();
@@ -36,7 +37,7 @@ function ChainFollower({ chainId }) {
     }, [chainId]);
     return null;
 }
-export default function MeritWalletBrowser({ chains, core: given, onClose, walletType = MeritWalletType.WEB, platform, securitySetup: givenSecuritySetup, docked = false, fullWidth = false, brandLogoSrc = '/assets/miscellaneous/meritWalletLogin.webp', configTestAccountsContent, configTestSitesContent, data: snapshot, namespace, storage, sessionStore, autoLockMs }) {
+export default function MeritWalletBrowser({ chains, core: given, onClose, walletType = MeritWalletType.WEB, platform, securitySetup: givenSecuritySetup, docked = false, fullWidth = false, brandLogoSrc = STATIC_MERIT_LOGIN_ART_URL, configTestAccountsContent, configTestSitesContent, data: snapshot, namespace, storage, sessionStore, autoLockMs }) {
     // 2026-11-26 (owner: the same Wallet Security section as the web app): one sign-in options store over this browser's own storage; the label is what the authenticator app and the passkey list show
     const securitySetup = useMemo(() => givenSecuritySetup ?? createSecuritySetup({
         storage: () => (typeof window === 'undefined' ? undefined : window.localStorage),

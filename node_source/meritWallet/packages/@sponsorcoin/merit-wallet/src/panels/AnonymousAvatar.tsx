@@ -19,6 +19,7 @@
 
 'use client';
 
+import { useState, type CSSProperties } from 'react';
 import { panelBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ANONYMOUS_ACCOUNT_AVATAR_URL } from '@sponsorcoin/spcoin-feeds/accounts';
 import { LoadableImage } from '@sponsorcoin/spcoin-panels';
@@ -29,6 +30,13 @@ export const ANONYMOUS_ACCOUNT_ICON_SRC = ANONYMOUS_ACCOUNT_AVATAR_URL;
 export interface AnonymousAvatarProps {
   src?: string;
   alt?: string;
+}
+
+/** 2026-12-17 (owner: a missing avatar is Anonymous.png, never a broken-image box): an account picture that shows the standard Anonymous picture when its own address fails to load (a 404, an offline server). */
+export function AccountPicture({ src, alt = '', style, fallbackSrc = ANONYMOUS_ACCOUNT_ICON_SRC }: { src: string; alt?: string; style?: CSSProperties; /** What shows when src fails: Anonymous for an account, the missing-picture symbol for a network or token. */ fallbackSrc?: string }) {
+  const [failed, setFailed] = useState<string | undefined>(undefined);
+  const bad = failed === src;
+  return <img src={bad ? fallbackSrc : src} alt={bad ? 'No picture' : alt} style={style} onError={bad ? undefined : () => setFailed(src)} />;
 }
 
 export default function AnonymousAvatar({

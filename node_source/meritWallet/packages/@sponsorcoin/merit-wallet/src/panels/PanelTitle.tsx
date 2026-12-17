@@ -45,6 +45,8 @@ export interface PanelTitleProps {
    *  the password panel is active: there is nothing to go back to before the
    *  wallet is unlocked. */
   hideBackButton?: boolean;
+  /** 2026-12-16 (owner): true when Back has nowhere to go (the top of the list): the arrow is drawn red. It still shows and still presses. */
+  backAtTop?: boolean;
   /** Same, for the hamburger menu button on the right. */
   hideMenuButton?: boolean;
 }
@@ -85,6 +87,7 @@ export default function PanelTitle({
   onMenuClick,
   menuOpen,
   hideBackButton = false,
+  backAtTop = false,
   hideMenuButton = false,
 }: PanelTitleProps) {
   // 2026-11-24 (owner): a two-finger pinch on the title bar changes the Display Size
@@ -97,7 +100,7 @@ export default function PanelTitle({
       <div style={panelTitleStyle.side(hideBackButton)}>
         {!hideBackButton && (
           <IconButton onClick={onBackClick} ariaLabel="Go back">
-            <ArrowLeft {...panelTitleStyle.icon} />
+            <ArrowLeft {...(backAtTop ? panelTitleStyle.iconAtTop : panelTitleStyle.icon)} />
           </IconButton>
         )}
       </div>

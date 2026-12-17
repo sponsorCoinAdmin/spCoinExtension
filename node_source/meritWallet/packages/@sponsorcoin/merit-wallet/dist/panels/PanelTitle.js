@@ -31,8 +31,8 @@ function IconButton({ onClick, ariaLabel, active, children, }) {
     const [hovered, setHovered] = useState(false);
     return (_jsx("button", { type: "button", onClick: onClick, "aria-label": ariaLabel, title: ariaLabel, onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false), style: panelTitleStyle.iconButton({ active: !!active, hovered, clickable: !!onClick }), children: children }));
 }
-export default function PanelTitle({ title = 'Trading Station', onBackClick, onMenuClick, menuOpen, hideBackButton = false, hideMenuButton = false, }) {
+export default function PanelTitle({ title = 'Trading Station', onBackClick, onMenuClick, menuOpen, hideBackButton = false, backAtTop = false, hideMenuButton = false, }) {
     // 2026-11-24 (owner): a two-finger pinch on the title bar changes the Display Size
     const pinch = usePinchDisplay();
-    return (_jsxs("div", { ref: pinch.ref, style: mergeStyle(panelTitleStyle.row, pinch.style), children: [_jsx("div", { style: panelTitleStyle.side(hideBackButton), children: !hideBackButton && (_jsx(IconButton, { onClick: onBackClick, ariaLabel: "Go back", children: _jsx(ArrowLeft, { ...panelTitleStyle.icon }) })) }), _jsx("h2", { style: panelTitleStyle.title, children: title }), _jsx("div", { style: panelTitleStyle.side(hideMenuButton), children: !hideMenuButton && (_jsx(IconButton, { onClick: onMenuClick, ariaLabel: "Open wallet menu", active: menuOpen, children: _jsx(Menu, { ...panelTitleStyle.icon }) })) })] }));
+    return (_jsxs("div", { ref: pinch.ref, style: mergeStyle(panelTitleStyle.row, pinch.style), children: [_jsx("div", { style: panelTitleStyle.side(hideBackButton), children: !hideBackButton && (_jsx(IconButton, { onClick: onBackClick, ariaLabel: "Go back", children: _jsx(ArrowLeft, { ...(backAtTop ? panelTitleStyle.iconAtTop : panelTitleStyle.icon) }) })) }), _jsx("h2", { style: panelTitleStyle.title, children: title }), _jsx("div", { style: panelTitleStyle.side(hideMenuButton), children: !hideMenuButton && (_jsx(IconButton, { onClick: onMenuClick, ariaLabel: "Open wallet menu", active: menuOpen, children: _jsx(Menu, { ...panelTitleStyle.icon }) })) })] }));
 }

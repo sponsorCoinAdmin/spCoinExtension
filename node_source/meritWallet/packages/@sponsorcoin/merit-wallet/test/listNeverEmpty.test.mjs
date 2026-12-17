@@ -50,7 +50,7 @@ test('it restores in this order: the wallet slot, then the nested list that was 
 test('a saved child is used only when it is one of the list panels (ACTIVE_LIST_PANEL_MODES)', () => {
   assert.match(effect, /const child = activeListPanelStore\.getPersistedChild\(\);/);
   assert.match(effect, /\(ACTIVE_LIST_PANEL_MODES as readonly string\[\]\)\.includes\(child as string\)/);
-  assert.match(source, /import \{ addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, getActiveStackName, getTabOrder, getStacksByName, subscribePanelNames, useTopPanelEntryData, setEntryData, type PanelName \} from '@sponsorcoin\/spcoin-common\/panels';/);
+  assert.match(source, /import \{ addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, getActiveStackName, getTabOrder, getNavStackByName, getStacksByName, subscribePanelNames, useTopPanelEntryData, setEntryData, type PanelName \} from '@sponsorcoin\/spcoin-common\/panels';/);
 });
 
 test('it leaves a trace of what it restored, and from where', () => {

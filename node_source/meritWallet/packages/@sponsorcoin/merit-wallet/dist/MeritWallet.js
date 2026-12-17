@@ -45,7 +45,7 @@ import { useWalletFrameScale, frameScaleControl, useTableDataScale, tableScaleCo
 import { usePeerStates } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
-import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, getActiveStackName, getTabOrder, getStacksByName, subscribePanelNames, useTopPanelEntryData, setEntryData } from '@sponsorcoin/spcoin-common/panels';
+import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getPreviousTabByName, forgetActiveTabInOrder, getActiveStackName, getTabOrder, getNavStackByName, getStacksByName, subscribePanelNames, useTopPanelEntryData, setEntryData } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom } from './settings/walletDefaults';
@@ -2865,13 +2865,13 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const canGoBack = !passwordPanelShowing && (!!approvalOverlay || !!remoteSelection || accountDetailVisible || tokenDetailVisible || networkDetailVisible || importNetworkVisible || securitySetupVisible || addFlowTop != null || ((!!activeListMode || activeChild != null) && listOnThisTab) || displayStackIds.length > 1 || previousTab != null);
     const navigationKey = [canGoBack, displayStackIds.length, !!approvalOverlay, !!remoteSelection, accountDetailVisible, tokenDetailVisible, networkDetailVisible, importNetworkVisible, securitySetupVisible, addFlowTop ?? '', activeListMode ?? '', activeChild ?? '', previousTab ?? ''].join('|');
     React.useEffect(() => {
-        onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => { engineTrace('nav:BACK pressed', { tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), goesTo: previousTab ? `tab ${previousTab}` : displayStackIds.length > 1 ? `pop ${stackTop}` : 'list/screen close or none' }); handleBackRef.current(); } });
+        onNavigationChange?.({ canGoBack, depth: canGoBack ? Math.max(1, displayStackIds.length - 1) : 0, goBack: () => { engineTrace('nav:BACK pressed', { navStack: getNavStackByName().map((e) => `${e.tab.replace(/_PANEL$/, '')}:${e.id.replace(/_PANEL$/, '')}`).join(' > '), tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), goesTo: previousTab ? `tab ${previousTab}` : displayStackIds.length > 1 ? `pop ${stackTop}` : 'list/screen close or none' }); handleBackRef.current(); } });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navigationKey]);
     // 2026-12-15 (owner: log the navigation in the ladybug log, then check that Back retraces it): one "nav:state" line each time the tab, the stack or the visit order changes.
     const navLine = `${getActiveStackName()}|${displayStackIds.join('>')}|${getTabOrder().join('>')}`;
     React.useEffect(() => {
-        engineTrace('nav:state', { tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), canGoBack });
+        engineTrace('nav:state', { navStack: getNavStackByName().map((e) => `${e.tab.replace(/_PANEL$/, '')}:${e.id.replace(/_PANEL$/, '')}`).join(' > '), tab: getActiveStackName(), stack: displayStackIds.join(' > '), order: getTabOrder().join(' > '), canGoBack });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navLine]);
     React.useEffect(() => () => onNavigationChange?.({ canGoBack: false, depth: 0, goBack: () => undefined }), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2910,7 +2910,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                             // screen the title bar shows only its title: no back button (nothing
                                                                             // to go back to while locked) and no hamburger menu.
                                                                             // 2026-12-15 (owner): the back arrow is off when the active tab's display stack is at its root and nothing else (an overlay, a detail screen, a list) can be popped: canGoBack is false then
-                                                                            hideBackButton: passwordPanelShowing || !canGoBack, hideMenuButton: passwordPanelShowing, 
+                                                                            // 2026-12-16 (owner: remove the rule that hides the back arrow at the top of Swap, Send, Sponsor and Rewards): the arrow is always drawn, except on the password screen. canGoBack still tells the host whether Back has somewhere to go.
+                                                                            hideBackButton: passwordPanelShowing, backAtTop: !canGoBack, hideMenuButton: passwordPanelShowing, 
                                                                             // 2026-09-15 — the back arrow already existed (inert, no
                                                                             // onBackClick ever passed); now real whenever a list overlay is
                                                                             // open, closing it back to the tab it was opened from.

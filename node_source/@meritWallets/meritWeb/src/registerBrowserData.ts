@@ -6,7 +6,7 @@
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
 import { DATA_SOURCES, dataSourceUrl, readDataSourceId } from './accountServer';
 import { createSpCoinDirectory } from './spCoinDirectory';
-import { remoteFirst } from './remoteTokens';
+import { remoteActive, remoteFirst } from './remoteTokens';
 import { createAccountsApi, createBundledAccountsStore, createBundledTokensStore, createTokensApi } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import { invalidateTokenListCache, loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerNetworkData, registerSpCoinAddress, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
@@ -105,10 +105,10 @@ export function registerBrowserData(data: BrowserDataSnapshot): void {
   // 2026-11-28 (owner: no accounts in Send): the account directory (the Send recipient list and the sponsors list read it) is answered in-process the same way, from the account profiles the snapshot carries
   const accountsApi = createAccountsApi(createBundledAccountsStore(data));
   registerLocalApi('/api/spCoin/accounts', { get: accountsApi.list, post: accountsApi.batch });
-  // the active spCoin of each chain, answered in-process
+  // the active spCoin of each chain: the chosen Data Source's server first (it knows what was deployed or removed since this build), the snapshot only when that server cannot be reached
   for (const { chainId } of configured) {
     const record = data[`/api/spCoin/lab/networks/${chainId}/activeSpCoin`];
-    if (record && typeof record === 'object') registerLocalApi(`/api/spCoin/lab/networks/${chainId}/activeSpCoin`, { get: async () => ({ status: 200, body: record }) });
+    if (record && typeof record === 'object') registerLocalApi(`/api/spCoin/lab/networks/${chainId}/activeSpCoin`, { get: remoteActive(`/api/spCoin/lab/networks/${chainId}/activeSpCoin`, async () => ({ status: 200, body: record }), remote) });
   }
   const deployment = data['/resources/data/networks/spCoinDeployment.json'];
   if (deployment) loadSpCoinDeploymentMap(deployment as never);

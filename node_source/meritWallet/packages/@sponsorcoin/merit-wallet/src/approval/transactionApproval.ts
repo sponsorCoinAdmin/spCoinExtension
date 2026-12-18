@@ -134,6 +134,8 @@ export function describeApproval(info: ApprovalRequestInfo, nativeSymbol: string
       const t = tokenList.find((x) => String(x.label ?? '').startsWith(prefix));
       return t?.address ? { address: t.address, symbol: t.symbol, name: t.name, logoURL: t.logoURL } : undefined;
     };
+    // 2026-12-18 (owner: the deploy approval shows owner, account, icon, the new token, address, method and gas): a transaction with call data and no `to` CREATES a contract; the screen predicts its address from the sender's nonce
+    const creates = !d.to && hasData;
     const contractAddress = shown?.contractAddress ?? (hasData ? d.to : undefined);
     const approve: ApproveView | undefined =
       shown && tokenList.length && contractAddress
@@ -141,16 +143,16 @@ export function describeApproval(info: ApprovalRequestInfo, nativeSymbol: string
         : undefined;
     return {
       // a request that brings its own text shows that; the plain summary is the fallback
-      title: shown?.title ?? 'Transaction Request',
+      title: shown?.title ?? (creates ? 'Deploy Contract' : 'Transaction Request'),
       message: shown?.message ?? info.summary,
-      accounts: transactionAccounts(d, shown, hasData),
+      accounts: creates && !shown?.accounts ? [{ role: 'OWNER', address: String(d.from ?? '') }] : transactionAccounts(d, shown, hasData),
       tokens: shown?.tokens?.length ? shown.tokens : undefined,
       amounts: shown?.amounts,
       pills: shown?.pills,
       amount: shown?.amount ?? (d.value !== undefined && !hasData ? { label: 'Amount', value: `${formatEther(BigInt(d.value))} ${nativeSymbol}` } : undefined),
       chainId: d.chainId,
       contractAddress,
-      method: shown?.method ?? shown?.label ?? (hasData ? METHODS[String(d.data).slice(0, 10).toLowerCase()] : undefined),
+      method: shown?.method ?? shown?.label ?? (creates ? 'Contract Deployment' : hasData ? METHODS[String(d.data).slice(0, 10).toLowerCase()] : undefined),
       approve,
     };
   }

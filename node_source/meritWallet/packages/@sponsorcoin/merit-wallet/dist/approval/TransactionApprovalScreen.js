@@ -6,7 +6,7 @@
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useEffect, useState } from 'react';
-import { createPublicClient, formatEther, formatUnits, http } from 'viem';
+import { createPublicClient, formatEther, formatUnits, getContractAddress, http } from 'viem';
 import { TransactionConfirmPanel, AssetSelectDropDown, ASSET_SELECT_DISPLAY, TokenLogo } from '@sponsorcoin/spcoin-panels';
 import { fitImageStyle, crossSiteBannerStyle, crossSiteTitleStyle } from '@sponsorcoin/spcoin-common/styles';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
@@ -29,7 +29,8 @@ function useGasEstimate(info, rpcUrl, nativeSymbol) {
         if (info.kind !== 'transaction' || !rpcUrl)
             return undefined;
         const d = (info.details ?? {});
-        if (!d.from || !d.to)
+        // a contract creation has no `to` but carries the init code in `data`; the node can still estimate it
+        if (!d.from || (!d.to && !(d.data && d.data !== '0x')))
             return undefined;
         let alive = true;
         const client = clientFor(rpcUrl);
@@ -49,6 +50,23 @@ function useGasEstimate(info, rpcUrl, nativeSymbol) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [info.id, rpcUrl, nativeSymbol]);
     return estimate && estimate.id === info.id ? estimate : undefined;
+}
+/** 2026-12-18: the address a contract creation WILL get, from the sender and its next nonce (the chain's own rule), so the approval can show the new spCoin before it exists. */
+function usePredictedCreateAddress(info, rpcUrl) {
+    const [predicted, setPredicted] = useState(undefined);
+    useEffect(() => {
+        const d = (info.details ?? {});
+        if (info.kind !== 'transaction' || d.to || !d.from || !d.data || d.data === '0x')
+            return undefined;
+        let alive = true;
+        const from = d.from;
+        const nonce = d.nonce !== undefined ? Promise.resolve(BigInt(d.nonce)) : rpcUrl ? clientFor(rpcUrl).getTransactionCount({ address: from, blockTag: 'pending' }).then(BigInt) : Promise.reject(new Error('no rpc'));
+        nonce.then((n) => { if (alive)
+            setPredicted({ id: info.id, address: getContractAddress({ from, nonce: n }) }); }).catch(() => undefined);
+        return () => { alive = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [info.id, rpcUrl]);
+    return predicted && predicted.id === info.id ? predicted.address : undefined;
 }
 /** The account rows with each account's own icon (its saved record), looked up by address; rows the request already gave a logo for keep it. */
 function useAccountsWithLogos(accounts) {
@@ -87,6 +105,8 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
     const crossSite = CROSS_SITE.exec(described.message);
     const view = crossSite ? { ...described, message: described.message.replace(CROSS_SITE, '') } : described;
     const gas = useGasEstimate(info, rpcUrl, nativeSymbol);
+    const creates = info.kind === 'transaction' && !info.details?.to && view.method === 'Contract Deployment';
+    const createdAddress = usePredictedCreateAddress(info, rpcUrl);
     // the request's own account rows and the stake's account pills, each with its icon / name from the saved account record (one lookup for all of them)
     const accountPills = (view.pills ?? []).filter((p) => p.kind === 'account');
     const looked = useAccountsWithLogos([
@@ -97,15 +117,16 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
     const lookedPills = looked?.slice(view.accounts?.length ?? 0);
     const { exchangeContext } = useExchangeContext();
     const spCoinAddress = exchangeContext?.apiCoreSyncedMembers?.activeTokens?.activeSpCoinAddress?.address;
-    const contractIsSpCoin = !!view.contractAddress && ((!!spCoinAddress && view.contractAddress.toLowerCase() === String(spCoinAddress).toLowerCase()) || /^claimOnChain/.test(view.method ?? ''));
+    const contractIsSpCoin = creates || !!view.contractAddress && ((!!spCoinAddress && view.contractAddress.toLowerCase() === String(spCoinAddress).toLowerCase()) || /^claimOnChain/.test(view.method ?? ''));
     const chainId = typeof view.chainId === 'number' ? view.chainId : undefined;
     const cfg = chainId !== undefined ? getNetworkConfiguration(chainId) : undefined;
     const first = accounts?.[0];
     const tokenCall = view.method === 'ERC20 Approve' || view.method === 'ERC20 Transfer';
     const contractParts = (contractIsSpCoin ? ASSET_SELECT_DISPLAY.ICON | ASSET_SELECT_DISPLAY.SYMBOL | ASSET_SELECT_DISPLAY.NAME : tokenCall ? ASSET_SELECT_DISPLAY.ICON : 0) | ASSET_SELECT_DISPLAY.ADDRESS | ASSET_SELECT_DISPLAY.ADDR_COMP;
     const networkSlot = chainId !== undefined ? _jsx(ApprovalPill, { rootId: "APPROVAL_NETWORK", icon: imageIcon(cfg?.logoURL ? ensureAbsoluteAssetURL(cfg.logoURL) : undefined), address: String(chainId), symbol: cfg?.symbol || 'N/A', name: cfg?.name || 'Network' }) : undefined;
-    const contractSlot = view.contractAddress && chainId !== undefined
-        ? _jsx(ApprovalPill, { rootId: "APPROVAL_CONTRACT", icon: contractIsSpCoin || tokenCall ? _jsx(TokenLogo, { address: view.contractAddress, chainId: chainId, className: "", style: fitImageStyle }) : undefined, address: view.contractAddress, symbol: contractIsSpCoin ? 'spCoin' : undefined, name: contractIsSpCoin ? 'Sponsor Coin' : undefined, copy: true, parts: contractParts })
+    const shownContract = view.contractAddress ?? (creates ? createdAddress : undefined);
+    const contractSlot = shownContract && chainId !== undefined
+        ? _jsx(ApprovalPill, { rootId: "APPROVAL_CONTRACT", icon: contractIsSpCoin || tokenCall ? _jsx(TokenLogo, { address: shownContract, chainId: chainId, className: "", style: fitImageStyle }) : undefined, address: shownContract, symbol: contractIsSpCoin ? 'spCoin' : undefined, name: contractIsSpCoin ? 'Sponsor Coin' : undefined, copy: true, parts: contractParts })
         : undefined;
     const accountSlot = first?.address ? _jsx(ApprovalPill, { rootId: "APPROVAL_ACCOUNT", icon: imageIcon(first.logoURL), address: first.address, symbol: first.symbol, name: first.name, copy: true }) : undefined;
     const pillRows = view.pills?.map((p) => {
@@ -123,6 +144,6 @@ export default function TransactionApprovalScreen({ info, nativeSymbol, rpcUrl, 
             swap.receiveToken ? { label: 'Receive Token:', value: swap.estimateOut, node: swapPill('APPROVAL_RECEIVE', swap.receiveToken) } : undefined,
         ].filter((r) => !!r)
         : undefined;
-    const gasRows = swap && gas ? [{ label: 'Gas Limit:', value: gas.limit }, ...(gas.price ? [{ label: 'Gas Price:', value: gas.price }] : []), ...(gas.fee ? [{ label: 'Gas Fee:', value: gas.fee }] : [])] : undefined;
+    const gasRows = (swap || creates) && gas ? [{ label: 'Gas Limit:', value: gas.limit }, ...(gas.price ? [{ label: 'Gas Price:', value: gas.price }] : []), ...(gas.fee ? [{ label: 'Gas Fee:', value: gas.fee }] : [])] : undefined;
     return (_jsxs(_Fragment, { children: [crossSite ? _jsx(CrossSiteBanner, { to: crossSite[1], from: crossSite[2] }) : null, _jsx(TransactionConfirmPanel, { title: view.title, message: swap || (view.method && view.message === view.method) ? undefined : view.message, method: swap ? swap.method : view.method, methodLabel: swap ? (swap.method.startsWith('ERC20 Approve') ? 'Approve Method:' : 'Method:') : view.method === 'ERC20 Approve' ? 'Approve Method:' : 'Method:', accounts: accounts, tokens: swap ? undefined : view.tokens, amount: swap ? undefined : view.amount, amounts: view.amounts, chainId: view.chainId, contractAddress: view.contractAddress, networkSlot: networkSlot, pillRows: swapRows ?? pillRows, rows: gasRows, contractSlot: swap ? _jsx(ApprovalPill, { rootId: "APPROVAL_CONTRACT", icon: swapIcon(swap.contract), address: swap.contract.address, symbol: swap.contract.symbol, name: swap.contract.name, copy: true }) : contractSlot, accountSlot: accountSlot, busy: busy, embedded: true, onApprove: onApprove, onReject: onReject })] }));
 }

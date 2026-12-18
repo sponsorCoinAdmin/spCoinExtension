@@ -43,7 +43,9 @@ export function registerStandaloneData(snapshot) {
     const accountsApi = createAccountsApi(createBundledAccountsStore(data));
     registerLocalApi('/api/spCoin/accounts', { get: accountsApi.list, post: accountsApi.batch });
     // the active spCoin of each chain, answered in-process: the snapshot's record, or "none" (404) when it has none. Every configured chain is registered either way, so a chain whose record was removed (the Hardhat test chain after a Remove) is never fetched from a server this host does not have.
-    for (const { chainId } of configured) {
+    // (the configured networks plus every chain the snapshot carries default settings for, like the Hardhat test chain that the network list does not carry)
+    const activeChains = [...new Set([...configured.map((n) => n.chainId), ...Object.keys(data).flatMap((k) => { const m = /^\/assets\/blockchains\/(\d+)\/defaultNetworkSettings\.json$/i.exec(k); return m ? [Number(m[1])] : []; })])];
+    for (const chainId of activeChains) {
         const path = `/api/spCoin/lab/networks/${chainId}/activeSpCoin`;
         const record = data[path];
         registerLocalApi(path, { get: async () => (record && typeof record === 'object' ? { status: 200, body: record } : { status: 404, body: { error: 'No active spCoin.' } }) });

@@ -16,6 +16,7 @@ let src = fs.readFileSync(path.join(HERE, '..', 'src', 'approval', 'approvalLife
 const m = process.env.MUTANT;
 if (m === 'noFallback') src = src.replace("const timer = setTimeout(() => clearSettledMeritApproval(), SETTLING_FALLBACK_MS);", "const timer = 0;");
 if (m === 'openEveryRender') src = src.replace("if (!isNew) return;", "");
+if (m === 'alwaysOpen') src = src.replace("if (openOnlyWhenPersonNeeded && !needsPerson(request)) return;", "");
 if (m === 'clearWithoutPanel') src = src.replace("return request?.phase === 'settling' && messagePanelVisible;", "return request?.phase === 'settling';");
 const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 
@@ -38,7 +39,7 @@ const clock = { now: 0, queue: [] };
 const fakeTimers = { setTimeout: (fn, ms) => { const id = clock.queue.length; clock.queue.push({ fn, at: clock.now + ms, live: true }); return id; }, clearTimeout: (id) => { if (clock.queue[id]) clock.queue[id].live = false; } };
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', 'setTimeout', 'clearTimeout', js)((id) => (id === 'react' ? fakeReact : approval), mod, mod.exports, fakeTimers.setTimeout, fakeTimers.clearTimeout);
-const { useMeritApprovalLifecycle, shouldClearSettled, isNewApprovalRequest, SETTLING_FALLBACK_MS } = mod.exports;
+const { useMeritApprovalLifecycle, shouldClearSettled, isNewApprovalRequest, needsPerson, SETTLING_FALLBACK_MS } = mod.exports;
 
 function mount(props) {
   hooks = { __effects: [] }; cursor = 0; timers = clock; store.pending = null; store.cleared = 0; clock.now = 0; clock.queue = [];
@@ -103,6 +104,31 @@ test('a request still being decided is never cleared by the timer', () => {
   publish({ id: 1, phase: 'decide' });
   t.advance(SETTLING_FALLBACK_MS * 3);
   assert.equal(store.cleared, 0);
+});
+
+test('needsPerson: a locked wallet, the approve screen and a hand-advanced step need the person; nothing else does', () => {
+  assert.equal(needsPerson({ isLocked: true }), true);
+  assert.equal(needsPerson({ needsApproval: true }), true);
+  assert.equal(needsPerson({ manualAdvance: true }), true);
+  assert.equal(needsPerson({}), false);
+  assert.equal(needsPerson({ isLocked: false, needsApproval: false }), false);
+  assert.equal(needsPerson(null), false);
+});
+test('openOnlyWhenPersonNeeded: a request that needs nobody does not open the wallet; a locked or approve-screen one still does; a host without the flag always opens', () => {
+  const web = mount({ messagePanelVisible: false, openOnlyWhenPersonNeeded: true });
+  publish({ id: 1, phase: 'decide' });
+  web.render();
+  assert.equal(web.host.opened, 0);
+  publish({ id: 2, phase: 'decide', isLocked: true });
+  web.render();
+  assert.equal(web.host.opened, 1);
+  publish({ id: 3, phase: 'decide', needsApproval: true });
+  web.render();
+  assert.equal(web.host.opened, 2);
+  const ext = mount({ messagePanelVisible: false });
+  publish({ id: 1, phase: 'decide' });
+  ext.render();
+  assert.equal(ext.host.opened, 1);
 });
 
 for (const [k, v] of results) console.log(k + '  ' + v);

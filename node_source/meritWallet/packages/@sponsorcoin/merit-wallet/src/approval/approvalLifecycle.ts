@@ -19,15 +19,24 @@ export function isNewApprovalRequest(previousId: number | null, request: Pick<Me
   return !!request && previousId !== request.id;
 }
 
+/** True when the request needs the person in front of the wallet: a password prompt (locked), the approve screen (the Mandatory Approval setting), or a step they advance by hand. Anything else resolves by itself the moment it is raised. */
+export function needsPerson(request: Pick<MeritApprovalRequest, 'isLocked' | 'needsApproval' | 'manualAdvance'> | null | undefined): boolean {
+  return !!request && !!(request.isLocked || request.needsApproval || request.manualAdvance);
+}
+
 export interface ApprovalLifecycleHost {
   /** Opens (or raises) this host's wallet window for a new request. */
   openWallet(): void;
+  /**
+   * 2026-12-18 (owner: the wallet popped up on every Remove / Deploy and closed itself): when true, a request that needs nobody (see needsPerson) does NOT open the wallet, because it resolves by itself. Only for a host whose approval handler runs while the wallet window is closed (the web app's does). Default false: the wallet opens for every real request, as before.
+   */
+  openOnlyWhenPersonNeeded?: boolean;
   /** Whether this host's message panel is showing right now. */
   messagePanelVisible: boolean;
 }
 
 /** Mount once per host. */
-export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible }: ApprovalLifecycleHost): void {
+export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible, openOnlyWhenPersonNeeded = false }: ApprovalLifecycleHost): void {
   const [request, setRequest] = useState<MeritApprovalRequest | null>(getPendingMeritApproval());
   const previousRequestIdRef = useRef<number | null>(request?.id ?? null);
 
@@ -60,6 +69,7 @@ export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible }: A
     if (!isNew) return;
     // 2026-12-17 (owner: the wallet must not pop up on its own at page load): a request marked background (the silent sync-token push, see syncToken.ts) is one the person never asked for and must not interrupt them; only a real request brings the wallet up.
     if (request.background) return;
+    if (openOnlyWhenPersonNeeded && !needsPerson(request)) return;
     openWallet();
-  }, [request, openWallet]);
+  }, [request, openWallet, openOnlyWhenPersonNeeded]);
 }

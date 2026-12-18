@@ -96,10 +96,13 @@ export function registerBrowserData(data) {
     const accountsApi = createAccountsApi(createBundledAccountsStore(data));
     registerLocalApi('/api/spCoin/accounts', { get: accountsApi.list, post: accountsApi.batch });
     // the active spCoin of each chain: the chosen Data Source's server first (it knows what was deployed or removed since this build), the snapshot only when that server cannot be reached
-    for (const { chainId } of configured) {
-        const record = data[`/api/spCoin/lab/networks/${chainId}/activeSpCoin`];
-        if (record && typeof record === 'object')
-            registerLocalApi(`/api/spCoin/lab/networks/${chainId}/activeSpCoin`, { get: remoteActive(`/api/spCoin/lab/networks/${chainId}/activeSpCoin`, async () => ({ status: 200, body: record }), remote) });
+    // every chain the wallet knows (the configured ones and the ones the data carries default settings for, like the Hardhat chain), whether or not the snapshot has a record for it: the snapshot answers only when the server cannot be reached, and says "none" when it has no record
+    const activeChains = [...new Set([...configured.map((n) => n.chainId), ...Object.keys(defaultSettings).map(Number)])];
+    for (const chainId of activeChains) {
+        const path = `/api/spCoin/lab/networks/${chainId}/activeSpCoin`;
+        const record = data[path];
+        const snapshotAnswer = async () => (record && typeof record === 'object' ? { status: 200, body: record } : { status: 404, body: { error: 'No active spCoin.' } });
+        registerLocalApi(path, { get: remoteActive(path, snapshotAnswer, remote) });
     }
     const deployment = data['/resources/data/networks/spCoinDeployment.json'];
     if (deployment)

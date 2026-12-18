@@ -15,8 +15,12 @@ export function shouldClearSettled(request, messagePanelVisible) {
 export function isNewApprovalRequest(previousId, request) {
     return !!request && previousId !== request.id;
 }
+/** True when the request needs the person in front of the wallet: a password prompt (locked), the approve screen (the Mandatory Approval setting), or a step they advance by hand. Anything else resolves by itself the moment it is raised. */
+export function needsPerson(request) {
+    return !!request && !!(request.isLocked || request.needsApproval || request.manualAdvance);
+}
 /** Mount once per host. */
-export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible }) {
+export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible, openOnlyWhenPersonNeeded = false }) {
     const [request, setRequest] = useState(getPendingMeritApproval());
     const previousRequestIdRef = useRef(request?.id ?? null);
     useEffect(() => subscribeMeritApproval(setRequest), []);
@@ -49,6 +53,8 @@ export function useMeritApprovalLifecycle({ openWallet, messagePanelVisible }) {
         // 2026-12-17 (owner: the wallet must not pop up on its own at page load): a request marked background (the silent sync-token push, see syncToken.ts) is one the person never asked for and must not interrupt them; only a real request brings the wallet up.
         if (request.background)
             return;
+        if (openOnlyWhenPersonNeeded && !needsPerson(request))
+            return;
         openWallet();
-    }, [request, openWallet]);
+    }, [request, openWallet, openOnlyWhenPersonNeeded]);
 }

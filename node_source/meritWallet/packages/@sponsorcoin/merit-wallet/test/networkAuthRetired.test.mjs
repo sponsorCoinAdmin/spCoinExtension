@@ -34,7 +34,7 @@ if (m === 'panelsKeepIt') panelsRow = add(panelsRow, 'function AuthToggle() { re
 if (m === 'walletStateSync') walletState = add(walletState, 'const syncNetworkAuthSourceToWalletSource = () => undefined;');
 let feedsTypes = read('node_source', 'spCoinFeeds', 'packages', '@sponsorcoin', 'spcoin-feeds', 'src', 'networks', 'types.ts');
 let panelsRow = read('node_source', 'spCoinPanels', 'packages', '@sponsorcoin', 'spcoin-panels', 'src', 'NetworkListRow.tsx');
-let popup = read('app', '(menu)', '(dynamic)', 'SpCoinAccessController', 'components', 'NetworkSelectionPopup.tsx');
+let popup = read('app', '(menu)', '(dynamic)', 'SponsorCoinLab', 'sandboxAdmin', 'components', 'NetworkSelectionPopup.tsx');
 
 // the fixed rule, run for real
 const js = ts.transpileModule(authSource.replace(/import[^\n]*keystore[^\n]*\n/, 'const MERIT_WALLET_HARDHAT_CHAIN_ID = 31337;\n').replace(/import type[^\n]*\n/, '').replace(/export type \{[^\n]*\n/, ''), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;

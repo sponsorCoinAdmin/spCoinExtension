@@ -216,7 +216,7 @@ export type {
 export { ConnectedTradeButton } from './trade/tradeHost';
 export type { TradeHost } from './trade/tradeHost';
 export { buildNextActiveAccount, applyNetworkSelection, planSyncPush, type SelectedAccountInput, type CurrentActiveAccount, type ActiveAccountDeps, type SyncPushPlan } from './session/activeAccountCore';
-export { useMeritApprovalLifecycle, shouldClearSettled, isNewApprovalRequest, SETTLING_FALLBACK_MS, type ApprovalLifecycleHost } from './approval/approvalLifecycle';
+export { useMeritApprovalLifecycle, shouldClearSettled, isNewApprovalRequest, needsPerson, SETTLING_FALLBACK_MS, type ApprovalLifecycleHost } from './approval/approvalLifecycle';
 export { createBalanceReader, type BalanceClient, type BalanceQuery } from './balance/createBalanceReader';
 export { createPersistedPasswordStore, type PersistedPasswordBackend, type PersistedPasswordBlob, type PersistedPasswordStore } from './session/persistedPassword';
 export { createIndexedDbKeyProvider, type IndexedDbKeyOptions } from './session/indexedDbKey';

@@ -125,7 +125,7 @@ export { default as ConnectedWalletConfig } from './config/ConnectedWalletConfig
 export { default as ConnectedSponsorPanel } from './sponsor/ConnectedSponsorPanel';
 export { ConnectedTradeButton } from './trade/tradeHost';
 export { buildNextActiveAccount, applyNetworkSelection, planSyncPush } from './session/activeAccountCore';
-export { useMeritApprovalLifecycle, shouldClearSettled, isNewApprovalRequest, SETTLING_FALLBACK_MS } from './approval/approvalLifecycle';
+export { useMeritApprovalLifecycle, shouldClearSettled, isNewApprovalRequest, needsPerson, SETTLING_FALLBACK_MS } from './approval/approvalLifecycle';
 export { createBalanceReader } from './balance/createBalanceReader';
 export { createPersistedPasswordStore } from './session/persistedPassword';
 export { createIndexedDbKeyProvider } from './session/indexedDbKey';

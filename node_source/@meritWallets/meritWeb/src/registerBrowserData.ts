@@ -9,7 +9,7 @@ import { createSpCoinDirectory } from './spCoinDirectory';
 import { remoteActive, remoteFirst, type Handler } from './remoteTokens';
 import { createAccountsApi, createBundledAccountsStore, createBundledTokensStore, createTokensApi } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import { invalidateTokenListCache, loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerNetworkData, registerSpCoinAddress, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
+import { invalidateTokenListCache, loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerBundledActiveSpCoin, registerNetworkData, registerSpCoinAddress, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
 
 export type BrowserDataSnapshot = Record<string, unknown>;
 
@@ -107,13 +107,7 @@ export function registerBrowserData(data: BrowserDataSnapshot): void {
   registerLocalApi('/api/spCoin/accounts', { get: accountsApi.list, post: accountsApi.batch });
   // the active spCoin of each chain: the chosen Data Source's server first (it knows what was deployed or removed since this build), the snapshot only when that server cannot be reached
   // every chain the wallet knows (the configured ones and the ones the data carries default settings for, like the Hardhat chain), whether or not the snapshot has a record for it: the snapshot answers only when the server cannot be reached, and says "none" when it has no record
-  const activeChains = [...new Set([...configured.map((n) => n.chainId), ...Object.keys(defaultSettings).map(Number)])];
-  for (const chainId of activeChains) {
-    const path = `/api/spCoin/lab/networks/${chainId}/activeSpCoin`;
-    const record = data[path];
-    const snapshotAnswer: Handler = async () => (record && typeof record === 'object' ? { status: 200, body: record } : { status: 404, body: { error: 'No active spCoin.' } });
-    registerLocalApi(path, { get: remoteActive(path, snapshotAnswer, remote) });
-  }
+  registerBundledActiveSpCoin({ data, configuredChainIds: configured.map((n) => n.chainId), wrap: (path, snapshotAnswer) => remoteActive(path, snapshotAnswer, remote) });
   const deployment = data['/resources/data/networks/spCoinDeployment.json'];
   if (deployment) loadSpCoinDeploymentMap(deployment as never);
 }

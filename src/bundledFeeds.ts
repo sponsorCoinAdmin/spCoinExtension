@@ -6,7 +6,7 @@
 // package, so the network info, token lists, role account lists and spCoin ABIs are still available when the hosted app cannot be reached
 // (the feeds ask the network first; fresh data wins). Import this file once at startup, before any feed is read.
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
-import { registerBundledFeeds as registerEngineBundledFeeds, registerNetworkData, registerLocalApi, resolveSpCoinDiskChainId, tokenListsFromSnapshot } from '@sponsorcoin/spcoin-exchange-engine';
+import { registerBundledFeeds as registerEngineBundledFeeds, registerNetworkData, registerLocalApi, registerBundledActiveSpCoin, resolveSpCoinDiskChainId, tokenListsFromSnapshot } from '@sponsorcoin/spcoin-exchange-engine';
 import { createTokensApi, createBundledTokensStore, createAccountsApi, createBundledAccountsStore } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import snapshot from '../node_source/spCoinData/packages/@sponsorcoin/spcoin-data/bundledFeedData.json';
@@ -59,12 +59,7 @@ const bundledAccountsApi = createAccountsApi(createBundledAccountsStore(data));
 registerLocalApi('/api/spCoin/accounts', { get: bundledAccountsApi.list, post: bundledAccountsApi.batch });
 // 2026-10-20 (docs/meritMigration.txt row 27): the active spCoin of each chain, the record the web app serves at /api/spCoin/lab/networks/<chainId>/activeSpCoin. The engine's fetchServerActiveSpCoin asks the in-process API first, so the extension no longer carries its own lookup.
 // Every chain the wallet knows (the configured networks and the chains the data carries settings for, like the Hardhat test chain) answers in process: the snapshot's record, or none (404) when it has none (a spCoin that was removed), so a chain is never asked of a server this extension does not have.
-const activeChains = [...new Set([...configured.map((n) => n.chainId), ...Object.keys(defaultSettings).map(Number)])];
-for (const chainId of activeChains) {
-  const path = `/api/spCoin/lab/networks/${chainId}/activeSpCoin`;
-  const record = data[path];
-  registerLocalApi(path, { get: async () => (record && typeof record === 'object' ? { status: 200, body: record } : { status: 404, body: { error: 'No active spCoin.' } }) });
-}
+registerBundledActiveSpCoin({ data, configuredChainIds: configured.map((n) => n.chainId) });
 
 /** The bundled snapshot itself, for code that reads a file directly (the spCoin ABI and deployment map). */
 export const bundledFeedData = snapshot as Record<string, unknown>;

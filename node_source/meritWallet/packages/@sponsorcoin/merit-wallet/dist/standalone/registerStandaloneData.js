@@ -42,11 +42,11 @@ export function registerStandaloneData(snapshot) {
     // 2026-11-28 (owner: no accounts in Send): the account directory (the Send recipient list and the sponsors list read it) is answered in-process the same way, from the account profiles the snapshot carries
     const accountsApi = createAccountsApi(createBundledAccountsStore(data));
     registerLocalApi('/api/spCoin/accounts', { get: accountsApi.list, post: accountsApi.batch });
-    // the active spCoin of each chain, answered in-process
+    // the active spCoin of each chain, answered in-process: the snapshot's record, or "none" (404) when it has none. Every configured chain is registered either way, so a chain whose record was removed (the Hardhat test chain after a Remove) is never fetched from a server this host does not have.
     for (const { chainId } of configured) {
-        const record = data[`/api/spCoin/lab/networks/${chainId}/activeSpCoin`];
-        if (record && typeof record === 'object')
-            registerLocalApi(`/api/spCoin/lab/networks/${chainId}/activeSpCoin`, { get: async () => ({ status: 200, body: record }) });
+        const path = `/api/spCoin/lab/networks/${chainId}/activeSpCoin`;
+        const record = data[path];
+        registerLocalApi(path, { get: async () => (record && typeof record === 'object' ? { status: 200, body: record } : { status: 404, body: { error: 'No active spCoin.' } }) });
     }
     const deployment = data['/resources/data/networks/spCoinDeployment.json'];
     if (deployment)

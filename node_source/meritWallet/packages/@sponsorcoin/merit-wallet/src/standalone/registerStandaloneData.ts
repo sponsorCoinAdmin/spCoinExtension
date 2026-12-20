@@ -27,8 +27,8 @@ export function registerStandaloneData(snapshot: StandaloneDataSnapshot): void {
   };
   registerEngineBundledFeeds({
     accountRoles: {
-      recipients: listOf('/assets/accounts/recipients.accounts.json'),
-      agents: listOf('/assets/accounts/agents.accounts.json'),
+      recipients: listOf('/assets/accounts/recipients/accounts.json'),
+      agents: listOf('/assets/accounts/agents/accounts.json'),
       sponsors: [],
     },
     // 2026-12-15 (owner: the token list follows the network): every chain the snapshot has a list for, not a fixed set

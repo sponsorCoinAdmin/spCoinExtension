@@ -15,7 +15,6 @@ export interface AccountProfileHost {
 }
 export interface AccountProfileInitial extends Partial<ProfileFormData> {
     avatarSrc?: string;
-    recipientNetwork?: number[];
 }
 export declare function accountDetailHostFromProfile(profile: AccountProfileHost, extra?: {
     revealPrivateKey?: AccountDetailHost['revealPrivateKey'];

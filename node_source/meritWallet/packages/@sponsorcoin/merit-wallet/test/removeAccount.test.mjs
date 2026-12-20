@@ -118,7 +118,7 @@ await test('an account a VAULT holds (a local account): no "Held by", a red Dele
   const s = await resolveAccountSource(w, A, B);
   assert.equal(s.heldBy, undefined);
   assert.equal(s.title, 'Merit Local Account Details');
-  assert.match(s.removal.label, /^Remove Local Account from /);
+  assert.match(s.removal.label, /^Remove Wallet Account from /);
   assert.equal(s.removal.destructive, true);
   assert.equal(s.removal.disabledReason, undefined);
   assert.match(s.removal.message, /imported from a private key/);
@@ -153,7 +153,7 @@ await test('the SAME address in two groups: the row opened decides (MetaMask row
   assert.deepEqual(removed, [A]);
   const local = await resolveAccountSource(w, A, B, 'server', 'Doggie');
   assert.equal(local.title, 'Merit Local Account Details');
-  assert.match(local.removal.label, /^Remove Local Doggie from .+/);
+  assert.match(local.removal.label, /^Remove Wallet Doggie from .+/);
   assert.equal((await resolveAccountSource(w, A, B)).title, 'Merit Local Account Details');
 });
 

@@ -20,6 +20,9 @@ import RemoveAccountPanel from './RemoveAccountPanel';
 import AgentTradingSection, { type AgentTradingApi } from './AgentTradingSection';
 import AccountRolesRow, { type AccountRoleView } from './AccountRolesRow';
 import RoleMetaTable from './RoleMetaTable';
+import type { NoteCellState } from './NoteSplitCell';
+import type { RoleRegistrationPhase } from './form/formTypes';
+import { isCreateLabel } from './form/formHelpers';
 import type { AccountSource } from './accountSource';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
@@ -114,6 +117,8 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
   };
   // 2026-12-10 (owner): the gold header bars have no click; the box of each role shows or hides its header and table. The Sponsor box starts ticked, Recipient and Agent follow the registry.
   const [roleViewState, setRoleViewState] = useState<{ address: string; role: AccountRoleView } | undefined>(undefined);
+  // 2026-12-19: the Recipient / Agent groups the person has opened for a new registration (keyed by account and group)
+  const [openedRoles, setOpenedRoles] = useState<Record<string, boolean>>({});
   const roleView: AccountRoleView = roleViewState && roleViewState.address === address ? roleViewState.role : 'sponsor';
   useEffect(() => {
     const apply = () => { const role = takePendingAccountRole(address); if (role) setRoleViewState({ address, role }); };
@@ -128,6 +133,7 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
     targetAddress: address,
     initialLogoURL: account?.logoURL,
     sessionWithoutConnection: host.sessionWithoutConnection,
+    role: roleView,
     host: host.form,
   });
   if (!account) return null;
@@ -142,6 +148,38 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
   const roleButtons = viewOnly ? notOwnerRow : undefined;
   // 2026-12-10 (owner, step 1): the two text rows under each table (not actionable); the buttons stay below them
   const noteRows = viewOnly ? undefined : { first: [form.submitLabel, 'Revert Changes'] as [string, string], second: accountSource?.removal?.label, removeDisabled: !!accountSource?.removal?.disabledReason, removeRow: accountSource?.removal ? <RemoveAccountPanel inTable removal={accountSource.removal} balanceText={balanceText} account={{ address, name: account.name ?? form.formData.name, symbol: account.symbol ?? form.formData.symbol, logoURL: form.serverLogoURL || account.logoURL }} onRemoved={(message) => host.onAccountRemoved?.(address, message)} /> : undefined };
+  // 2026-12-19 (owner: the Agent / Recipient registry): the Recipient and Agent groups' own buttons ("Register as Recipient", "Update Agent Account", "Revert Changes"): the same label, greying and tooltips as the Sponsor group's, acting on the group shown
+  // nothing changed in the shown table (and no agent trading change waiting): no Update / Revert row
+  const changed = form.hasUnsavedChanges || agentPending;
+  const createLabel = isCreateLabel(form.submitLabel);
+  const roleNoteRows = noteRows ? { ...noteRows, second: undefined, first: [form.isSaving ? 'Saving...' : changed && !form.hasUnsavedChanges ? (form.roleExists ? 'Update Agent Account' : 'Register as Agent') : form.submitLabel, noteRows.first[1]] as [string, string] } : undefined;
+  const roleActions = viewOnly ? undefined : {
+    submit: {
+      state: (!createLabel && !changed ? 'noChange' : form.isEditMode && form.disableSubmit ? 'blocked' : 'idle') as NoteCellState,
+      title: form.roleBlockedReason ?? (createLabel ? undefined : !form.hasUnsavedChanges ? 'No changes to Update' : form.submitLabel),
+      onPress: () => { if (!form.disableSubmit && form.isEditMode) void submitAll({ preventDefault() { /* no browser event: the cell is not a form control */ } } as React.FormEvent); },
+    },
+    revert: {
+      state: (form.isRevertNoop ? 'noChange' : form.isEditMode && form.disableRevert ? 'blocked' : 'idle') as NoteCellState,
+      title: form.disableRevert || !form.hasUnsavedChanges ? 'No changes to revert' : 'Revert all pending changes',
+      onPress: () => { if (!form.disableRevert && !form.isRevertNoop) form.handleRevertChanges(); },
+    },
+  };
+  // 2026-12-19 (owner): the red bottom row of the Recipient and Agent groups unregisters the account from that registry, after the account authenticates with its own key
+  const roleWord = roleView === 'agent' ? 'Agent' : 'Recipient';
+  // 2026-12-19 (owner): the Recipient / Agent group is a small state machine. NotRegistered: the gold bar alone, "Register Account as Recipient"; a click opens the rows (Registering); Updating: registered with changes waiting; Registered: rows + Unregister.
+  const openKey = `${address.toLowerCase()}:${roleView}`;
+  const rolePhase: RoleRegistrationPhase | undefined = roleView === 'sponsor' ? undefined
+    : !form.roleLoaded ? 'Loading'
+    : !form.roleExists ? (openedRoles[openKey] ? 'Registering' : 'NotRegistered')
+    : changed ? 'Updating' : 'Registered';
+  // drawn only for an account that IS registered as the shown role (a Recipient / Agent group never shows the Remove Account row of the Sponsor group)
+  const roleUnregister = viewOnly || roleView === 'sponsor' || !form.roleExists ? undefined : {
+    label: `Unregister Account as ${roleWord}`,
+    disabled: !form.isEditMode,
+    title: `Remove this account from the ${roleWord}s list (the account signs with its own key)`,
+    onPress: () => { void form.handleUnregister().then(() => setOpenedRoles((prev) => ({ ...prev, [openKey]: false }))); },
+  };
   const loadingInputMessage = 'Loading or updating account data. Input is temporarily disabled.';
   const reveal = host.revealPrivateKey;
   const showKeyRow = !!reveal && (host.canReveal ? host.canReveal(address) : true);
@@ -155,12 +193,12 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
       resizeKey={String(role)}
       logoFlag={logoFlag}
       metaFlag={metaDataFlag}
-      belowImage={<AccountRolesRow value={roleView} onChange={(role) => setRoleViewState({ address, role })} />}
+      belowImage={<AccountRolesRow value={roleView} registerRoles={viewOnly ? [] : form.notRegisteredRoles} onChange={(role) => { setRoleViewState({ address, role }); if (role !== 'sponsor' && !viewOnly && form.notRegisteredRoles.includes(role)) setOpenedRoles((prev) => ({ ...prev, [`${address.toLowerCase()}:${role}`]: true })); }} />}
       logoId="ACCOUNT_LOGO"
       metaId="ACCOUNT_META_DATA"
       toggleTrace="AccountDetailScreen:toggleAccountMeta"
       avatar={{
-        logoPreviewSrc: viewOnly ? (form.serverLogoURL || form.logoPreviewSrc) : form.logoPreviewSrc,
+        logoPreviewSrc: viewOnly ? (form.roleLogoURL || form.serverLogoURL || form.logoPreviewSrc) : form.logoPreviewSrc,
         connected: editable || viewOnly,
         viewOnly,
         isEditMode: form.isEditMode,
@@ -184,13 +222,14 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
             optionalPlaceholders={{ email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }}
             belowButtons={(
               <>
-                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" noteRows={noteRows} footer={roleButtons} />
-                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" noteRows={noteRows} footer={roleButtons}>
+                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons} />
+                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons}>
                   <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={roleView === 'agent'} apiRef={agentApi} onPendingChange={setAgentPending} rowOffset={6} />
                 </RoleMetaTable>
               </>
             )}
             noteRows={noteRows}
+            hideActionRow={!changed}
             aboveHeader={(
               <div style={accountTableStyle.contents}>
                 {sponsorShown ? <div id="ACCOUNT_ROLES_TITLE" style={accountTableStyle.yellowTitle}>Sponsor Account Meta Data</div> : null}

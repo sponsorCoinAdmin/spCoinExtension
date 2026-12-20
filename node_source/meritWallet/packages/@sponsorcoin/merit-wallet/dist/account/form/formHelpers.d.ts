@@ -4,6 +4,8 @@ export declare const LOGO_TARGET_WIDTH_PX = 400;
 export declare const LOGO_TARGET_HEIGHT_PX = 400;
 export declare const LOGO_MAX_OUTPUT_BYTES: number;
 export declare const LOGO_MAX_INPUT_BYTES: number;
+/** The button label of a group that has no record yet and something to save ("Create Sponsor Account", "Register as Recipient", "Register as Agent", or the old "Publish Account"). */
+export declare const isCreateLabel: (label: string) => boolean;
 export declare const EMPTY_ROLE_META: RoleMetaData;
 /** A role part of a stored record as role data (anything missing or of the wrong type becomes empty). */
 export declare function roleMetaFromRecord(part: unknown): RoleMetaData;

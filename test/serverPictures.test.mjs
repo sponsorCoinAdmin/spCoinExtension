@@ -16,7 +16,7 @@ test('the query (cache bust) is kept; an extension-absolute address is handled',
   assert.equal(rewritePictureUrl('chrome-extension://abcdef/assets/blockchains/1/logo.png', S), `${S}/assets/blockchains/1/logo.png`);
 });
 test('everything else is left alone: miscellaneous, wallets, data files, other sites', () => {
-  for (const u of ['/assets/miscellaneous/Anonymous.png', '/assets/wallets/metamask/wallet.png', '/assets/blockchains/1/tokenlist.json', '/assets/accounts/recipients.accounts.json', 'https://example.com/assets/accounts/x/avatar.png', '/api/spCoin/accounts', 'data:image/png;base64,AAAA'])
+  for (const u of ['/assets/miscellaneous/Anonymous.png', '/assets/wallets/metamask/wallet.png', '/assets/blockchains/1/tokenlist.json', '/assets/accounts/recipients/accounts.json', 'https://example.com/assets/accounts/x/avatar.png', '/api/spCoin/accounts', 'data:image/png;base64,AAAA'])
     assert.equal(rewritePictureUrl(u, S), u, u);
 });
 test('install: img src property, setAttribute and fetch are rewritten; the server is read at call time', async () => {

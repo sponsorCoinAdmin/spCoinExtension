@@ -62,8 +62,8 @@ export function registerBrowserData(data) {
     });
     registerEngineBundledFeeds({
         accountRoles: {
-            recipients: listOf('/assets/accounts/recipients.accounts.json'),
-            agents: listOf('/assets/accounts/agents.accounts.json'),
+            recipients: listOf('/assets/accounts/recipients/accounts.json'),
+            agents: listOf('/assets/accounts/agents/accounts.json'),
             sponsors: [],
         },
         // the chains with a token list are whatever the snapshot carries (the shared data package's set), not a list kept here

@@ -1,46 +1,42 @@
 // File: src/account/form/useAccountFormDerivedState.ts
 //
 // 2026-10-09 (docs/nodeSourceMigrationPlan.txt row 18) -- what the form derives from its state. Moved from the web app's CreateAccount folder so the web app and the extension share one account editor.
+// 2026-12-19 (owner: the Agent / Recipient registry): the form acts on the group that is shown. The Sponsor group saves the account's own record; the Recipient and Agent groups each save their own registry record. So the button label
+// ("Create / Update  Sponsor / Recipient / Agent Account"), "has unsaved changes" and "can submit" are all about the shown group.
 'use client';
 import { useMemo } from 'react';
 import { trimForm } from './formHelpers';
-export function useAccountFormDerivedState({ connected, publicKey, accountExists, formData, baselineData, logoFile, registryChanged = false, isLoadingAccount, isSaving, }) {
+const ROLE_WORD = { sponsor: 'Sponsor', recipient: 'Recipient', agent: 'Agent' };
+export function useAccountFormDerivedState({ connected, publicKey, accountExists, formData, baselineData, logoFile, role = 'sponsor', roleExists = false, roleChanged = false, roleBlockedReason, isLoadingAccount, isSaving, }) {
     const publicKeyTrimmed = publicKey.trim();
+    // the Sponsor group's own fields (the account record): the Recipient and Agent fields are not part of it
     const hasDataChanges = useMemo(() => {
         const current = trimForm(formData);
         const baseline = trimForm(baselineData);
-        const currentNetworks = [...current.recipientNetwork].sort((a, b) => a - b);
-        const baselineNetworks = [...baseline.recipientNetwork].sort((a, b) => a - b);
-        const recipientNetworkChanged = currentNetworks.length !== baselineNetworks.length ||
-            currentNetworks.some((value, index) => value !== baselineNetworks[index]);
         return (current.name !== baseline.name ||
             current.symbol !== baseline.symbol ||
             current.email !== baseline.email ||
             current.website !== baseline.website ||
-            current.description !== baseline.description ||
-            recipientNetworkChanged ||
-            ['email', 'website', 'description'].some((k) => current.recipient[k] !== baseline.recipient[k] || current.agent[k] !== baseline.agent[k]));
+            current.description !== baseline.description);
     }, [formData, baselineData]);
-    const hasUnsavedChanges = hasDataChanges || !!logoFile || registryChanged;
+    const isRole = role !== 'sponsor';
+    const hasUnsavedChanges = isRole ? roleChanged || !!logoFile : hasDataChanges || !!logoFile;
     const accountMode = useMemo(() => {
         if (!connected || !publicKeyTrimmed)
             return 'create';
-        if (!accountExists)
+        if (!(isRole ? roleExists : accountExists))
             return 'create';
         return hasUnsavedChanges ? 'update' : 'edit';
-    }, [connected, publicKeyTrimmed, accountExists, hasUnsavedChanges]);
-    const submitLabel = !accountExists
-        ? 'Publish Account'
-        : hasUnsavedChanges
-            ? 'Update Account'
-            : 'Edit Account';
+    }, [connected, publicKeyTrimmed, accountExists, isRole, roleExists, hasUnsavedChanges]);
+    // 2026-12-19 (owner): nothing to save: just the group's name ("Sponsor Account", "Recipient Account", "Agent Account"). Something to save: no record yet = "Create Sponsor Account" / "Register as Recipient" / "Register as Agent"; a record there = "Update Sponsor / Recipient / Agent Account".
+    const submitLabel = !hasUnsavedChanges ? `${ROLE_WORD[role]} Account` : (isRole ? roleExists : accountExists) ? `Update ${ROLE_WORD[role]} Account` : isRole ? `Register as ${ROLE_WORD[role]}` : 'Create Sponsor Account';
     const isRevertNoop = !hasUnsavedChanges;
     const pageTitle = 'Edit Account';
     const isLoading = isLoadingAccount || isSaving;
     const isEditMode = !isLoadingAccount && !isSaving;
     const isActive = connected && !isLoading;
     const canCreateMissingAccount = connected && !!publicKeyTrimmed && !accountExists;
-    const disableSubmit = !connected || !publicKeyTrimmed;
+    const disableSubmit = !connected || !publicKeyTrimmed || (isRole && !!roleBlockedReason);
     const disableRevert = !connected;
     return {
         publicKeyTrimmed,
@@ -56,5 +52,6 @@ export function useAccountFormDerivedState({ connected, publicKey, accountExists
         canCreateMissingAccount,
         disableSubmit,
         disableRevert,
+        submitBlockedReason: isRole ? roleBlockedReason : undefined,
     };
 }

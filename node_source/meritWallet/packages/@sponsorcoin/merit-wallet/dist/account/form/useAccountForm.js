@@ -5,37 +5,34 @@
 // base URL of the hosted API for the sign-in. Loading and saving the record use the engine's account store; messages go to the shared message panel.
 'use client';
 import { signInForToken } from '../signIn';
-import { fetchAccountRoleAddresses } from '@sponsorcoin/spcoin-feeds/accounts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { getAccountLogoURL, loadAccountRecord, saveAccountLogo, saveAccountRecord, saveAccountRegistration, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
-import { DEFAULT_ACCOUNT_LOGO_URL, EMPTY_FORM_DATA, FORM_ERROR_FOCUS_ORDER, FORM_FIELDS, ensureAbsoluteAssetURL, getAbsoluteFieldError, getFieldTooLargeMessage, isValidEmail, isValidWebsite, normalizeAddress, roleMetaFromRecord, shouldBlockAdditionalInput, trimForm, withCacheBust, } from './formHelpers';
+import { deleteRoleRecord, getAccountLogoURL, loadAccountRecord, saveAccountLogo, saveAccountRecord, saveRoleLogo, saveRoleRecord, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
+import { DEFAULT_ACCOUNT_LOGO_URL, EMPTY_FORM_DATA, FORM_ERROR_FOCUS_ORDER, FORM_FIELDS, ensureAbsoluteAssetURL, getAbsoluteFieldError, getFieldTooLargeMessage, isValidEmail, isValidWebsite, normalizeAddress, EMPTY_ROLE_META, shouldBlockAdditionalInput, trimForm, trimRoleMeta, withCacheBust, } from './formHelpers';
 import { useAccountFormDerivedState } from './useAccountFormDerivedState';
 import { useAccountLiveRefresh } from './useAccountLiveRefresh';
+import { registryRoleOf, useRoleRecord } from './useRoleRecord';
 function isAddress(value) {
     return /^0[xX][0-9a-fA-F]{40}$/.test(String(value ?? '').trim());
 }
 /** The form's fields from a stored account record (anything missing or of the wrong type becomes empty). */
 function accountFormDataFromRecord(record) {
-    const networks = record?.recipientNetwork;
     return {
         name: typeof record.name === 'string' ? record.name : '',
         symbol: typeof record.symbol === 'string' ? record.symbol : '',
         email: typeof record.email === 'string' ? record.email : '',
         website: typeof record.website === 'string' ? record.website : '',
         description: typeof record.description === 'string' ? record.description : '',
-        recipient: roleMetaFromRecord(record?.recipient),
-        agent: roleMetaFromRecord(record?.agent),
-        recipientNetwork: Array.isArray(networks)
-            ? Array.from(new Set(networks.map((value) => Number(value)).filter((value) => Number.isFinite(value))))
-            : [],
+        // the Recipient and Agent fields are not part of the account's own record: they come from the registry records (useRoleRecord)
+        recipient: { ...EMPTY_ROLE_META },
+        agent: { ...EMPTY_ROLE_META },
     };
 }
 /** The record's logo as an absolute URL (the default logo when it has none). */
 function recordLogoURL(record) {
     return ensureAbsoluteAssetURL(String(record?.logoURL ?? DEFAULT_ACCOUNT_LOGO_URL));
 }
-export function useAccountForm({ connected, activeAddress, targetAddress, initialLogoURL, sessionWithoutConnection = false, host }) {
+export function useAccountForm({ connected, activeAddress, targetAddress, initialLogoURL, sessionWithoutConnection = false, role = 'sponsor', host }) {
     const [publicKey, setPublicKey] = useState('');
     const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
     const [errors, setErrors] = useState({});
@@ -47,8 +44,10 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     const [isLoadingAccount, setIsLoadingAccount] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [logoFile, setLogoFile] = useState(null);
-    const [registered, setRegistered] = useState({ recipients: false, agents: false });
-    const [baselineRegistered, setBaselineRegistered] = useState({ recipients: false, agents: false });
+    // 2026-12-19 (owner: the Agent / Recipient registry): the picture picked belongs to the group it was picked in (the Sponsor picture is the account's own; a Recipient's or Agent's is its own avatar.png in its registry folder)
+    const [logoRole, setLogoRole] = useState('sponsor');
+    // 2026-12-19: the Recipient and Agent fields. What is shown is the registry record; what the person has typed over it is kept here per account (the record itself is never edited in place, so a read that finishes late cannot undo an edit).
+    const [roleEdits, setRoleEdits] = useState({ address: '' });
     const [resolvedAccountAddress, setResolvedAccountAddress] = useState('');
     const [invalidAddressPopupPreviousAddress, setInvalidAddressPopupPreviousAddress] = useState(null);
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty-string logoURL is not a usable URL and should fall back too, same as unset
@@ -234,32 +233,53 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         }
         return next;
     };
-    // read the two role files for the account on show; the boxes and their saved state both start from them
-    useEffect(() => {
-        if (!initialAccountAddress)
+    // 2026-12-19 (owner: the Agent / Recipient registry): each registered Recipient and Agent has its own record (one read each; the server says whether it has a picture of its own too). Not registered = no record.
+    const recipientRecord = useRoleRecord('recipients', initialAccountAddress);
+    const agentRecord = useRoleRecord('agents', initialAccountAddress);
+    const roleRecordOf = (group) => (group === 'recipient' ? recipientRecord : agentRecord);
+    const roleMetaOfRecord = (group) => {
+        const data = roleRecordOf(group).record.data;
+        return { email: data.email, website: data.website, description: data.description };
+    };
+    const roleEditsHere = roleEdits.address === initialAccountAddress.toLowerCase() ? roleEdits : { address: '' };
+    const roleMeta = (group) => roleEditsHere[group] ?? roleMetaOfRecord(group);
+    const shownRole = role === 'recipient' ? 'recipient' : role === 'agent' ? 'agent' : undefined;
+    // registered = a record OR a place in the role's list (the accounts listed before records existed have no record yet); hasRecord = the record itself
+    const shownRoleExists = shownRole ? roleRecordOf(shownRole).registered : false;
+    const shownRoleHasRecord = shownRole ? roleRecordOf(shownRole).record.exists : false;
+    const shownRoleChanged = (() => {
+        if (!shownRole)
+            return false;
+        const edited = roleEditsHere[shownRole];
+        if (!edited)
+            return false;
+        const saved = roleMetaOfRecord(shownRole);
+        return ['email', 'website', 'description'].some((k) => edited[k].trim() !== saved[k].trim());
+    })();
+    // a Recipient or Agent record needs the account's own name and symbol (copied into it) and the group's website; without them Create / Update stays blocked, and says why
+    const shownRoleBlockedReason = (() => {
+        if (!shownRole)
             return undefined;
-        let cancelled = false;
-        const key = initialAccountAddress.toLowerCase();
-        void Promise.all([fetchAccountRoleAddresses('recipients', 0), fetchAccountRoleAddresses('agents', 0)])
-            .then(([recipients, agents]) => {
-            if (cancelled)
-                return;
-            const next = { recipients: recipients.some((a) => a.toLowerCase() === key), agents: agents.some((a) => a.toLowerCase() === key) };
-            setRegistered(next);
-            setBaselineRegistered(next);
-        })
-            .catch(() => undefined);
-        return () => { cancelled = true; };
-    }, [initialAccountAddress]);
-    const registryChanged = registered.recipients !== baselineRegistered.recipients || registered.agents !== baselineRegistered.agents;
+        const label = shownRole === 'recipient' ? 'Recipient' : 'Agent';
+        if (!accountExists)
+            return `Create the Sponsor account first: a ${label} record uses the account's name and symbol.`;
+        if (!baselineData.name.trim() || !baselineData.symbol.trim())
+            return `The account needs a name and a symbol before it can be a ${label}.`;
+        if (!roleMeta(shownRole).website.trim())
+            return `A ${label} needs a website.`;
+        return undefined;
+    })();
     const derived = useAccountFormDerivedState({
         connected: isAuthSessionAvailable,
         publicKey,
         accountExists,
         formData,
         baselineData,
-        logoFile,
-        registryChanged,
+        logoFile: logoRole === role ? logoFile : null,
+        role,
+        roleExists: shownRoleExists,
+        roleChanged: shownRoleChanged,
+        roleBlockedReason: shownRoleBlockedReason,
         isLoadingAccount,
         isSaving,
     });
@@ -414,10 +434,66 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     const handleRevertChanges = () => {
         if (!derived.isEditMode || derived.disableRevert || !derived.hasUnsavedChanges)
             return;
+        if (shownRole) {
+            // a Recipient / Agent group: drop what was typed over its record, and the picture picked for it
+            setRoleEdits((prev) => ({ ...prev, [shownRole]: undefined }));
+            if (logoRole === role)
+                setLogoFile(null);
+            return;
+        }
         setFormData(baselineData);
-        setRegistered(baselineRegistered);
-        setLogoFile(null);
+        if (logoRole === 'sponsor')
+            setLogoFile(null);
         setErrors({});
+    };
+    // the account authenticates itself with its own key: the host's sign-in (the web app's keystore or MetaMask; the extension's vault) signs the server's challenge and the server answers with a token. Shared by Create / Update and Unregister.
+    const getAuthToken = async () => {
+        const normalizedTargetAddress = normalizeAddress(derived.publicKeyTrimmed);
+        const { signerAddress, signMessage } = await host.signIn(normalizedTargetAddress, normalizedActiveAddress);
+        // the signer must be the target or a signer that may edit it: checked BEFORE anyone is asked to sign
+        const normalizedSignerAddress = normalizeAddress(signerAddress || normalizedTargetAddress);
+        const signerCanEditTarget = normalizedSignerAddress === normalizedTargetAddress || Boolean(host.canEdit?.(normalizedSignerAddress, normalizedTargetAddress));
+        if (!signerCanEditTarget) {
+            const signerLabel = host.signerLabel ?? 'Signer';
+            throw new Error(`Connected account mismatch. ${signerLabel}=${normalizedSignerAddress}, Target=${derived.publicKeyTrimmed}`);
+        }
+        // the one shared sign-in (src/account/signIn.ts): the challenge, the signature, the token
+        return signInForToken({ baseUrl: getAccountServiceUrl(), address: normalizedSignerAddress, signMessage });
+    };
+    const failureMessage = (err, fallback) => {
+        // a browser fetch that never reached a server says only "Failed to fetch": say what was being reached and why it may not answer
+        const unreachable = err instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(err.message);
+        const serviceUrl = getAccountServiceUrl();
+        return unreachable
+            ? serviceUrl
+                ? `Could not reach the account service at ${serviceUrl}. Check that it is running; nothing was changed.`
+                : 'No account service address is set, so the registry cannot be changed. Set the accountServiceUrl setting to the address of an account service.'
+            : err instanceof Error ? err.message : fallback;
+    };
+    // 2026-12-19 (owner): Unregister Recipient / Agent Account. After the account authenticates (its own key), the record and the list entry are removed; an account any other wallet may not unregister.
+    const handleUnregister = async () => {
+        if (!shownRole || !derived.isEditMode || !isAuthSessionAvailable || !derived.publicKeyTrimmed)
+            return;
+        if (!shownRoleExists)
+            return;
+        const registry = registryRoleOf(role);
+        const word = shownRole === 'recipient' ? 'Recipient' : 'Agent';
+        setIsSaving(true);
+        try {
+            const authToken = await getAuthToken();
+            await deleteRoleRecord(registry, derived.publicKeyTrimmed, authToken);
+            await roleRecordOf(shownRole).reload();
+            setRoleEdits((prev) => ({ ...prev, [shownRole]: undefined }));
+            if (logoRole === role)
+                setLogoFile(null);
+            showStatusMessage(`${word} unregistered successfully`, STATUS.SUCCESS, 'useAccountForm:unregister');
+        }
+        catch (err) {
+            showStatusMessage(failureMessage(err, `Failed to unregister the ${word}`), STATUS.MESSAGE_ERROR, 'useAccountForm:unregister');
+        }
+        finally {
+            setIsSaving(false);
+        }
     };
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -426,32 +502,67 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         if (!isAuthSessionAvailable)
             return;
         const normalizedForm = trimForm(formData);
-        const nextErrors = validatePreSend(normalizedForm);
-        setErrors(nextErrors);
-        if (Object.keys(nextErrors).length > 0) {
-            setErrorFocusTick((prev) => prev + 1);
-            return;
+        if (shownRole) {
+            // 2026-12-19: a Recipient / Agent group saves its own registry record; the Sponsor fields are not part of it
+            if (!derived.publicKeyTrimmed)
+                return;
+            if (shownRoleBlockedReason) {
+                showStatusMessage(shownRoleBlockedReason, STATUS.MESSAGE_ERROR, 'useAccountForm:save');
+                return;
+            }
+            if (!derived.hasUnsavedChanges && shownRoleExists)
+                return;
+            const meta = trimRoleMeta(roleMeta(shownRole));
+            const word = shownRole === 'recipient' ? 'Recipient' : 'Agent';
+            if (meta.email && !isValidEmail(meta.email)) {
+                showStatusMessage(`${word} email address is not valid`, STATUS.MESSAGE_ERROR, 'useAccountForm:save');
+                return;
+            }
+            if (!isValidWebsite(meta.website)) {
+                showStatusMessage(`${word} website is not a valid URL`, STATUS.MESSAGE_ERROR, 'useAccountForm:save');
+                return;
+            }
         }
-        if (!derived.publicKeyTrimmed)
-            return;
-        if (!derived.hasUnsavedChanges && accountExists) {
-            return;
+        else {
+            const nextErrors = validatePreSend(normalizedForm);
+            setErrors(nextErrors);
+            if (Object.keys(nextErrors).length > 0) {
+                setErrorFocusTick((prev) => prev + 1);
+                return;
+            }
+            if (!derived.publicKeyTrimmed)
+                return;
+            if (!derived.hasUnsavedChanges && accountExists) {
+                return;
+            }
         }
         setIsSaving(true);
         try {
-            const normalizedTargetAddress = normalizeAddress(derived.publicKeyTrimmed);
-            const { signerAddress, signMessage } = await host.signIn(normalizedTargetAddress, normalizedActiveAddress);
-            // the signer must be the target or a signer that may edit it: checked BEFORE anyone is asked to sign
-            const normalizedSignerAddress = normalizeAddress(signerAddress || normalizedTargetAddress);
-            const signerCanEditTarget = normalizedSignerAddress === normalizedTargetAddress || Boolean(host.canEdit?.(normalizedSignerAddress, normalizedTargetAddress));
-            if (!signerCanEditTarget) {
-                const signerLabel = host.signerLabel ?? 'Signer';
-                throw new Error(`Connected account mismatch. ${signerLabel}=${normalizedSignerAddress}, Target=${derived.publicKeyTrimmed}`);
+            const authToken = await getAuthToken();
+            // 2026-12-19 (owner: the Agent / Recipient registry): the Recipient and Agent groups save their own record (the server stores the registry folder and lists the address), then their own picture. The account's own record is not touched.
+            if (shownRole) {
+                const registry = registryRoleOf(role);
+                const meta = trimRoleMeta(roleMeta(shownRole));
+                const word = shownRole === 'recipient' ? 'Recipient' : 'Agent';
+                const roleLogoFile = logoRole === role ? logoFile : null;
+                const recordNeedsSave = shownRoleChanged || !shownRoleHasRecord;
+                if (recordNeedsSave) {
+                    await saveRoleRecord(registry, derived.publicKeyTrimmed, { name: baselineData.name.trim(), symbol: baselineData.symbol.trim(), email: meta.email, website: meta.website, description: meta.description }, authToken, shownRoleHasRecord ? 'PUT' : 'POST');
+                }
+                if (roleLogoFile) {
+                    const roleLogoForm = new FormData();
+                    roleLogoForm.append('file', roleLogoFile);
+                    await saveRoleLogo(registry, derived.publicKeyTrimmed, roleLogoForm, authToken);
+                }
+                await roleRecordOf(shownRole).reload();
+                setRoleEdits((prev) => ({ ...prev, [shownRole]: undefined }));
+                if (roleLogoFile)
+                    setLogoFile(null);
+                showStatusMessage(recordNeedsSave ? `${word} ${shownRoleExists ? 'updated' : 'registered'} successfully` : `${word} image updated successfully`, STATUS.SUCCESS, 'useAccountForm:save');
+                return;
             }
-            // the one shared sign-in (src/account/signIn.ts): the challenge, the signature, the token
-            const authToken = await signInForToken({ baseUrl: getAccountServiceUrl(), address: normalizedSignerAddress, signMessage });
             const shouldSaveAccount = derived.hasDataChanges || !accountExists;
-            const shouldSaveLogo = Boolean(logoFile);
+            const shouldSaveLogo = Boolean(logoFile) && logoRole === 'sponsor';
             if (shouldSaveAccount) {
                 const accountPayload = {
                     address: derived.publicKeyTrimmed,
@@ -460,9 +571,6 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
                     email: normalizedForm.email,
                     website: normalizedForm.website,
                     description: normalizedForm.description,
-                    recipientNetwork: normalizedForm.recipientNetwork,
-                    recipient: normalizedForm.recipient,
-                    agent: normalizedForm.agent,
                 };
                 const saveMethod = accountExists ? 'PUT' : 'POST';
                 await saveAccountRecord(derived.publicKeyTrimmed, accountPayload, authToken, saveMethod);
@@ -473,13 +581,6 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
                 await saveAccountLogo(derived.publicKeyTrimmed, logoForm, authToken);
                 host.onLogoSaved?.(derived.publicKeyTrimmed, logoFile);
             }
-            // 2026-11-16: each box that changed is written to ITS role's shared file; unchecked = removed from that file. The same signed-in token as the profile save.
-            const changedRoles = ['recipients', 'agents'].filter((role) => registered[role] !== baselineRegistered[role]);
-            for (const role of changedRoles) {
-                await saveAccountRegistration(role, derived.publicKeyTrimmed, registered[role], authToken);
-            }
-            if (changedRoles.length > 0)
-                setBaselineRegistered({ ...registered });
             if (shouldSaveAccount) {
                 const savedForm = { ...normalizedForm };
                 setAccountExists(true);
@@ -504,9 +605,6 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             else if (shouldSaveLogo) {
                 showStatusMessage('Account image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
             }
-            else if (changedRoles.length > 0) {
-                showStatusMessage('Registration updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
-            }
         }
         catch (err) {
             // a browser fetch that never reached a server says only "Failed to fetch": say what was being reached and why it may not answer
@@ -530,6 +628,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         }
         try {
             const processed = await host.processLogo(selected);
+            setLogoRole(role);
             setLogoFile(processed);
         }
         catch (err) {
@@ -559,14 +658,26 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
                 URL.revokeObjectURL(previewObjectUrl);
         };
     }, [previewObjectUrl]);
+    // the picture of the shown group: the one just picked for it, else the group's own avatar (a registered Recipient / Agent that has one), else the account's own
+    const ownRoleLogo = shownRole && roleRecordOf(shownRole).record.hasLogo ? roleRecordOf(shownRole).record.logoURL : undefined;
     const logoPreviewSrc = !connected
         ? DEFAULT_ACCOUNT_LOGO_URL
-        : previewObjectUrl || serverLogoURL;
+        : (logoRole === role && previewObjectUrl) || ownRoleLogo || serverLogoURL;
     return {
         publicKey,
-        formData,
+        // the Recipient and Agent parts come from their registry records (and what was typed over them), not from the account's own record
+        formData: { ...formData, recipient: roleMeta('recipient'), agent: roleMeta('agent') },
         errors,
         accountExists,
+        roleExists: shownRoleExists,
+        /** The shown Recipient / Agent group's registration has been read from the server. */
+        roleLoaded: shownRole ? roleRecordOf(shownRole).loaded : true,
+        /** Both registries, for the radio buttons ("Register Recipient" while the account is not in the registry). */
+        notRegisteredRoles: [recipientRecord.loaded && !recipientRecord.registered ? 'recipient' : '', agentRecord.loaded && !agentRecord.registered ? 'agent' : ''].filter(Boolean),
+        handleUnregister,
+        roleBlockedReason: shownRoleBlockedReason,
+        /** The shown Recipient / Agent group's own avatar address, when it has one. */
+        roleLogoURL: ownRoleLogo,
         isLoadingAccount,
         isSaving,
         logoFileInputRef,
@@ -575,7 +686,11 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         setFormData,
         setErrors,
         handleChange,
-        handleRoleChange: (role, field, value) => setFormData((prev) => ({ ...prev, [role]: { ...prev[role], [field]: value } })),
+        handleRoleChange: (group, field, value) => setRoleEdits((prev) => {
+            const key = initialAccountAddress.toLowerCase();
+            const base = prev.address === key ? prev : { address: key };
+            return { ...base, [group]: { ...(base[group] ?? roleMetaOfRecord(group)), [field]: value } };
+        }),
         handleFieldBlur,
         handlePublicKeyChange,
         handlePublicKeyBlur,
@@ -583,8 +698,6 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         handleRevertChanges,
         handleSubmit,
         handleLogoFileChange,
-        registered,
-        setRegisteredRole: (role, checked) => setRegistered((prev) => ({ ...prev, [role]: checked })),
         logoPreviewSrc,
         invalidAddressPopupPreviousAddress,
         handleInvalidAddressContinue,

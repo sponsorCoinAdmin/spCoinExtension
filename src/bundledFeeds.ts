@@ -25,8 +25,8 @@ const listOf = (path: string): unknown[] => {
 registerEngineBundledFeeds({
   accountRoles: {
     // 2026-11-16 (owner rules, docs/accountRegistryRules.txt): one shared registry file per role for every network; every account is a sponsor, so there is no sponsors file
-    recipients: listOf('/assets/accounts/recipients.accounts.json'),
-    agents: listOf('/assets/accounts/agents.accounts.json'),
+    recipients: listOf('/assets/accounts/recipients/accounts.json'),
+    agents: listOf('/assets/accounts/agents/accounts.json'),
     sponsors: [],
   },
   // 2026-12-15 (owner: the token list follows the network): every chain the snapshot has a list for, not a fixed set

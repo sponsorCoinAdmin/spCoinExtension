@@ -33,14 +33,14 @@ test('input is blocked past the limit, but the limit itself is allowed', () => {
   assert.equal(h.shouldBlockAdditionalInput('name', 'a'.repeat(50), 'a'.repeat(51)), true);
   assert.equal(h.shouldBlockAdditionalInput('name', 'a'.repeat(60), 'a'.repeat(59)), false, 'an over-long value may shrink');
 });
-test('trimForm trims text and de-duplicates the recipient networks', () => {
-  const t = h.trimForm({ name: ' a ', symbol: ' b', email: 'c ', website: ' d ', description: ' e ', recipientNetwork: [1, 1, '137', NaN] });
-  assert.deepEqual(t, { name: 'a', symbol: 'b', email: 'c', website: 'd', description: 'e', recipientNetwork: [1, 137], recipient: { email: '', website: '', description: '' }, agent: { email: '', website: '', description: '' } });
+test('trimForm trims text (the recipient networks are gone, 2026-12-19)', () => {
+  const t = h.trimForm({ name: ' a ', symbol: ' b', email: 'c ', website: ' d ', description: ' e ' });
+  assert.deepEqual(t, { name: 'a', symbol: 'b', email: 'c', website: 'd', description: 'e', recipient: { email: '', website: '', description: '' }, agent: { email: '', website: '', description: '' } });
 });
 test('2026-12-10: the recipient and agent parts of the record are read as text only, trimmed on save, and an unsaved part is empty', () => {
   assert.deepEqual(h.roleMetaFromRecord(undefined), { email: '', website: '', description: '' });
   assert.deepEqual(h.roleMetaFromRecord({ email: 5, website: ' w ', description: null }), { email: '', website: ' w ', description: '' });
-  const t = h.trimForm({ name: 'a', symbol: 'b', email: '', website: '', description: '', recipientNetwork: [], recipient: { email: ' r@x.co ', website: '', description: ' d ' } });
+  const t = h.trimForm({ name: 'a', symbol: 'b', email: '', website: '', description: '', recipient: { email: ' r@x.co ', website: '', description: ' d ' } });
   assert.deepEqual(t.recipient, { email: 'r@x.co', website: '', description: 'd' });
   assert.deepEqual(t.agent, { email: '', website: '', description: '' });
 });
@@ -62,3 +62,7 @@ for (const [k, v] of results) console.log(k + '  ' + v);
 const failed = results.filter((r) => r[0] === 'FAIL').length;
 console.log(failed ? `\n${failed} FAILED` : `\nall ${results.length} passed`);
 process.exit(failed ? 1 : 0);
+test('2026-12-19: the button of a group with no record yet is a Create / Register button and is never greyed for "no changes"', () => {
+  for (const label of ['Create Sponsor Account', 'Register as Recipient', 'Register as Agent', 'Publish Account']) assert.equal(h.isCreateLabel(label), true, label);
+  for (const label of ['Update Sponsor Account', 'Update Recipient Account', 'Update Agent Account', 'Edit Account']) assert.equal(h.isCreateLabel(label), false, label);
+});

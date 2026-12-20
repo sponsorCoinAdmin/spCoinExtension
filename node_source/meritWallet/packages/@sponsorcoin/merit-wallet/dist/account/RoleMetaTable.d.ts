@@ -1,5 +1,6 @@
 import React from 'react';
-import type { RoleMetaData, RoleMetaField } from './form/formTypes';
+import type { RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
+import { type NoteCellState } from './NoteSplitCell';
 export interface RoleMetaTableProps {
     id: string;
     /** "Recipient" or "Agent". */
@@ -27,5 +28,31 @@ export interface RoleMetaTableProps {
         second?: string;
         removeDisabled?: boolean;
     };
+    /** 2026-12-19 (owner: the Agent / Recipient registry): the two cells of the first note row made actionable: the group's own "Register as Recipient / Update Recipient Account" and "Revert Changes". Without it they are plain text. */
+    actions?: {
+        submit: {
+            state: NoteCellState;
+            title?: string;
+            onPress(): void;
+        };
+        revert: {
+            state: NoteCellState;
+            title?: string;
+            onPress(): void;
+        };
+    };
+    /** 2026-12-19 (owner): the red bottom row: "Unregister Account as Recipient" / "Unregister Account as Agent" (it replaces the Remove Account text row). Greyed (and not pressable) while the account is not registered. */
+    unregister?: {
+        label: string;
+        disabled: boolean;
+        title?: string;
+        onPress(): void;
+    };
+    /** 2026-12-19 (owner): the first note row (the group's own Update / Revert buttons) is not drawn while nothing in the table has changed. */
+    hideActionRow?: boolean;
+    /** The fields this group must have before it can be registered (their placeholder says Required). */
+    requiredFields?: RoleMetaField[];
+    /** 2026-12-19 (owner): where the group is (default Registered: everything drawn). While not registered nothing is drawn: the radio button "Register <role>" opens it. The gold bar is never clickable. */
+    phase?: RoleRegistrationPhase;
 }
-export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows }: RoleMetaTableProps): React.JSX.Element | null;
+export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow, requiredFields, phase }: RoleMetaTableProps): React.JSX.Element | null;

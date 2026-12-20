@@ -10,6 +10,13 @@ export interface RoleMetaData {
 
 export type RoleMetaField = keyof RoleMetaData;
 export type RoleMetaRole = 'recipient' | 'agent';
+/** 2026-12-19: which of the three groups the account screen shows (the Sponsor / Recipient / Agent radio buttons). */
+export type AccountRoleView = 'sponsor' | 'recipient' | 'agent';
+/**
+ * 2026-12-19 (owner): where a Recipient / Agent group is, in the order of its life. NotRegistered: only the gold bar, "Register Account as Recipient" (a click opens the group); Registering: the rows are open to enter the data of a new
+ * registration; Updating: registered, with changes waiting to be saved (the Update button); Registered: the rows and the Unregister button. `Loading` is the moment before the server has said whether the account is registered (nothing is offered yet).
+ */
+export type RoleRegistrationPhase = 'Loading' | 'NotRegistered' | 'Registering' | 'Updating' | 'Registered';
 
 export interface AccountFormData {
   name: string;
@@ -17,7 +24,6 @@ export interface AccountFormData {
   email: string;
   website: string;
   description: string;
-  recipientNetwork: number[];
   recipient: RoleMetaData;
   agent: RoleMetaData;
 }

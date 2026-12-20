@@ -1,4 +1,4 @@
-import type { AccountFormData, AccountFormField, RoleMetaField, RoleMetaRole } from './formTypes';
+import type { AccountFormData, AccountFormField, AccountRoleView, RoleMetaData, RoleMetaField, RoleMetaRole } from './formTypes';
 /** The part of saving an account that differs per host. */
 export interface AccountFormHost {
     /** The account that signs a save for `target` (`active` = the connected account, if any): its address and a personal_sign function. Throw a readable Error when none is available. */
@@ -28,9 +28,11 @@ export interface UseAccountFormParams {
     initialLogoURL?: string;
     /** A session exists without a connected wallet (the web app's Hardhat keystore on chain 31337); the loaded selection is then kept when no address is set. */
     sessionWithoutConnection?: boolean;
+    /** 2026-12-19 (owner: the Agent / Recipient registry): the group the screen shows. The form saves THAT group: Sponsor = the account's own record, Recipient / Agent = their registry record. Default Sponsor. */
+    role?: AccountRoleView;
     host: AccountFormHost;
 }
-export declare function useAccountForm({ connected, activeAddress, targetAddress, initialLogoURL, sessionWithoutConnection, host }: UseAccountFormParams): {
+export declare function useAccountForm({ connected, activeAddress, targetAddress, initialLogoURL, sessionWithoutConnection, role, host }: UseAccountFormParams): {
     publicKeyTrimmed: string;
     hasDataChanges: boolean;
     hasUnsavedChanges: boolean;
@@ -44,10 +46,28 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     canCreateMissingAccount: boolean;
     disableSubmit: boolean;
     disableRevert: boolean;
+    submitBlockedReason: string | undefined;
     publicKey: string;
-    formData: AccountFormData;
+    formData: {
+        recipient: RoleMetaData;
+        agent: RoleMetaData;
+        name: string;
+        symbol: string;
+        email: string;
+        website: string;
+        description: string;
+    };
     errors: Partial<Record<AccountFormField | "publicKey", string>>;
     accountExists: boolean;
+    roleExists: boolean;
+    /** The shown Recipient / Agent group's registration has been read from the server. */
+    roleLoaded: boolean;
+    /** Both registries, for the radio buttons ("Register Recipient" while the account is not in the registry). */
+    notRegisteredRoles: ("recipient" | "agent")[];
+    handleUnregister: () => Promise<void>;
+    roleBlockedReason: string | undefined;
+    /** The shown Recipient / Agent group's own avatar address, when it has one. */
+    roleLogoURL: string | undefined;
     isLoadingAccount: boolean;
     isSaving: boolean;
     logoFileInputRef: import("react").RefObject<HTMLInputElement>;
@@ -56,7 +76,7 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     setFormData: import("react").Dispatch<import("react").SetStateAction<AccountFormData>>;
     setErrors: import("react").Dispatch<import("react").SetStateAction<Partial<Record<AccountFormField | "publicKey", string>>>>;
     handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-    handleRoleChange: (role: RoleMetaRole, field: RoleMetaField, value: string) => void;
+    handleRoleChange: (group: RoleMetaRole, field: RoleMetaField, value: string) => void;
     handleFieldBlur: (field: AccountFormField) => void;
     handlePublicKeyChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
     handlePublicKeyBlur: () => Promise<void>;
@@ -64,11 +84,6 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     handleRevertChanges: () => void;
     handleSubmit: (e: React.FormEvent) => Promise<void>;
     handleLogoFileChange: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
-    registered: {
-        recipients: boolean;
-        agents: boolean;
-    };
-    setRegisteredRole: (role: "recipients" | "agents", checked: boolean) => void;
     logoPreviewSrc: string;
     invalidAddressPopupPreviousAddress: string | null;
     handleInvalidAddressContinue: () => void;

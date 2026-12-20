@@ -10,6 +10,9 @@ export const LOGO_TARGET_HEIGHT_PX = 400;
 export const LOGO_MAX_OUTPUT_BYTES = 500 * 1024;
 export const LOGO_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 
+/** The button label of a group that has no record yet and something to save ("Create Sponsor Account", "Register as Recipient", "Register as Agent", or the old "Publish Account"). */
+export const isCreateLabel = (label: string): boolean => /^(Create |Register as |Publish Account)/.test(label);
+
 export const EMPTY_ROLE_META: RoleMetaData = { email: '', website: '', description: '' };
 
 /** A role part of a stored record as role data (anything missing or of the wrong type becomes empty). */
@@ -29,7 +32,6 @@ export const EMPTY_FORM_DATA: AccountFormData = {
   email: '',
   website: '',
   description: '',
-  recipientNetwork: [],
   recipient: { ...EMPTY_ROLE_META },
   agent: { ...EMPTY_ROLE_META },
 };
@@ -214,13 +216,6 @@ export function trimForm(data: AccountFormData): AccountFormData {
     email: data.email.trim(),
     website: data.website.trim(),
     description: data.description.trim(),
-    recipientNetwork: Array.from(
-      new Set(
-        (Array.isArray(data.recipientNetwork) ? data.recipientNetwork : [])
-          .map((value) => Number(value))
-          .filter((value) => Number.isFinite(value)),
-      ),
-    ),
     recipient: trimRoleMeta(data.recipient),
     agent: trimRoleMeta(data.agent),
   };

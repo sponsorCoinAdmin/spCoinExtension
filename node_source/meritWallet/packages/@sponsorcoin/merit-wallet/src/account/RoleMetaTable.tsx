@@ -5,9 +5,9 @@
 'use client';
 
 import React from 'react';
-import { WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
-import type { RoleMetaData, RoleMetaField } from './form/formTypes';
-import NoteSplitCell from './NoteSplitCell';
+import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
+import type { RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
+import NoteSplitCell, { type NoteCellState } from './NoteSplitCell';
 import AutoTextarea from './form/AutoTextarea';
 
 export interface RoleMetaTableProps {
@@ -29,6 +29,16 @@ export interface RoleMetaTableProps {
   footer?: React.ReactNode;
   /** 2026-12-10 (owner, step 1): two plain text rows under the table's last row (not actionable): one row of two cells, then one row spanning both columns. */
   noteRows?: { first: [string, string]; second?: string; removeDisabled?: boolean };
+  /** 2026-12-19 (owner: the Agent / Recipient registry): the two cells of the first note row made actionable: the group's own "Register as Recipient / Update Recipient Account" and "Revert Changes". Without it they are plain text. */
+  actions?: { submit: { state: NoteCellState; title?: string; onPress(): void }; revert: { state: NoteCellState; title?: string; onPress(): void } };
+  /** 2026-12-19 (owner): the red bottom row: "Unregister Account as Recipient" / "Unregister Account as Agent" (it replaces the Remove Account text row). Greyed (and not pressable) while the account is not registered. */
+  unregister?: { label: string; disabled: boolean; title?: string; onPress(): void };
+  /** 2026-12-19 (owner): the first note row (the group's own Update / Revert buttons) is not drawn while nothing in the table has changed. */
+  hideActionRow?: boolean;
+  /** The fields this group must have before it can be registered (their placeholder says Required). */
+  requiredFields?: RoleMetaField[];
+  /** 2026-12-19 (owner): where the group is (default Registered: everything drawn). While not registered nothing is drawn: the radio button "Register <role>" opens it. The gold bar is never clickable. */
+  phase?: RoleRegistrationPhase;
 }
 
 const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
@@ -37,9 +47,11 @@ const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
   { field: 'description', label: 'Description:', word: 'Description' },
 ];
 
-export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows }: RoleMetaTableProps) {
+export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow = false, requiredFields = [], phase = 'Registered' }: RoleMetaTableProps) {
   ensureWalletPlaceholderCss();
   if (!visible) return null;
+  // 2026-12-20 (owner): not registered (or not known yet): nothing is drawn, not even the gold bar; the radio button "Register <role>" opens the group
+  if (phase === 'NotRegistered' || phase === 'Loading') return null;
   return (
     <div style={accountTableStyle.contents} id={id}>
       <div style={accountTableStyle.contents}>
@@ -59,11 +71,12 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
           ))}
           {ROWS.map(({ field, label, word }, index) => {
             const zebra = (index + 3) % 2 === 0 ? 'a' : 'b';
-            const placeholder = `${role} ${word} ( ${hint} )`;
+            const required = requiredFields.includes(field);
+            const placeholder = `${role} ${word} ( ${required ? 'Required' : hint} )`;
             return (
               <div style={accountTableStyle.contents} key={field}>
                 <div style={accountTableStyle.label(zebra)}>{field === 'description' ? label : `${role} ${label}`}</div>
-                <div style={accountTableStyle.value(zebra)}>
+                <div className={WALLET_CLASS.editCell} style={accountTableStyle.value(zebra)}>
                   <AutoTextarea
                     id={`${id}_${field}`}
                     name={`${role.toLowerCase()}.${field}`}
@@ -71,7 +84,7 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                     readOnly={readOnly}
                     placeholder={placeholder}
                     title={placeholder}
-                    className={WALLET_PLACEHOLDER_CLASS.optional}
+                    className={required ? WALLET_PLACEHOLDER_CLASS.required : WALLET_PLACEHOLDER_CLASS.optional}
                     style={accountTableStyle.input({ wrap: true })}
                     onChange={(e) => onChange(field, e.target.value)}
                   />
@@ -84,11 +97,13 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
       {children}
       {noteRows ? (
         <>
-          <div style={accountTableStyle.noteSplitRow}>
-            <NoteSplitCell label={noteRows.first[0]} />
-            <NoteSplitCell label={noteRows.first[1]} />
-          </div>
-          {noteRows.second ? <div style={accountTableStyle.noteRemoveRow(noteRows.removeDisabled)}>{noteRows.second}</div> : null}
+          {hideActionRow ? null : <div style={accountTableStyle.noteSplitRow}>
+            <NoteSplitCell label={noteRows.first[0]} state={actions?.submit.state} title={actions?.submit.title} onPress={actions?.submit.onPress} />
+            <NoteSplitCell label={noteRows.first[1]} state={actions?.revert.state} title={actions?.revert.title} onPress={actions?.revert.onPress} />
+          </div>}
+          {unregister ? (
+            <div id={`${id}_UNREGISTER`} role="button" aria-disabled={unregister.disabled} title={unregister.title} style={accountTableStyle.noteRemoveRow(unregister.disabled)} onClick={() => { if (!unregister.disabled) unregister.onPress(); }}>{unregister.label}</div>
+          ) : noteRows.second ? <div style={accountTableStyle.noteRemoveRow(noteRows.removeDisabled)}>{noteRows.second}</div> : null}
         </>
       ) : null}
       {footer}

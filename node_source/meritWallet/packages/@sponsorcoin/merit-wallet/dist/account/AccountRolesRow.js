@@ -10,6 +10,8 @@ const OPTIONS = [
     { role: 'recipient', label: 'Recipient', at: 'center' },
     { role: 'agent', label: 'Agent', at: 'end' },
 ];
-export default function AccountRolesRow({ value, onChange }) {
-    return (_jsx("div", { id: "ACCOUNT_ROLES_ROW", role: "radiogroup", "aria-label": "Account type", style: accountTableStyle.rolesBar, children: OPTIONS.map(({ role, label, at }) => (_jsx("div", { style: accountTableStyle.roleItemAt(at), children: _jsx(RadioRow, { label: label, active: value === role, name: "account-role", value: role, title: `Show the ${label} Account Meta Data`, onSelect: () => onChange(role) }) }, role))) }));
+export default function AccountRolesRow({ value, onChange, registerRoles = [] }) {
+    return (_jsx("div", { id: "ACCOUNT_ROLES_ROW", role: "radiogroup", "aria-label": "Account type", style: accountTableStyle.rolesBar, children: OPTIONS.map(({ role, label, at }) => (_jsx("div", { style: accountTableStyle.roleItemAt(at), children: registerRoles.includes(role)
+                ? _jsx(RadioRow, { label: `Register ${label}`, active: value === role, name: "account-role", value: role, title: `Register this account as a ${label}`, toggle: true, onSelect: () => onChange(role) })
+                : _jsx(RadioRow, { label: label, active: value === role, name: "account-role", value: role, title: `Show the ${label} Account Meta Data`, onSelect: () => onChange(role) }) }, role))) }));
 }

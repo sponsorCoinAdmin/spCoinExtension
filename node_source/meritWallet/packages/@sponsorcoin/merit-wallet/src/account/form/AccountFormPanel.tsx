@@ -4,7 +4,7 @@
 // the extension show one editor. What only the web app has comes in through slots: the role chips, the Private Key row (one-time key or click-to-reveal with a password step-up), the Connect button and the modal that row opens.
 'use client';
 
-import { accountTableStyle, ensureWalletPlaceholderCss, copyHover, WALLET_PLACEHOLDER_CLASS } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, ensureWalletPlaceholderCss, copyHover, WALLET_PLACEHOLDER_CLASS, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import AccountSaveButton from './AccountSaveButton';
 import NoteSplitCell from '../NoteSplitCell';
@@ -19,6 +19,7 @@ import type {
 } from './formTypes';
 import { FIELD_PLACEHOLDERS, FIELD_TITLES ,
   getAbsoluteFieldError,
+  isCreateLabel,
   shouldOpenLinkFromInputClick,
   toPreviewHref,
 } from './formHelpers';
@@ -68,6 +69,8 @@ interface Props {
   aboveHeader?: React.ReactNode;
   /** 2026-12-10 (owner, step 1): two plain text rows at the end of the table, under the Description row (not actionable): `first` is one row of two cells, `second` one row spanning both columns. The buttons stay below. */
   noteRows?: { first: [string, string]; second?: string; removeDisabled?: boolean; removeRow?: React.ReactNode };
+  /** 2026-12-19 (owner): the Update / Revert row of the note rows is not drawn while nothing in the table has changed. */
+  hideActionRow?: boolean;
   /** 2026-12-08 (owner): hide the Field Name / Value header and the field rows (the rows stay mounted, only not shown); the account screen does so while none of its role boxes is checked. */
   hideFields?: boolean;
   /** 2026-12-10 (owner): the words of the grey header row ("Sponsor Field" | "Sponsor Value"); default Field Name | Value. */
@@ -128,6 +131,7 @@ export default function CreateAccountFormPanel({
   hideSaveButton = false,
   aboveHeader,
   noteRows,
+  hideActionRow = false,
   hideFields = false,
   headLabels,
   fieldPrefix,
@@ -260,7 +264,7 @@ export default function CreateAccountFormPanel({
               >
                 {label}
               </div>
-              <div style={accountTableStyle.value((index + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA)}>
+              <div className={WALLET_CLASS.editCell} style={accountTableStyle.value((index + 2 + (privateKeyRow ? 1 : 0)) % 2 === 0 ? zebraB : zebraA)}>
                 {(() => {
                   const key = name;
                   const href = toPreviewHref(key, String(formData[key] ?? ''));
@@ -355,7 +359,7 @@ export default function CreateAccountFormPanel({
             </div>
           ))}
 
-          <div style={accountTableStyle.descriptionRow(zebraB, !!lastRow || !!noteRows)}>
+          <div className={WALLET_CLASS.editCell} style={accountTableStyle.descriptionRow(zebraB, !!lastRow || !!noteRows)}>
             <div style={accountTableStyle.descriptionLabel}>Description:</div>
             <div style={accountTableStyle.descriptionBox}>
               <textarea
@@ -382,11 +386,11 @@ export default function CreateAccountFormPanel({
           {lastRow}
           {noteRows ? (
             <>
-              <div style={accountTableStyle.noteSplitRow}>
+              {hideActionRow ? null : <div style={accountTableStyle.noteSplitRow}>
                 <NoteSplitCell
                   label={isSaving ? 'Saving...' : noteRows.first[0]}
-                  state={submitLabel !== 'Publish Account' && !hasUnsavedChanges ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle'}
-                  title={submitLabel === 'Publish Account' ? undefined : !hasUnsavedChanges ? (submitLabel === 'Edit Account' ? 'No changes to Edit' : 'No changes to Update') : submitLabel}
+                  state={!isCreateLabel(submitLabel) && !hasUnsavedChanges ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle'}
+                  title={isCreateLabel(submitLabel) ? undefined : !hasUnsavedChanges ? 'No changes to Update' : submitLabel}
                   onPress={() => { if (!disableSubmit && isEditMode) formOf(tableRef.current)?.requestSubmit(); }}
                 />
                 <NoteSplitCell
@@ -395,7 +399,7 @@ export default function CreateAccountFormPanel({
                   title={disableRevert || !hasUnsavedChanges ? 'No changes to revert' : 'Revert all pending changes'}
                   onPress={() => { if (disableRevert || isRevertNoop) return; onRevert(); }}
                 />
-              </div>
+              </div>}
               {noteRows.removeRow ?? (noteRows.second ? <div style={accountTableStyle.noteRemoveRow(noteRows.removeDisabled)}>{noteRows.second}</div> : null)}
             </>
           ) : null}
@@ -412,7 +416,7 @@ export default function CreateAccountFormPanel({
               <button
                 type="button"
                 aria-disabled={disableRevert}
-                style={accountTableStyle.button({ state: hoverTarget === 'revertChanges' ? 'go' : isRevertNoop ? 'noChange' : isEditMode && disableRevert ? 'blocked' : 'idle' })}
+                style={accountTableStyle.button({ state: hoverTarget === 'revertChanges' ? (isRevertNoop ? 'blocked' : 'go') : isRevertNoop ? 'noChange' : isEditMode && disableRevert ? 'blocked' : 'idle' })}
                 title={
                   disableRevert || !hasUnsavedChanges
                     ? 'No changes to revert'

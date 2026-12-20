@@ -64,6 +64,8 @@ export function useMeritApprovalMessagePanel(host) {
     const { setErrorMessage } = useExchangeContext();
     const { openPanel, closePanel } = usePanelTree();
     const shownRef = useRef(false);
+    const approvedRef = useRef(false);
+    const approvedLabelRef = useRef('');
     // 2026-11-16 (owner: backed out of the approval screen with the back arrow and could not claim again until the server was restarted): the screen is the shared MESSAGE_PANEL. Leaving it by the back arrow (or a tab) is neither Approve nor
     // Reject, so the request used to stay pending for ever and the next write was refused ("Another Merit Wallet approval is already pending"). Leaving the screen WITHOUT a decision now counts as Reject.
     const messageVisible = usePanelVisible('MESSAGE_PANEL');
@@ -113,6 +115,7 @@ export function useMeritApprovalMessagePanel(host) {
             setIsPasswordOpen(false);
         }
         setIsSigning(true);
+        approvedRef.current = true;
         resolveMeritApproval(true);
     };
     useEffect(() => {
@@ -146,11 +149,18 @@ export function useMeritApprovalMessagePanel(host) {
             pendingApprovalMessageStore.set(null);
             if (shownRef.current) {
                 shownRef.current = false;
+                if (approvedRef.current) {
+                    // Approved: the write goes on for a while, so the message page stays up and says so (the caller's receipt replaces it) instead of the wallet falling back to the page under it
+                    approvedRef.current = false;
+                    setErrorMessage({ errCode: 0, msg: `Approved.\nWorking on: ${approvedLabelRef.current}\nThe receipt appears here when it is done.`, source: SOURCE, status: STATUS.INFO });
+                    return;
+                }
                 closePanel('MESSAGE_PANEL', 'NAV_POP:MeritApproval:resolved');
             }
             return;
         }
         shownRef.current = true;
+        approvedLabelRef.current = request.title ?? request.label;
         setErrorMessage({
             errCode: 0,
             // 2026-12-07 (owner: "the method should be in the receipt"): a swap names the contract and the method it will call, as its receipt does ("Contract:" / "Method:"), including when this card is shown for the password

@@ -12,6 +12,8 @@ export type AccountRoleView = 'sponsor' | 'recipient' | 'agent';
 export interface AccountRolesRowProps {
   value: AccountRoleView;
   onChange(role: AccountRoleView): void;
+  /** 2026-12-20 (owner): a role the account is not registered as reads "Register <role>"; pressing it (also when already selected) opens that group. */
+  registerRoles?: AccountRoleView[];
 }
 
 const OPTIONS: { role: AccountRoleView; label: string; at: 'start' | 'center' | 'end' }[] = [
@@ -20,12 +22,14 @@ const OPTIONS: { role: AccountRoleView; label: string; at: 'start' | 'center' | 
   { role: 'agent', label: 'Agent', at: 'end' },
 ];
 
-export default function AccountRolesRow({ value, onChange }: AccountRolesRowProps) {
+export default function AccountRolesRow({ value, onChange, registerRoles = [] }: AccountRolesRowProps) {
   return (
     <div id="ACCOUNT_ROLES_ROW" role="radiogroup" aria-label="Account type" style={accountTableStyle.rolesBar}>
       {OPTIONS.map(({ role, label, at }) => (
         <div key={role} style={accountTableStyle.roleItemAt(at)}>
-          <RadioRow label={label} active={value === role} name="account-role" value={role} title={`Show the ${label} Account Meta Data`} onSelect={() => onChange(role)} />
+          {registerRoles.includes(role)
+            ? <RadioRow label={`Register ${label}`} active={value === role} name="account-role" value={role} title={`Register this account as a ${label}`} toggle onSelect={() => onChange(role)} />
+            : <RadioRow label={label} active={value === role} name="account-role" value={role} title={`Show the ${label} Account Meta Data`} onSelect={() => onChange(role)} />}
         </div>
       ))}
     </div>

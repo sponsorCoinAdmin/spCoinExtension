@@ -6,6 +6,7 @@
 
 import { accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
 import React, { useState } from 'react';
+import { isCreateLabel } from './formHelpers';
 
 export interface AccountSaveButtonProps {
   submitLabel: string;
@@ -19,15 +20,16 @@ export interface AccountSaveButtonProps {
 
 export default function AccountSaveButton({ submitLabel, isEditMode, isSaving, hasUnsavedChanges, disableSubmit, variant = 'row' }: AccountSaveButtonProps) {
   const [hover, setHover] = useState(false);
-  const noChangesToUpdate = submitLabel !== 'Publish Account' && !hasUnsavedChanges;
-  const state = hover ? 'go' : noChangesToUpdate ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle';
+  const noChangesToUpdate = !isCreateLabel(submitLabel) && !hasUnsavedChanges;
+  // 2026-12-19 (owner): nothing to save turns red under the pointer, not green
+  const state = hover ? (noChangesToUpdate ? 'blocked' : 'go') : noChangesToUpdate ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle';
   const style = accountTableStyle.button({ state, side: 'left', split: variant === 'split' });
   return (
     <button
       type={!isEditMode ? 'button' : 'submit'}
       aria-disabled={disableSubmit}
       style={style}
-      title={submitLabel === 'Publish Account' ? undefined : !hasUnsavedChanges ? (submitLabel === 'Edit Account' ? 'No changes to Edit' : 'No changes to Update') : submitLabel}
+      title={isCreateLabel(submitLabel) ? undefined : !hasUnsavedChanges ? 'No changes to Update' : submitLabel}
       disabled={disableSubmit}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

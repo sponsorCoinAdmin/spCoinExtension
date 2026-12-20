@@ -65,7 +65,7 @@ export async function resolveAccountSource(wallet: Wallet, address: string, acti
     return {
       title: 'Merit Local Account Details',
       removal: {
-        label: `Remove Local ${what} from ${app}`,
+        label: `Remove Wallet ${what} from ${app}`,
         destructive: true,
         ...(same(address, activeAddress) ? { disabledReason: 'Make another account active first.' } : !canDelete ? { disabledReason: 'This wallet cannot remove accounts.' } : {}),
         panelTitle: `Remove ${app} Local ${what}`,

@@ -117,8 +117,6 @@ export interface MeritWalletProps {
         email?: string;
         website?: string;
         description?: string;
-        /** The record's recipientNetwork (chain ids), kept when the profile is saved. */
-        recipientNetwork?: number[];
     } | null;
     /**
      * 2026-10-09 -- lets the user edit the public profile of the wallet's own accounts from Account Details (name, symbol, email, website, description, avatar), the web

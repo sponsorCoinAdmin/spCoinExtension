@@ -22,7 +22,6 @@ export interface AccountProfileHost {
 
 export interface AccountProfileInitial extends Partial<ProfileFormData> {
   avatarSrc?: string;
-  recipientNetwork?: number[];
 }
 
 export function accountDetailHostFromProfile(

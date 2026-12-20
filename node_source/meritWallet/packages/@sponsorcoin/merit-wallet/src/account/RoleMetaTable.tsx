@@ -84,7 +84,7 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                     readOnly={readOnly}
                     placeholder={placeholder}
                     title={placeholder}
-                    className={required ? WALLET_PLACEHOLDER_CLASS.required : WALLET_PLACEHOLDER_CLASS.optional}
+                    className={WALLET_PLACEHOLDER_CLASS.pick(required)}
                     style={accountTableStyle.input({ wrap: true })}
                     onChange={(e) => onChange(field, e.target.value)}
                   />

@@ -69,10 +69,13 @@ export default function CreateAccountFormPanel({ idPrefix = '', formHeading = 'A
                                             const fieldValue = String(formData[key] ?? '');
                                             const showCopy = isLinkField && !!fieldValue;
                                             return (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.inputLine, children: [_jsx(AutoTextarea, { id: fieldId(name), name: name, value: connected ? formData[key] : '', onChange: onChange, readOnly: inputLocked, placeholder: hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : (name === 'email' || name === 'website' ? optionalPlaceholders?.[name] : undefined) ?? 'Optional', title: composedTitle, className: WALLET_PLACEHOLDER_CLASS.optional, style: accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) }), onClick: (e) => {
-                                                                    if (!href || inputLocked)
+                                                                    // 2026-12-21 (owner: the website in a view-only table was not clickable): opening a link is not editing, so a locked (view-only) field opens its link too; only the cursor placement is left out
+                                                                    if (!href)
                                                                         return;
                                                                     const clickedOnText = shouldOpenLinkFromInputClick(e.currentTarget, String(formData[key] ?? ''), e);
                                                                     if (!clickedOnText) {
+                                                                        if (inputLocked)
+                                                                            return;
                                                                         const inputEl = e.currentTarget;
                                                                         inputEl.focus();
                                                                         inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
@@ -82,7 +85,11 @@ export default function CreateAccountFormPanel({ idPrefix = '', formHeading = 'A
                                                                         platform.openUrl(href, { sameTab: true });
                                                                         return;
                                                                     }
-                                                                    platform.openUrl(href);
+                                                                    // a website opens where the host shows sites (the web app's own page; the browser platform's new window otherwise, an app path resolved on its own host)
+                                                                    if (key === 'website' && platform.openSite)
+                                                                        platform.openSite(href);
+                                                                    else
+                                                                        platform.openUrl(href);
                                                                 }, onMouseEnter: () => setHoveredInput(name), onMouseMove: (e) => {
                                                                     setHoveredInput(name);
                                                                     if (!href) {

@@ -9,6 +9,8 @@ import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWallet
 import type { RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
 import NoteSplitCell, { type NoteCellState } from './NoteSplitCell';
 import AutoTextarea from './form/AutoTextarea';
+import { shouldOpenLinkFromInputClick, toPreviewHref } from './form/formHelpers';
+import { usePlatform } from '../platform/platform';
 
 export interface RoleMetaTableProps {
   id: string;
@@ -48,6 +50,9 @@ const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
 ];
 
 export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow = false, requiredFields = [], phase = 'Registered' }: RoleMetaTableProps) {
+  // 2026-12-21 (owner: the website in this table was not clickable): the Email and Website values open as links, like the same rows of the account form (the text is the link; a click beside it edits). Hooks first: nothing above may return early.
+  const platform = usePlatform();
+  const [hoveringLink, setHoveringLink] = React.useState<RoleMetaField | null>(null);
   ensureWalletPlaceholderCss();
   if (!visible) return null;
   // 2026-12-20 (owner): not registered (or not known yet): nothing is drawn, not even the gold bar; the radio button "Register <role>" opens the group
@@ -73,6 +78,8 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
             const zebra = (index + 3) % 2 === 0 ? 'a' : 'b';
             const required = requiredFields.includes(field);
             const placeholder = `${role} ${word} ( ${required ? 'Required' : hint} )`;
+            const linkField = field === 'email' || field === 'website' ? field : null;
+            const href = linkField ? toPreviewHref(linkField, data[field]) : null;
             return (
               <div style={accountTableStyle.contents} key={field}>
                 <div style={accountTableStyle.label(zebra)}>{field === 'description' ? label : `${role} ${label}`}</div>
@@ -85,8 +92,20 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                     placeholder={placeholder}
                     title={placeholder}
                     className={WALLET_PLACEHOLDER_CLASS.pick(required)}
-                    style={accountTableStyle.input({ wrap: true })}
+                    style={accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) })}
                     onChange={(e) => onChange(field, e.target.value)}
+                    onMouseMove={(e) => {
+                      const overText = !!href && shouldOpenLinkFromInputClick(e.currentTarget, data[field], e);
+                      setHoveringLink(overText ? field : null);
+                    }}
+                    onMouseLeave={() => setHoveringLink(null)}
+                    onClick={(e) => {
+                      if (!href || !shouldOpenLinkFromInputClick(e.currentTarget, data[field], e)) return;
+                      if (href.startsWith('mailto:')) platform.openUrl(href, { sameTab: true });
+                      // a website opens where the host shows sites (the web app's own page; a new window elsewhere)
+                      else if (field === 'website' && platform.openSite) platform.openSite(href);
+                      else platform.openUrl(href);
+                    }}
                   />
                 </div>
               </div>

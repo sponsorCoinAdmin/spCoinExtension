@@ -295,13 +295,15 @@ export default function CreateAccountFormPanel({
                           className={WALLET_PLACEHOLDER_CLASS.optional}
                           style={accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) })}
                           onClick={(e) => {
-                            if (!href || inputLocked) return;
+                            // 2026-12-21 (owner: the website in a view-only table was not clickable): opening a link is not editing, so a locked (view-only) field opens its link too; only the cursor placement is left out
+                            if (!href) return;
                             const clickedOnText = shouldOpenLinkFromInputClick(
                               e.currentTarget,
                               String(formData[key] ?? ''),
                               e,
                             );
                             if (!clickedOnText) {
+                              if (inputLocked) return;
                               const inputEl = e.currentTarget;
                               inputEl.focus();
                               inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
@@ -311,7 +313,9 @@ export default function CreateAccountFormPanel({
                               platform.openUrl(href, { sameTab: true });
                               return;
                             }
-                            platform.openUrl(href);
+                            // a website opens where the host shows sites (the web app's own page; the browser platform's new window otherwise, an app path resolved on its own host)
+                            if (key === 'website' && platform.openSite) platform.openSite(href);
+                            else platform.openUrl(href);
                           }}
                           onMouseEnter={() => setHoveredInput(name)}
                           onMouseMove={(e) => {

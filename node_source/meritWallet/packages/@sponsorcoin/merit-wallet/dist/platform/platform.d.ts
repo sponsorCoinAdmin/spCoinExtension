@@ -19,6 +19,8 @@ export interface MeritPlatform {
     openUrl(url: string, options?: {
         sameTab?: boolean;
     }): void;
+    /** 2026-12-21 (owner: a website an account lists opens in the web app's own site page, not in a new browser tab): open the website `url` an account record lists. A host with its own site viewer (the web app's Recipient Site page) shows it there; omitted, it opens in a new window like openUrl. */
+    openSite?(url: string): void;
     /** 2026-11-11: take `text` off the clipboard again (a copied private key), putting `replacement` (default empty) in its place. Clears it when it still holds `text`; when the device will not say what it holds, it is cleared anyway (a key left behind is worse than a lost copy). Rejects when the device refuses. */
     clearClipboard?(text: string, replacement?: string): Promise<void>;
     /** Hand the person a file to keep (the wallet backup): a download in a browser, a share sheet on a phone. */

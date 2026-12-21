@@ -34,6 +34,8 @@ export declare function normalizeAddress(value: string): string;
 export declare function ensureAbsoluteAssetURL(value: string): string;
 export { withCacheBust } from '@sponsorcoin/spcoin-exchange-engine';
 export declare function isValidEmail(value: string): boolean;
+/** 2026-12-21 (owner): a website kept as a path on the app itself (the page shown while an account has no site of its own: /websites/missing/index.html?siteKey=...), so it opens on whichever host the app runs on, local or sponsorcoin.org. */
+export declare function isAppSitePath(value: string): boolean;
 export declare function isValidWebsite(value: string): boolean;
 export declare function toPreviewHref(field: keyof AccountFormData, rawValue: string): string | null;
 export declare function getAbsoluteFieldError(field: AccountFormField, rawValue: string): string | null;

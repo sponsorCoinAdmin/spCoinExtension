@@ -82,6 +82,11 @@ export const domPlatform = {
         else
             window.open(url, '_blank', 'noopener,noreferrer');
     },
+    // 2026-12-21 (owner): a path on the app itself (the missing-site page an account points to) opens on whichever host the wallet is on; a wallet with no web origin of its own (an extension page) uses the sponsorcoin.org site
+    openSite(url) {
+        const own = /^https?:$/i.test(window.location.protocol) ? window.location.origin : 'https://sponsorcoin.org';
+        window.open(url.startsWith('/') ? `${own}${url}` : url, '_blank', 'noopener,noreferrer');
+    },
     async withWiderWindow(minWidth, task) {
         const before = { width: window.outerWidth, height: window.outerHeight, left: window.screenX, top: window.screenY };
         let resized = false;

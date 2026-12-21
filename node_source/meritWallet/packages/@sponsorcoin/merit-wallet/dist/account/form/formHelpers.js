@@ -80,10 +80,14 @@ export { withCacheBust } from '@sponsorcoin/spcoin-exchange-engine';
 export function isValidEmail(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
+/** 2026-12-21 (owner): a website kept as a path on the app itself (the page shown while an account has no site of its own: /websites/missing/index.html?siteKey=...), so it opens on whichever host the app runs on, local or sponsorcoin.org. */
+export function isAppSitePath(value) {
+    return value.startsWith('/websites/');
+}
 export function isValidWebsite(value) {
     if (!value)
         return true;
-    if (value.startsWith('/assets/') || value.startsWith('assets/'))
+    if (value.startsWith('/assets/') || value.startsWith('assets/') || isAppSitePath(value))
         return true;
     try {
         const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(value)
@@ -107,7 +111,7 @@ export function toPreviewHref(field, rawValue) {
         return emailOk ? `mailto:${value}` : null;
     }
     if (field === 'website') {
-        if (value.startsWith('/assets/'))
+        if (value.startsWith('/assets/') || isAppSitePath(value))
             return value;
         if (value.startsWith('assets/'))
             return `/${value}`;

@@ -3572,6 +3572,21 @@ function MeritWalletInner({
     openPanel(TAB_PANEL_IDS[activeTab], 'MeritWallet:seedActiveTab');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedTabOnStack, passwordPanelShowing, displayStackIds.length, activeTab]);
+  // 2026-12-21 (owner, Android): a long press on a picture made Chrome show its own "Open image in new tab" menu on top of the panel the long press opened.
+  // The browser menu is the default action of the `contextmenu` event on an <img>; cancel it for pictures only. No stopPropagation, so the wallet's own onContextMenu handlers still run.
+  const frameCleanup = React.useRef<(() => void) | undefined>(undefined);
+  const frameRef = React.useCallback((element: HTMLElement | null) => {
+    frameCleanup.current?.();
+    frameCleanup.current = undefined;
+    wheelRef(element);
+    if (!element) return;
+    const onContextMenu = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target.tagName === 'IMG') event.preventDefault();
+    };
+    element.addEventListener('contextmenu', onContextMenu, true);
+    frameCleanup.current = () => element.removeEventListener('contextmenu', onContextMenu, true);
+  }, [wheelRef]);
 
   return (
     <ImageCacheContext.Provider value={imageCacheValue}>
@@ -3587,7 +3602,7 @@ function MeritWalletInner({
     {/* 2026-10-09: connect mode is derived from "no active account"; every action button below turns into a Connect button that opens the account list. */}
     <WalletConnectProvider hasAccount={!!String(activeAccountAddress ?? '').trim()} activeAddress={String(activeAccountAddress ?? '').trim()} openAccountList={() => setActiveList('account')}>
     <ActiveAccountProfileContext.Provider value={activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined}>
-    <div ref={wheelRef} className={walletFrameClassName} style={ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked)}>
+    <div ref={frameRef} className={walletFrameClassName} style={ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked)}>
       <style>{walletFrameCss}</style>
       {/* 2026-11-18: the login screen has its own header with no ladybug, so the debug button sits in its corner (the normal header carries it otherwise) */}
       {passwordPanelShowing && (

@@ -11,6 +11,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
 import { usePlatform } from '../platform/platform';
 import { attachRefreshNode, createRefreshNode } from './refreshTree';
+import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
 export const RefreshNodeContext = createContext(undefined);
 /** Make a node under the nearest branch (or the tree's root) for as long as the component is mounted. Returns the node, so a branch can hand it down. */
 export function useRefreshNode(id, spec) {
@@ -52,18 +53,24 @@ const SECTION = {
  * and read again when the cache announces a change to it. It is a node of the refresh tree: step 1 of a refresh forces the entry to be fetched again and stored (once per image, however many nodes show it).
  * Until the cache answers, and for data/blob URLs or an image with no kind, the URL itself is shown.
  */
+/** 2026-12-21 (owner: images are cached, so a screen shown again with the same params is quick): the last answer the cache gave for each picture, kept in memory, so a screen that mounts again draws it in its first render instead of waiting for the async read. */
+const lastAnswers = new Map();
+// Refresh forgets the remembered answers, so a changed picture shows
+registerCache('image.lastAnswers', () => lastAnswers.clear());
 export function useCachedImage(src, kind) {
     const cache = useContext(ImageCacheContext);
     const platform = usePlatform();
     const section = cache && kind && src && !/^(data|blob):/i.test(src) ? cache.caches[SECTION[kind]] : undefined;
     const baseUrl = cache?.baseUrl ?? '';
-    const [shown, setShown] = useState(undefined);
+    const [shown, setShown] = useState(() => { const known = src ? lastAnswers.get(`${kind ?? ''}|${src}`) : undefined; return known ? { src, url: known } : undefined; });
     useEffect(() => {
         if (!section)
             return;
         let cancelled = false;
         const read = () => void section(src, baseUrl, false).then((url) => {
             engineTrace('cachedImage: read through the cache', { kind, src, image: fingerprint(url) });
+            if (url)
+                lastAnswers.set(`${kind ?? ''}|${src}`, url);
             if (!cancelled && url)
                 setShown({ src, url });
         });
@@ -80,11 +87,13 @@ export function useCachedImage(src, kind) {
                 return;
             const url = await ctx.once(`image:${kind}:${src}`, () => section(src, baseUrl, true));
             engineTrace('cachedImage: refreshed into the cache', { kind, src, image: fingerprint(url) });
-            if (url)
+            if (url) {
+                lastAnswers.set(`${kind ?? ''}|${src}`, url);
                 setShown({ src, url });
+            }
         },
     });
-    return shown && shown.src === src ? shown.url : src;
+    return shown && shown.src === src ? shown.url : (src && lastAnswers.get(`${kind ?? ''}|${src}`)) || src;
 }
 /** MeritWallet's: make the tree available to everything inside, and refresh it each time the host's refresh token changes (not on the first render). */
 export function RefreshTreeProvider({ tree, refreshToken, onDone, children }) {

@@ -2,6 +2,8 @@ export type DebugValue = unknown;
 export type DebugSectionProvider = () => DebugValue | Promise<DebugValue>;
 /** The fixed order of the dump; a section a host did not register is printed as "(not provided)" so the two dumps always have the same lines. */
 export declare const DEBUG_SECTIONS: readonly ["app", "device", "chain", "clock", "account", "rewards", "worker"];
+/** 2026-12-21 (owner): sections printed at the very BOTTOM of the dump, after the errors and the trace (the stacks, which read best next to the end of the trace). */
+export declare const DEBUG_BOTTOM_SECTIONS: readonly ["displayStacks"];
 /** A copy of `value` with every secret-looking field removed, and bigint / error values turned into text. Cycles are cut. */
 export declare function redact(value: DebugValue, depth?: number, seen?: WeakSet<object>): DebugValue;
 export interface DebugStore {

@@ -45,6 +45,7 @@ import {
 import { useAccountFormDerivedState } from './useAccountFormDerivedState';
 import { useAccountLiveRefresh } from './useAccountLiveRefresh';
 import { registryRoleOf, useRoleRecord } from './useRoleRecord';
+import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
 
 /** The part of saving an account that differs per host. */
 export interface AccountFormHost {
@@ -101,6 +102,15 @@ function recordLogoURL(record: AccountRegistryRecord): string {
   return ensureAbsoluteAssetURL(String((record as any)?.logoURL ?? DEFAULT_ACCOUNT_LOGO_URL));
 }
 
+const lastLogos = new Map<string, string>();
+// Refresh forgets the remembered pictures, so a changed picture shows
+registerCache('account.lastLogos', () => lastLogos.clear());
+const lastLogoOf = (address: string | undefined): string | undefined => lastLogos.get(String(address ?? '').trim().toLowerCase());
+const rememberLogo = (address: string | undefined, url: string): void => {
+  const key = String(address ?? '').trim().toLowerCase();
+  if (key && url && url !== DEFAULT_ACCOUNT_LOGO_URL) lastLogos.set(key, url);
+};
+
 export function useAccountForm({ connected, activeAddress, targetAddress, initialLogoURL, sessionWithoutConnection = false, role = 'sponsor', host }: UseAccountFormParams) {
   const [publicKey, setPublicKey] = useState<string>('');
   const [formData, setFormData] = useState<AccountFormData>({ ...EMPTY_FORM_DATA });
@@ -121,7 +131,9 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
   const [invalidAddressPopupPreviousAddress, setInvalidAddressPopupPreviousAddress] =
     useState<string | null>(null);
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty-string logoURL is not a usable URL and should fall back too, same as unset
-  const [serverLogoURL, setServerLogoURL] = useState(initialLogoURL || DEFAULT_ACCOUNT_LOGO_URL);
+  // 2026-12-21: a screen that is shown again (Back from a list) starts from the picture this account last showed, not the default silhouette; nothing else would set it again when the saved record has not changed
+  const [serverLogoURL, setServerLogoURL] = useState(initialLogoURL || lastLogoOf(targetAddress) || DEFAULT_ACCOUNT_LOGO_URL);
+  useEffect(() => { rememberLogo(targetAddress, serverLogoURL); }, [targetAddress, serverLogoURL]);
   const initialLogoURLRef = useRef(initialLogoURL);
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);

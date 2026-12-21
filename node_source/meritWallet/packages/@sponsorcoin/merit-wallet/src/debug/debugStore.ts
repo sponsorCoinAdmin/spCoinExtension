@@ -31,6 +31,9 @@ function redactText(text: string): string {
 /** The fixed order of the dump; a section a host did not register is printed as "(not provided)" so the two dumps always have the same lines. */
 export const DEBUG_SECTIONS = ['app', 'device', 'chain', 'clock', 'account', 'rewards', 'worker'] as const;
 
+/** 2026-12-21 (owner): sections printed at the very BOTTOM of the dump, after the errors and the trace (the stacks, which read best next to the end of the trace). */
+export const DEBUG_BOTTOM_SECTIONS = ['displayStacks'] as const;
+
 const stamp = (ms: number): string => new Date(ms).toISOString().slice(11, 23);
 
 /** A copy of `value` with every secret-looking field removed, and bigint / error values turned into text. Cycles are cut. */
@@ -120,13 +123,12 @@ export function createDebugStore(clock: () => number = () => Date.now()): DebugS
       } catch {
         // the app section reports its own failure below
       }
-      const names = [...DEBUG_SECTIONS, ...[...sections.keys()].filter((name) => !(DEBUG_SECTIONS as readonly string[]).includes(name)).sort()];
-      for (const name of names) {
+      const renderSection = async (name: string) => {
         out.push('', `## ${name}`);
         const provider = sections.get(name);
         if (!provider) {
           out.push('(not provided)');
-          continue;
+          return;
         }
         try {
           const value = redact(await provider());
@@ -139,9 +141,13 @@ export function createDebugStore(clock: () => number = () => Date.now()): DebugS
         } catch (error) {
           out.push(`(could not read: ${error instanceof Error ? error.message : String(error)})`);
         }
-      }
+      };
+      const bottom = DEBUG_BOTTOM_SECTIONS as readonly string[];
+      const names = [...DEBUG_SECTIONS, ...[...sections.keys()].filter((name) => !(DEBUG_SECTIONS as readonly string[]).includes(name) && !bottom.includes(name)).sort()];
+      for (const name of names) await renderSection(name);
       out.push('', `## errors (${errors.length})`, ...(errors.length ? errors : ['(none)']));
       out.push('', `## trace (${lines.length})`, ...(lines.length ? lines : ['(none)']));
+      for (const name of DEBUG_BOTTOM_SECTIONS) await renderSection(name);
       return out.join('\n');
     },
     version: () => counter,

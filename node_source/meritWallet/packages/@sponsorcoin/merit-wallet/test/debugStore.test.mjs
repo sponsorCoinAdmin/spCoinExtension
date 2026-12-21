@@ -157,4 +157,15 @@ await test('the server line keeps plain text and hides the path of an address', 
   assert.equal(await mk('https://host.example/KEY123'), 'server: https://host.example/(path hidden)');
   assert.equal(await mk(undefined), 'server: (none)');
 });
+await test('the displayStacks section is printed at the very bottom, after the errors and the trace (2026-12-21)', async () => {
+  const store = createDebugStore(T);
+  store.setSection('displayStacks', () => ({ activeTab: 'SPONSORSHIP_PANEL', depth: 1 }));
+  store.setSection('zzz', () => ({ a: '1' }));
+  const text = await store.buildDump(T());
+  const at = (h) => text.indexOf(`## ${h}`);
+  assert.ok(at('displayStacks') > at('trace'), 'after the trace');
+  assert.ok(at('zzz') < at('errors'), 'other sections stay above the errors');
+  assert.equal(text.split('## displayStacks').length, 2, 'printed once');
+  assert.ok(text.trimEnd().endsWith('depth: 1'));
+});
 console.log(`${n} passed`);

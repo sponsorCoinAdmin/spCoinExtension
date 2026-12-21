@@ -53,7 +53,7 @@ import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaul
 import { SLOT_FOR_DEFAULT_FIELD, DEFAULTS_LIST_TITLES } from './settings/defaultSlots';
 import { TRADE_DIRECTION, FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
-import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, visibilityLogDump } from '@sponsorcoin/spcoin-exchange-engine';
+import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, displayStacksDump, visibilityLogDump, setPanelParms, clearPanelParms } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useRepairMissingTradeTokens, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, panelTreeTrace, useDisplayStack, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
 import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, AccountListCard, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, NetworkListTable, WalletConfigPanel, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
@@ -549,7 +549,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     useEffect(() => {
         meritDebug.setSection('panelSystems', panelSystemsDump);
         meritDebug.setSection('visibilityLog', () => visibilityLogDump());
-        return () => { meritDebug.setSection('panelSystems', undefined); meritDebug.setSection('visibilityLog', undefined); };
+        meritDebug.setSection('displayStacks', displayStacksDump);
+        return () => { meritDebug.setSection('panelSystems', undefined); meritDebug.setSection('visibilityLog', undefined); meritDebug.setSection('displayStacks', undefined); };
     }, []);
     useEffect(() => {
         meritDebug.setSection('swapArrow', () => ({ arrowPanelVisible: swapArrowPanelVisible, arrowShown: swapArrowVisible, zeroXBuyPanelVisible: zeroXVisible, uniBuyPanelVisible: uniPanelVisible, sell: String(sellTokenContract?.address ?? ''), zeroXBuy: String(buyTokenContract?.address ?? ''), uniBuy: String(uniBuyTokenContract?.address ?? ''), lastClick: swapDebug.current }));
@@ -1286,6 +1287,17 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const recipientPanelVisible = (recipientPanelOpen || stakedRecipientPanelOpen) && assetRadioOpen;
     const { exchangeContext: roleContext } = useExchangeContext();
     const [activeAccountForDetail] = useActiveAccount();
+    // 2026-12-21 (owner: show the parms of a stack entry): the account detail entry on top of the stack shows which account it holds (the Test page's displayStacks and the ladybug dump print it). The entry can carry no data of its own (the avatar opens SPONSOR_PANEL bare), so the address is registered here under the panel actually on top.
+    // the panel shows the picked account, else the active one (the header's avatar opens SPONSOR_PANEL bare)
+    const shownAddress = accountDetailAddress ?? String(activeAccountForDetail?.address ?? '').trim();
+    useEffect(() => {
+        const top = String(displayStackIds[displayStackIds.length - 1] ?? '');
+        if (!shownAddress || !['ACCOUNT_PANEL', 'AGENT_PANEL', 'SPONSOR_PANEL', 'RECIPIENT_PANEL', 'STAKED_RECIPIENT_PANEL'].includes(top))
+            return undefined;
+        const parms = { address: shownAddress };
+        setPanelParms(top, parms);
+        return () => clearPanelParms(top, parms);
+    }, [displayStackIds, shownAddress]);
     // Same idea, for the token-list's own info icon (Select a Token).
     // 2026-10-26 (owner decision, after a live report: right-clicking a token
     // row opened TOKEN_PANEL -- the title bar updated, correctly pushed onto
@@ -2448,7 +2460,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const roleDetail = agentPanelVisible
         ? { role: 'AGENT_ACCOUNT', account: roleAccounts?.agentAccount, empty: 'No agent selected.' }
         : sponsorPanelVisible
-            ? { role: 'SPONSOR_ACCOUNT', account: roleAccounts?.selectedAccount, empty: 'No sponsor selected.' }
+            ? { role: 'SPONSOR_ACCOUNT', account: roleAccounts?.selectedAccount ?? activeAccountForDetail, empty: 'No sponsor selected.' }
             : recipientPanelVisible
                 ? { role: 'RECIPIENT_ACCOUNT', account: roleAccounts?.recipientAccount, empty: 'No recipient selected.' }
                 : undefined;

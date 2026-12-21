@@ -97,6 +97,10 @@ export default function DetailImageBlock({
   resizeSignal,
 }: DetailImageBlockProps) {
   const previewSrc = useCachedImage(logoPreviewSrc, imageKind);
+  // the ladybug dump says what picture address this block was given and what it shows
+  useEffect(() => {
+    engineTrace(`${id}:picture`, { given: logoPreviewSrc || '(empty)', shown: previewSrc.slice(0, 60), kind: imageKind ?? 'none' });
+  }, [id, logoPreviewSrc, previewSrc, imageKind]);
   // the picture's width divided by its height, known once it has loaded (1 until then, and always 1 for a square box)
   const [imageAspect, setImageAspect] = useState(1);
   // 2026-11-24 (owner rule 1): the visible pixels of the picture, so the box is cut to them (2px above and below) instead of to the file's own empty margins
@@ -181,7 +185,8 @@ export default function DetailImageBlock({
         hasImage={!!logoPreviewSrc}
         src={previewSrc}
         alt={previewAlt}
-        onLoad={fitImageShape ? (event) => { const { naturalWidth, naturalHeight } = event.currentTarget; if (naturalWidth && naturalHeight) { setImageAspect(naturalWidth / naturalHeight); setCrop(imageContentBox(event.currentTarget)); } } : undefined}
+        onFailed={(failed) => engineTrace(`${id}:pictureFailed`, { src: failed.slice(0, 80), length: failed.length })}
+        onLoad={fitImageShape ? (event) => { const { naturalWidth, naturalHeight } = event.currentTarget; if (naturalWidth && naturalHeight) { const box = imageContentBox(event.currentTarget); engineTrace(`${id}:pictureLoaded`, { naturalWidth, naturalHeight, crop: box ? `${box.x0.toFixed(2)},${box.y0.toFixed(2)}-${box.x1.toFixed(2)},${box.y1.toFixed(2)}` : 'none' }); setImageAspect(naturalWidth / naturalHeight); setCrop(box); } } : undefined}
         crop={fitImageShape ? crop : undefined}
         cropAspect={aspect}
       />

@@ -67,6 +67,7 @@ export function useAvatarPreviewSize(
   const [sectionHeight, setSectionHeight] = useState<number | null>(null);
   const [zoomSeen, setZoomSeen] = useState(1);
   const lastSizingTraceRef = useRef('');
+  const lastRoomLineRef = useRef('');
   const previewSizeRef = useRef(previewSize);
 
   useEffect(() => {
@@ -130,10 +131,15 @@ export function useAvatarPreviewSize(
           maxScreenHeight: (() => {
             const max = Number.isFinite(parseFloat(styles.maxHeight)) ? parseFloat(styles.maxHeight) : null;
             if (max === null) return null;
-            const own = (current as HTMLElement).offsetHeight;
-            const zoomOfBox = own > 0 && rect.height > 0 ? rect.height / own : 1;
+            // 2026-12-21 (owner: a small quick flash of rescaling; dump: the picture flipped 238 <-> 239 every frame, the frame's room 415 <-> 416): the box's zoom is read from its WIDTH, which does not change as the content does. From its HEIGHT (a fractional rect over a whole-number offsetHeight) it
+            // moved by a rounding step each time the picture changed by 1px, which moved the room by 1px, which changed the picture: a loop that never settled.
+            const ownWidth = (current as HTMLElement).offsetWidth;
+            const zoomOfBox = ownWidth > 0 && rect.width > 0 ? rect.width / ownWidth : 1;
             const parentHeight = current.parentElement?.getBoundingClientRect().height ?? Infinity;
-            return Math.min(max * zoomOfBox, parentHeight);
+            // 2026-12-21 (owner, Test page ladybug dump: with the table closed the picture shrank a few px every frame, 151 -> 130, while the same window with the table open gave 283): a parent that is only as tall as this box (it shrink-wraps its content, as the Test page's wrapper does)
+            // says nothing about how far the box may grow, and using its height made the room follow the content down. Such a parent no longer limits the box; a parent clearly taller than the box still does.
+            const parentHugs = parentHeight <= rect.height + 2;
+            return parentHugs ? max * zoomOfBox : Math.min(max * zoomOfBox, parentHeight);
           })(),
         });
 
@@ -303,7 +309,17 @@ export function useAvatarPreviewSize(
           trace?.append(`${traceSizingLabel}:avatarSizing`, tracePayload);
         }
       }
-      setPreviewSize((current) => (current === nextSize ? current : nextSize));
+      // 2026-12-21: one SHORT line (the ladybug dump cuts a trace line at ~200 characters, which hid the room's numbers in the long line above): the frame and what limited the room
+      if (traceSizingLabel && trace?.enabled()) {
+        const frameParentH = frame?.el.parentElement ? Math.round(frame.el.parentElement.getBoundingClientRect().height) : -1;
+        const roomLine = `fh=${Math.round(frame?.rect.height ?? -1)} fmax=${Math.round(frame?.maxScreenHeight ?? -1)} fph=${frameParentH} fmb=${Math.round(frameMaxBottom)} clip=${clipBottom} avH=${Math.round(availableHeight)} bnd=${Math.round(boundedSize)} n=${nextSize} prev=${previewSizeRef.current}`;
+        if (lastRoomLineRef.current !== roomLine) {
+          lastRoomLineRef.current = roomLine;
+          trace.append(`${traceSizingLabel}:avatarRoom`, { room: roomLine });
+        }
+      }
+      // 2026-12-21: a growth of 1px is not taken (a shrink always is, so the picture and its buttons still fit): measuring noise of one pixel can no longer flip the picture back and forth between two sizes.
+      setPreviewSize((current) => (current === nextSize || (nextSize > current && nextSize - current <= 1) ? current : nextSize));
     };
 
     const scheduleUpdate = () => {

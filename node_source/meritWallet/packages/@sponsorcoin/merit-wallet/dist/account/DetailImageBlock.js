@@ -27,6 +27,10 @@ const MIN_PICTURE_WIDTH = 100;
 const OVERFLOW_MIN_PICTURE_WIDTH = MIN_PICTURE_WIDTH;
 export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt = 'Logo preview', connected, viewOnly, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, hideUpload = false, toggleLabel, actionButton, compactButton, compactStyle, imageKind, fitImageShape = true, imageBuffer, toggleOn, onToggle, sectionBottomBuffer, resizeSignal, }) {
     const previewSrc = useCachedImage(logoPreviewSrc, imageKind);
+    // the ladybug dump says what picture address this block was given and what it shows
+    useEffect(() => {
+        engineTrace(`${id}:picture`, { given: logoPreviewSrc || '(empty)', shown: previewSrc.slice(0, 60), kind: imageKind ?? 'none' });
+    }, [id, logoPreviewSrc, previewSrc, imageKind]);
     // the picture's width divided by its height, known once it has loaded (1 until then, and always 1 for a square box)
     const [imageAspect, setImageAspect] = useState(1);
     // 2026-11-24 (owner rule 1): the visible pixels of the picture, so the box is cut to them (2px above and below) instead of to the file's own empty margins
@@ -101,8 +105,10 @@ export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt 
     }, []);
     const shownWidth = Math.round(previewSize - shrinkBy * (fitImageShape ? aspect : 1));
     // 2026-12-10 (owner: changing the window's size must not move the scroll position): nothing here resets the scroll; the shrink above is derived from it, so a resize keeps the same top and the same picture size.
-    return (_jsx("div", { id: id, ref: blockRef, style: accountScreenStyle.imageBlock(last), children: _jsxs("div", { ref: panelRef, style: mergeStyles(avatarControlsStyle.detailPanel, detailImagePanelStyle.panel, pinchZoomStyle, { transform: shrinkBy > 0 ? `translateY(${shrinkBy}px)` : undefined, marginBottom: shrinkBy > 0 ? shrinkBy : 0 }), children: [_jsx(AvatarPicture, { boxStyle: detailImagePanelStyle.picture(imageBuffer, shownWidth), hasImage: !!logoPreviewSrc, src: previewSrc, alt: previewAlt, onLoad: fitImageShape ? (event) => { const { naturalWidth, naturalHeight } = event.currentTarget; if (naturalWidth && naturalHeight) {
+    return (_jsx("div", { id: id, ref: blockRef, style: accountScreenStyle.imageBlock(last), children: _jsxs("div", { ref: panelRef, style: mergeStyles(avatarControlsStyle.detailPanel, detailImagePanelStyle.panel, pinchZoomStyle, { transform: shrinkBy > 0 ? `translateY(${shrinkBy}px)` : undefined, marginBottom: shrinkBy > 0 ? shrinkBy : 0 }), children: [_jsx(AvatarPicture, { boxStyle: detailImagePanelStyle.picture(imageBuffer, shownWidth), hasImage: !!logoPreviewSrc, src: previewSrc, alt: previewAlt, onFailed: (failed) => engineTrace(`${id}:pictureFailed`, { src: failed.slice(0, 80), length: failed.length }), onLoad: fitImageShape ? (event) => { const { naturalWidth, naturalHeight } = event.currentTarget; if (naturalWidth && naturalHeight) {
+                        const box = imageContentBox(event.currentTarget);
+                        engineTrace(`${id}:pictureLoaded`, { naturalWidth, naturalHeight, crop: box ? `${box.x0.toFixed(2)},${box.y0.toFixed(2)}-${box.x1.toFixed(2)},${box.y1.toFixed(2)}` : 'none' });
                         setImageAspect(naturalWidth / naturalHeight);
-                        setCrop(imageContentBox(event.currentTarget));
+                        setCrop(box);
                     } } : undefined, crop: fitImageShape ? crop : undefined, cropAspect: aspect }), viewOnly && !toggleLabel && !actionButton ? _jsx("div", { ref: controlsRef }) : (_jsx("div", { style: detailImagePanelStyle.controls, children: _jsx(AvatarControls, { connected: connected, viewOnly: viewOnly, isEditMode: isEditMode, inputLocked: inputLocked, previewButtonLabel: previewButtonLabel, loadingInputMessage: loadingInputMessage, isLoading: isLoading, logoFileInputRef: logoFileInputRef, onFileChange: onFileChange, acceptedInput: "image/*", hideUpload: hideUpload, toggleLabel: toggleLabel, actionButton: actionButton, compactButton: compactButton, compactStyle: compactStyle, toggleOn: toggleOn, onToggle: onToggle, controlRef: controlsRef }) }))] }) }));
 }

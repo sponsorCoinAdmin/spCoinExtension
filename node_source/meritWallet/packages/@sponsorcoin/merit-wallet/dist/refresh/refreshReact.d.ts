@@ -15,11 +15,6 @@ export declare const ImageCacheContext: React.Context<{
     baseUrl: string;
 } | undefined>;
 export type CachedImageKind = 'account' | 'token' | 'network' | 'wallet';
-/**
- * An image the wallet's image cache owns (2026-11-09, owner: "it is supposed to be a cache recall"). It is shown the way the lists show their icons: read through the cache (the stored copy when there is one, fetched and stored when not),
- * and read again when the cache announces a change to it. It is a node of the refresh tree: step 1 of a refresh forces the entry to be fetched again and stored (once per image, however many nodes show it).
- * Until the cache answers, and for data/blob URLs or an image with no kind, the URL itself is shown.
- */
 export declare function useCachedImage(src: string, kind: CachedImageKind | undefined): string;
 /** MeritWallet's: make the tree available to everything inside, and refresh it each time the host's refresh token changes (not on the first render). */
 export declare function RefreshTreeProvider({ tree, refreshToken, onDone, children }: {

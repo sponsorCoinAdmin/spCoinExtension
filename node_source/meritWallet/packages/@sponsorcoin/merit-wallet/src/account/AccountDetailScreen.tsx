@@ -219,11 +219,11 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
             lastRow={sponsorShown ? notOwnerRow : undefined}
             headLabels={{ name: 'Sponsor Field', value: 'Sponsor Value' }}
             fieldPrefix="Sponsor"
-            optionalPlaceholders={{ email: 'Sponsor Email ( Optional )', website: 'Sponsor Web Site ( Optional )', description: 'Sponsor Description ( Optional )' }}
+            optionalPlaceholders={{ email: 'Email ( Optional )', website: 'Website ( Optional )', description: 'Description ( Optional )' }}
             belowButtons={(
               <>
-                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons} />
-                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons}>
+                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['symbol', 'email', 'website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons} />
+                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['symbol', 'email', 'website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons}>
                   <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={roleView === 'agent'} apiRef={agentApi} onPendingChange={setAgentPending} rowOffset={6} />
                 </RoleMetaTable>
               </>

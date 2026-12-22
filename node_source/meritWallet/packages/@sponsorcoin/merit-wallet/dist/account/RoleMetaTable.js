@@ -17,7 +17,7 @@ const ROWS = [
     { field: 'name', label: 'Name', word: 'Name' },
     { field: 'symbol', label: 'Symbol', word: 'Symbol' },
     { field: 'email', label: 'Email', word: 'Email' },
-    { field: 'website', label: 'Website', word: 'Web Site' },
+    { field: 'website', label: 'Website', word: 'Website' },
     { field: 'description', label: 'Description:', word: 'Description' },
 ];
 export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow = false, requiredFields = [], phase = 'Registered' }) {
@@ -35,10 +35,10 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
     return (_jsxs("div", { style: accountTableStyle.contents, id: id, children: [_jsx("div", { style: accountTableStyle.contents, children: _jsxs("div", { id: `${id}_TITLE`, style: accountTableStyle.yellowTitle, children: [role, " Account Meta Data"] }) }), (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.contents, children: [_jsxs("div", { style: accountTableStyle.headName, children: [role, " Field"] }), _jsxs("div", { style: accountTableStyle.headValue, children: [role, " Value"] })] }), [['Address', identity.address]].map(([label, value], index) => (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(index % 2 === 0 ? 'a' : 'b'), children: label }), _jsx("div", { style: accountTableStyle.value(index % 2 === 0 ? 'a' : 'b'), children: _jsxs("div", { style: accountTableStyle.inputLine, children: [_jsx("span", { children: value }), _jsx("button", { type: "button", onClick: () => copy(value, 'address'), title: "Copy address", style: accountTableStyle.copyButton, ...copyHover, children: copiedKey === 'address' ? _jsx(Check, { style: accountTableStyle.copiedIcon }) : _jsx(CopyIcon, {}) })] }) })] }, label))), ROWS.map(({ field, label, word }, index) => {
                         const zebra = (index + 1) % 2 === 0 ? 'a' : 'b';
                         const required = requiredFields.includes(field);
-                        const placeholder = `${role} ${word} ( ${required ? 'Required' : hint} )`;
+                        const placeholder = `${word} ( ${required ? 'Required' : hint} )`;
                         const linkField = field === 'email' || field === 'website' ? field : null;
                         const href = linkField ? toPreviewHref(linkField, data[linkField]) : null;
-                        return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: field === 'description' || field === 'name' || field === 'symbol' ? label : `${role} ${label}` }), _jsx("div", { className: WALLET_CLASS.editCell, style: accountTableStyle.value(zebra), children: _jsx(AutoTextarea, { id: `${id}_${field}`, name: `${role.toLowerCase()}.${field}`, value: data[field] ?? '', readOnly: readOnly, placeholder: placeholder, title: placeholder, className: WALLET_PLACEHOLDER_CLASS.pick(required), style: accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) }), onChange: (e) => onChange(field, e.target.value), onMouseMove: (e) => {
+                        return (_jsxs("div", { style: accountTableStyle.contents, children: [_jsx("div", { style: accountTableStyle.label(zebra), children: label }), _jsx("div", { className: WALLET_CLASS.editCell, style: accountTableStyle.value(zebra), children: _jsx(AutoTextarea, { id: `${id}_${field}`, name: `${role.toLowerCase()}.${field}`, value: data[field] ?? '', readOnly: readOnly, placeholder: placeholder, title: placeholder, className: WALLET_PLACEHOLDER_CLASS.pick(required), style: accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) }), onChange: (e) => onChange(field, e.target.value), onMouseMove: (e) => {
                                             const overText = !!href && shouldOpenLinkFromInputClick(e.currentTarget, data[field] ?? '', e);
                                             setHoveringLink(overText ? field : null);
                                         }, onMouseLeave: () => setHoveringLink(null), onClick: (e) => {

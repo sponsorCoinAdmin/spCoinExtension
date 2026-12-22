@@ -50,7 +50,7 @@ const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
   { field: 'name', label: 'Name', word: 'Name' },
   { field: 'symbol', label: 'Symbol', word: 'Symbol' },
   { field: 'email', label: 'Email', word: 'Email' },
-  { field: 'website', label: 'Website', word: 'Web Site' },
+  { field: 'website', label: 'Website', word: 'Website' },
   { field: 'description', label: 'Description:', word: 'Description' },
 ];
 
@@ -91,12 +91,12 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
           {ROWS.map(({ field, label, word }, index) => {
             const zebra = (index + 1) % 2 === 0 ? 'a' : 'b';
             const required = requiredFields.includes(field);
-            const placeholder = `${role} ${word} ( ${required ? 'Required' : hint} )`;
+            const placeholder = `${word} ( ${required ? 'Required' : hint} )`;
             const linkField = field === 'email' || field === 'website' ? field : null;
             const href = linkField ? toPreviewHref(linkField, data[linkField]) : null;
             return (
               <div style={accountTableStyle.contents} key={field}>
-                <div style={accountTableStyle.label(zebra)}>{field === 'description' || field === 'name' || field === 'symbol' ? label : `${role} ${label}`}</div>
+                <div style={accountTableStyle.label(zebra)}>{label}</div>
                 <div className={WALLET_CLASS.editCell} style={accountTableStyle.value(zebra)}>
                   <AutoTextarea
                     id={`${id}_${field}`}

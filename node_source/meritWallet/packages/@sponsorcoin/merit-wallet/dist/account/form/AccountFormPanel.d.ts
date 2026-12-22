@@ -61,7 +61,7 @@ interface Props {
         name: string;
         value: string;
     };
-    /** The role the table is about ("Sponsor"): the Email and Website rows read "Sponsor Email", "Sponsor Website". Omitted: "Email Address", "Website". */
+    /** The role the table is about ("Sponsor"): the Email row reads "Email" (not "Email Address"). Omitted: "Email Address", "Website". */
     fieldPrefix?: string;
     /** 2026-12-10 (owner): the placeholders of the Email, Website and Description inputs when empty (default "Optional"). */
     optionalPlaceholders?: Partial<Record<'email' | 'website' | 'description', string>>;

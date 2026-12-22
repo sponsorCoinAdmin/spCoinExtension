@@ -7,11 +7,11 @@ export interface RoleMetaTableProps {
     role: string;
     /** The box of this role is ticked: only then are the header and the table drawn. */
     visible: boolean;
-    /** The account's own address, name and symbol: the first three rows of every group's table (read only; edited in the Sponsor table). */
+    /** The account's address: the first row of every group's table (read only: it is the record's key). Name and Symbol follow as editable rows. */
     identity: {
         address: string;
-        name: string;
-        symbol: string;
+        name?: string;
+        symbol?: string;
     };
     data: RoleMetaData;
     onChange(field: RoleMetaField, value: string): void;

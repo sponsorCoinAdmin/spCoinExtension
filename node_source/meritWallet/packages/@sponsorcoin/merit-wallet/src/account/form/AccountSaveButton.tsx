@@ -22,7 +22,7 @@ export default function AccountSaveButton({ submitLabel, isEditMode, isSaving, h
   const [hover, setHover] = useState(false);
   const noChangesToUpdate = !isCreateLabel(submitLabel) && !hasUnsavedChanges;
   // 2026-12-19 (owner): nothing to save turns red under the pointer, not green
-  const state = hover ? (noChangesToUpdate ? 'blocked' : 'go') : noChangesToUpdate ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle';
+  const state = isSaving ? 'saving' : hover ? (noChangesToUpdate ? 'blocked' : 'go') : noChangesToUpdate ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle';
   const style = accountTableStyle.button({ state, side: 'left', split: variant === 'split' });
   return (
     <button

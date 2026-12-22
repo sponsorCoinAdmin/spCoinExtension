@@ -6,6 +6,9 @@ import { IMAGE_CACHE_UPDATED_EVENT } from '@sponsorcoin/spcoin-feeds/shared';
 import { ACCOUNT_REGISTRY_UPDATED_EVENT } from '@sponsorcoin/spcoin-exchange-engine';
 import type { MeritPlatform } from './platform';
 
+/** The one browser tab the missing-site page opens in (a named target: window.open finds it again while it is open). */
+const SITE_TAB_NAME = 'spcoin-missing-site';
+
 export const domPlatform: MeritPlatform = {
   confirm(message) {
     return typeof window === 'undefined' ? true : window.confirm(message);
@@ -78,7 +81,14 @@ export const domPlatform: MeritPlatform = {
   // 2026-12-21 (owner): a path on the app itself (the missing-site page an account points to) opens on whichever host the wallet is on; a wallet with no web origin of its own (an extension page) uses the sponsorcoin.org site
   openSite(url) {
     const own = /^https?:$/i.test(window.location.protocol) ? window.location.origin : 'https://sponsorcoin.org';
-    window.open(url.startsWith('/') ? `${own}${url}` : url, '_blank', 'noopener,noreferrer');
+    if (url.startsWith('/')) {
+      // 2026-12-21 (owner: open the missing-site tab again instead of making another): the page is our own, so it goes to ONE named tab: a click opens it when it is not open, and shows the clicked account in the tab that is already open, brought to the front
+      // (no noopener here: a named target is only found again by a window that keeps its name, and our own page needs no isolation; the browser gives no way to list tabs, so a tab opened by pasting an address is not found)
+      const tab = window.open(`${own}${url}`, SITE_TAB_NAME);
+      tab?.focus();
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
   },
   async withWiderWindow(minWidth, task) {
     const before = { width: window.outerWidth, height: window.outerHeight, left: window.screenX, top: window.screenY };

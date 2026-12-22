@@ -327,7 +327,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
   const roleRecordOf = (group: RoleMetaRole) => (group === 'recipient' ? recipientRecord : agentRecord);
   const roleMetaOfRecord = (group: RoleMetaRole): RoleMetaData => {
     const data = roleRecordOf(group).record.data;
-    return { email: data.email, website: data.website, description: data.description };
+    // 2026-12-21 (owner): a Recipient / Agent shows its own fields only (empty ones show their placeholder); the Sponsor's values are not used for it
+    return { name: data.name ?? '', symbol: data.symbol ?? '', email: data.email ?? '', website: data.website, description: data.description ?? '' };
   };
   const roleEditsHere = roleEdits.address === initialAccountAddress.toLowerCase() ? roleEdits : { address: '' };
   const roleMeta = (group: RoleMetaRole): RoleMetaData => roleEditsHere[group] ?? roleMetaOfRecord(group);
@@ -340,14 +341,13 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     const edited = roleEditsHere[shownRole];
     if (!edited) return false;
     const saved = roleMetaOfRecord(shownRole);
-    return (['email', 'website', 'description'] as const).some((k) => edited[k].trim() !== saved[k].trim());
+    return (['name', 'symbol', 'email', 'website', 'description'] as const).some((k) => (edited[k] ?? '').trim() !== (saved[k] ?? '').trim());
   })();
   // a Recipient or Agent record needs the account's own name and symbol (copied into it) and the group's website; without them Create / Update stays blocked, and says why
   const shownRoleBlockedReason: string | undefined = (() => {
     if (!shownRole) return undefined;
     const label = shownRole === 'recipient' ? 'Recipient' : 'Agent';
     if (!accountExists) return `Create the Sponsor account first: a ${label} record uses the account's name and symbol.`;
-    if (!baselineData.name.trim() || !baselineData.symbol.trim()) return `The account needs a name and a symbol before it can be a ${label}.`;
     if (!roleMeta(shownRole).website.trim()) return `A ${label} needs a website.`;
     return undefined;
   })();
@@ -547,6 +547,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     }
 
     // the one shared sign-in (src/account/signIn.ts): the challenge, the signature, the token
+    engineTrace('accountForm: signed in', { signer: normalizedSignerAddress, target: normalizedTargetAddress, service: getAccountServiceUrl() || '(this page\'s own server)' });
     return signInForToken({ baseUrl: getAccountServiceUrl(), address: normalizedSignerAddress, signMessage });
   };
 
@@ -624,7 +625,17 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         const roleLogoFile = logoRole === role ? logoFile : null;
         const recordNeedsSave = shownRoleChanged || !shownRoleHasRecord;
         if (recordNeedsSave) {
-          await saveRoleRecord(registry, derived.publicKeyTrimmed, { name: baselineData.name.trim(), symbol: baselineData.symbol.trim(), email: meta.email, website: meta.website, description: meta.description }, authToken, shownRoleHasRecord ? 'PUT' : 'POST');
+          // 2026-12-21 (owner: Update Recipient wrote nothing): say what was sent and what came back, so a refusal is read in the dump
+          const sentMethod = shownRoleHasRecord ? 'PUT' : 'POST';
+          try {
+            // 2026-12-21 (owner): the file keeps only the fields the role itself has filled in; an empty one is not sent, so it is not written
+            const sentFields = { website: meta.website, ...(meta.name ? { name: meta.name } : {}), ...(meta.symbol ? { symbol: meta.symbol } : {}), ...(meta.email ? { email: meta.email } : {}), ...(meta.description ? { description: meta.description } : {}) };
+            await saveRoleRecord(registry, derived.publicKeyTrimmed, sentFields, authToken, sentMethod);
+            engineTrace('accountForm: registry record saved', { registry, method: sentMethod, address: derived.publicKeyTrimmed, website: meta.website, service: getAccountServiceUrl() || '(this page\'s own server)' });
+          } catch (saveError) {
+            engineTrace('accountForm: registry record REFUSED', { registry, method: sentMethod, address: derived.publicKeyTrimmed, service: getAccountServiceUrl() || '(this page\'s own server)', error: saveError instanceof Error ? saveError.message : String(saveError) });
+            throw saveError;
+          }
         }
         if (roleLogoFile) {
           const roleLogoForm = new FormData();
@@ -634,7 +645,21 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         await roleRecordOf(shownRole).reload();
         setRoleEdits((prev) => ({ ...prev, [shownRole]: undefined }));
         if (roleLogoFile) setLogoFile(null);
-        showStatusMessage(recordNeedsSave ? `${word} ${shownRoleExists ? 'updated' : 'registered'} successfully` : `${word} image updated successfully`, STATUS.SUCCESS, 'useAccountForm:save');
+        // 2026-12-21 (owner: the receipt carries the data): what the registry now holds for the account, one line per field
+        const receipt = recordNeedsSave
+          ? [
+              `${word} ${shownRoleExists ? 'updated' : 'registered'} successfully`,
+              '',
+              `Address: ${derived.publicKeyTrimmed}`,
+              `Name: ${meta.name || '(none)'}`,
+              `Symbol: ${meta.symbol || '(none)'}`,
+              `Email: ${meta.email || '(none)'}`,
+              `Website: ${meta.website || '(none)'}`,
+              `Description: ${meta.description || '(none)'}`,
+              ...(roleLogoFile ? ['Image: updated'] : []),
+            ].join('\n')
+          : `${word} image updated successfully`;
+        showStatusMessage(receipt, STATUS.SUCCESS, 'useAccountForm:save');
         return;
       }
 
@@ -692,6 +717,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         showStatusMessage('Account image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
       }
     } catch (err) {
+      engineTrace('accountForm: save failed', { address: derived.publicKeyTrimmed, error: err instanceof Error ? err.message : String(err) });
       // a browser fetch that never reached a server says only "Failed to fetch": say what was being reached and why it may not answer
       const unreachable = err instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(err.message);
       const serviceUrl = getAccountServiceUrl();

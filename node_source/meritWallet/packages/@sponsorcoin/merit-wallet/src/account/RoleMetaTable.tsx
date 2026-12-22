@@ -5,12 +5,15 @@
 'use client';
 
 import React from 'react';
-import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
+import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, copyHover, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
 import type { RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
 import NoteSplitCell, { type NoteCellState } from './NoteSplitCell';
 import AutoTextarea from './form/AutoTextarea';
 import { shouldOpenLinkFromInputClick, toPreviewHref } from './form/formHelpers';
 import { usePlatform } from '../platform/platform';
+import { useCopyFeedback } from '../platform/useCopyFeedback';
+import CopyIcon from './form/CopyIcon';
+import { Check } from 'lucide-react';
 
 export interface RoleMetaTableProps {
   id: string;
@@ -18,8 +21,8 @@ export interface RoleMetaTableProps {
   role: string;
   /** The box of this role is ticked: only then are the header and the table drawn. */
   visible: boolean;
-  /** The account's own address, name and symbol: the first three rows of every group's table (read only; edited in the Sponsor table). */
-  identity: { address: string; name: string; symbol: string };
+  /** The account's address: the first row of every group's table (read only: it is the record's key). Name and Symbol follow as editable rows. */
+  identity: { address: string; name?: string; symbol?: string };
   data: RoleMetaData;
   onChange(field: RoleMetaField, value: string): void;
   readOnly: boolean;
@@ -44,6 +47,8 @@ export interface RoleMetaTableProps {
 }
 
 const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
+  { field: 'name', label: 'Name', word: 'Name' },
+  { field: 'symbol', label: 'Symbol', word: 'Symbol' },
   { field: 'email', label: 'Email', word: 'Email' },
   { field: 'website', label: 'Website', word: 'Web Site' },
   { field: 'description', label: 'Description:', word: 'Description' },
@@ -52,6 +57,8 @@ const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
 export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow = false, requiredFields = [], phase = 'Registered' }: RoleMetaTableProps) {
   // 2026-12-21 (owner: the website in this table was not clickable): the Email and Website values open as links, like the same rows of the account form (the text is the link; a click beside it edits). Hooks first: nothing above may return early.
   const platform = usePlatform();
+  // 2026-12-21 (owner): the copy icon right of the address, as on the Sponsor table
+  const { copiedKey, copy } = useCopyFeedback();
   const [hoveringLink, setHoveringLink] = React.useState<RoleMetaField | null>(null);
   ensureWalletPlaceholderCss();
   if (!visible) return null;
@@ -68,26 +75,33 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
             <div style={accountTableStyle.headName}>{role} Field</div>
             <div style={accountTableStyle.headValue}>{role} Value</div>
           </div>
-          {[['Address', identity.address], ['Name', identity.name], ['Symbol', identity.symbol]].map(([label, value], index) => (
+          {[['Address', identity.address]].map(([label, value], index) => (
             <div style={accountTableStyle.contents} key={label}>
               <div style={accountTableStyle.label(index % 2 === 0 ? 'a' : 'b')}>{label}</div>
-              <div style={accountTableStyle.value(index % 2 === 0 ? 'a' : 'b')}>{value}</div>
+              <div style={accountTableStyle.value(index % 2 === 0 ? 'a' : 'b')}>
+                <div style={accountTableStyle.inputLine}>
+                  <span>{value}</span>
+                  <button type="button" onClick={() => copy(value, 'address')} title="Copy address" style={accountTableStyle.copyButton} {...copyHover}>
+                    {copiedKey === 'address' ? <Check style={accountTableStyle.copiedIcon} /> : <CopyIcon />}
+                  </button>
+                </div>
+              </div>
             </div>
           ))}
           {ROWS.map(({ field, label, word }, index) => {
-            const zebra = (index + 3) % 2 === 0 ? 'a' : 'b';
+            const zebra = (index + 1) % 2 === 0 ? 'a' : 'b';
             const required = requiredFields.includes(field);
             const placeholder = `${role} ${word} ( ${required ? 'Required' : hint} )`;
             const linkField = field === 'email' || field === 'website' ? field : null;
-            const href = linkField ? toPreviewHref(linkField, data[field]) : null;
+            const href = linkField ? toPreviewHref(linkField, data[linkField]) : null;
             return (
               <div style={accountTableStyle.contents} key={field}>
-                <div style={accountTableStyle.label(zebra)}>{field === 'description' ? label : `${role} ${label}`}</div>
+                <div style={accountTableStyle.label(zebra)}>{field === 'description' || field === 'name' || field === 'symbol' ? label : `${role} ${label}`}</div>
                 <div className={WALLET_CLASS.editCell} style={accountTableStyle.value(zebra)}>
                   <AutoTextarea
                     id={`${id}_${field}`}
                     name={`${role.toLowerCase()}.${field}`}
-                    value={data[field]}
+                    value={data[field] ?? ''}
                     readOnly={readOnly}
                     placeholder={placeholder}
                     title={placeholder}
@@ -95,12 +109,12 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                     style={accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) })}
                     onChange={(e) => onChange(field, e.target.value)}
                     onMouseMove={(e) => {
-                      const overText = !!href && shouldOpenLinkFromInputClick(e.currentTarget, data[field], e);
+                      const overText = !!href && shouldOpenLinkFromInputClick(e.currentTarget, data[field] ?? '', e);
                       setHoveringLink(overText ? field : null);
                     }}
                     onMouseLeave={() => setHoveringLink(null)}
                     onClick={(e) => {
-                      if (!href || !shouldOpenLinkFromInputClick(e.currentTarget, data[field], e)) return;
+                      if (!href || !shouldOpenLinkFromInputClick(e.currentTarget, data[field] ?? '', e)) return;
                       if (href.startsWith('mailto:')) platform.openUrl(href, { sameTab: true });
                       // a website opens where the host shows sites (the web app's own page; a new window elsewhere)
                       else if (field === 'website' && platform.openSite) platform.openSite(href);

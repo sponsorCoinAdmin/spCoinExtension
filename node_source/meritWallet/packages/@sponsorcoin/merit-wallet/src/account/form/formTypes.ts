@@ -3,6 +3,9 @@
 // 2026-10-09 (docs/nodeSourceMigrationPlan.txt row 18) -- the account editor form types. Moved from the web app's CreateAccount folder so the web app and the extension share one account editor.
 /** 2026-12-10 (owner): the contact data of one role of the account (the Recipient or the Agent), saved as its own part of the account record. */
 export interface RoleMetaData {
+  /** 2026-12-21 (owner: every field editable): a Recipient / Agent may carry its own name and symbol; left alone they are the Sponsor account's. */
+  name?: string;
+  symbol?: string;
   email: string;
   website: string;
   description: string;

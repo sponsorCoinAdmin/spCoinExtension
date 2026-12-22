@@ -393,9 +393,9 @@ export default function CreateAccountFormPanel({
               {hideActionRow ? null : <div style={accountTableStyle.noteSplitRow}>
                 <NoteSplitCell
                   label={isSaving ? 'Saving...' : noteRows.first[0]}
-                  state={!isCreateLabel(submitLabel) && !hasUnsavedChanges ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle'}
+                  state={isSaving ? 'saving' : !isCreateLabel(submitLabel) && !hasUnsavedChanges ? 'noChange' : isEditMode && disableSubmit ? 'blocked' : 'idle'}
                   title={isCreateLabel(submitLabel) ? undefined : !hasUnsavedChanges ? 'No changes to Update' : submitLabel}
-                  onPress={() => { if (!disableSubmit && isEditMode) formOf(tableRef.current)?.requestSubmit(); }}
+                  onPress={() => { if (!disableSubmit && isEditMode && !isSaving) formOf(tableRef.current)?.requestSubmit(); }}
                 />
                 <NoteSplitCell
                   label={noteRows.first[1]}

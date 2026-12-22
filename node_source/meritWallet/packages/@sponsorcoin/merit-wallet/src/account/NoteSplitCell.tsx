@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
 
-export type NoteCellState = 'idle' | 'noChange' | 'blocked';
+export type NoteCellState = 'idle' | 'noChange' | 'blocked' | 'saving';
 
 export default function NoteSplitCell({ label, onPress, state = 'idle', title }: { label: string; onPress?: () => void; state?: NoteCellState; title?: string }) {
   const [hover, setHover] = useState(false);

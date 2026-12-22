@@ -18,12 +18,12 @@ export const EMPTY_ROLE_META: RoleMetaData = { email: '', website: '', descripti
 /** A role part of a stored record as role data (anything missing or of the wrong type becomes empty). */
 export function roleMetaFromRecord(part: unknown): RoleMetaData {
   const p = (part && typeof part === 'object' ? part : {}) as Record<string, unknown>;
-  return { email: typeof p.email === 'string' ? p.email : '', website: typeof p.website === 'string' ? p.website : '', description: typeof p.description === 'string' ? p.description : '' };
+  return { ...(typeof p.name === 'string' ? { name: p.name } : {}), ...(typeof p.symbol === 'string' ? { symbol: p.symbol } : {}), email: typeof p.email === 'string' ? p.email : '', website: typeof p.website === 'string' ? p.website : '', description: typeof p.description === 'string' ? p.description : '' };
 }
 
 export function trimRoleMeta(part: RoleMetaData | undefined): RoleMetaData {
   const p = part ?? EMPTY_ROLE_META;
-  return { email: (p.email ?? '').trim(), website: (p.website ?? '').trim(), description: (p.description ?? '').trim() };
+  return { ...(p.name !== undefined ? { name: p.name.trim() } : {}), ...(p.symbol !== undefined ? { symbol: p.symbol.trim() } : {}), email: (p.email ?? '').trim(), website: (p.website ?? '').trim(), description: (p.description ?? '').trim() };
 }
 
 export const EMPTY_FORM_DATA: AccountFormData = {

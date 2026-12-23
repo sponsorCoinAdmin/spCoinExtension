@@ -64,7 +64,7 @@ export function registerBrowserData(data) {
         accountRoles: {
             recipients: listOf('/assets/accounts/recipients/accounts.json'),
             agents: listOf('/assets/accounts/agents/accounts.json'),
-            sponsors: [],
+            sponsors: listOf('/assets/accounts/sponsors/accounts.json'),
         },
         // the chains with a token list are whatever the snapshot carries (the shared data package's set), not a list kept here
         tokenLists: Object.fromEntries(tokenListChains.map((id) => [id, tokenListOf(id)])),

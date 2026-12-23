@@ -274,6 +274,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }: { host: Rew
           extras.accountPicker ? (
             <AccountSelectDropDown
               rootId="REWARDS_ACCOUNT_SELECT_DROP_DOWN"
+              assetKind="account"
               // 2026-12-02 (owner): this row's picture sat 2px too high and was clipped; only this picker's picture moves
               iconTopPx={0}
               hasEntity={!!activeAccountAddr}

@@ -45,7 +45,7 @@ console.log('PASS the open account survives the Remove confirmation');
 // 2026-11-11 (owner): the SELECTED account. ExchangeContext holds it and persists it; AccountSelectDropDown sets it; ActiveAccountSelectDropDown activates, then hands over to AccountSelectDropDown, which sets it
 const engine = path.join(SRC, '..', '..', '..', '..', '..', 'spCoinExchangeEngine', 'packages', '@sponsorcoin', 'spcoin-exchange-engine', 'src');
 const common = path.join(SRC, '..', '..', '..', '..', '..', 'spCoinCommon', 'packages', '@sponsorcoin', 'spcoin-common', 'src');
-const eng = (...p) => fs.readFileSync(path.join(engine, ...p), 'utf8');
+const eng = (...p) => fs.readFileSync(path.join(engine, ...p), 'utf8').replaceAll('\r\n', '\n');
 assert.match(fs.readFileSync(path.join(common, 'context', 'types.ts'), 'utf8'), /selectedAccount\?: spCoinAccount;/, 'part of the accounts of ExchangeContext');
 assert.match(eng('structure', 'ExchangeInitialContext.ts'), /selectedAccount: undefined/);
 assert.match(eng('structure', 'ExchangeSanitizeHelpers.ts'), /selectedAccount: rawAccounts\?\.selectedAccount/, 'survives a reload (sanitize)');

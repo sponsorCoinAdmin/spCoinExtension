@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
-import { takePendingAccountRole, subscribeAccountRole } from '@sponsorcoin/spcoin-exchange-engine';
+import { takePendingAccountRole, subscribeAccountRole, notifyAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import { useAccountForm } from './form/useAccountForm';
 import AccountFormPanel from './form/AccountFormPanel';
 import DetailScreenLayout from './DetailScreenLayout';
@@ -92,20 +92,25 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
     const [roleViewState, setRoleViewState] = useState(undefined);
     // 2026-12-19: the Recipient / Agent groups the person has opened for a new registration (keyed by account and group)
     const [openedRoles, setOpenedRoles] = useState({});
-    const roleView = roleViewState && roleViewState.address === address ? roleViewState.role : 'sponsor';
+    // 2026-12-23 (owner): an account opened from a recipient list opens on its Recipient radio, from an agent list on Agent, from a sponsor list (or the wallet's own) on Sponsor; a click on an S / R / A box, or the person's own radio choice, wins over it
+    const openedAs = 'sponsor'; // the panel never picks the radio (2026-12-23: only the dropdown or list that opened it does, through the pending role below)
+    const roleView = roleViewState && roleViewState.address === address ? roleViewState.role : openedAs;
     useEffect(() => {
         const apply = () => { const role = takePendingAccountRole(address); if (role)
             setRoleViewState({ address, role }); };
         apply();
         return subscribeAccountRole(apply);
     }, [address]);
+    // 2026-12-22 (owner): the caller's setAccountType hears the type shown, on open and on every role change
+    useEffect(() => { notifyAccountType(address, roleView); }, [address, roleView]);
     const sponsorShown = roleView === 'sponsor';
     const signer = host.canEdit ? address : host.activeAddress;
     const form = useAccountForm({
         connected: editable,
         activeAddress: signer,
         targetAddress: address,
-        initialLogoURL: account?.logoURL,
+        // 2026-12-22 (owner: every role has its own picture): a picture the hydration took from a Recipient / Agent folder is not the sponsor's, so it does not start the sponsor view
+        initialLogoURL: account?.logoURL && !/\/(recipients|agents)\//i.test(account.logoURL) ? account.logoURL : undefined,
         sessionWithoutConnection: host.sessionWithoutConnection,
         role: roleView,
         host: host.form,

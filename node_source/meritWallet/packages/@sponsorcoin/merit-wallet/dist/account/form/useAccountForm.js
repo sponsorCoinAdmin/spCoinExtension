@@ -147,6 +147,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         const normalizedAddress = initialAccountAddress;
         const apply = (record) => {
             const loaded = accountFormDataFromRecord(record);
+            engineTrace('accountForm:apply', { address: normalizedAddress.slice(0, 8), name: loaded.name, symbol: loaded.symbol, website: loaded.website });
             setPublicKey(normalizedAddress);
             setResolvedAccountAddress(normalizedAddress);
             setAccountExists(true);
@@ -181,6 +182,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             else if (JSON.stringify(accountFormDataFromRecord(record)) !== shownKey) {
                 // the refresh differs from what was shown: update it, but never over what the user has typed in the meantime (the form is editable while the refresh is pending)
                 const fresh = accountFormDataFromRecord(record);
+                engineTrace('accountForm:forcedRead', { address: normalizedAddress.slice(0, 8), name: fresh.name, symbol: fresh.symbol, website: fresh.website });
                 setFormData((current) => (JSON.stringify(current) === shownKey ? fresh : current));
                 setBaselineData(fresh);
                 showServerLogo(withCacheBust(recordLogoURL(record)), normalizedAddress);
@@ -700,7 +702,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     const ownRoleLogo = shownRole && roleRecordOf(shownRole).record.hasLogo ? roleRecordOf(shownRole).record.logoURL : undefined;
     const logoPreviewSrc = !connected
         ? DEFAULT_ACCOUNT_LOGO_URL
-        : (logoRole === role && previewObjectUrl) || ownRoleLogo || serverLogoURL;
+        // 2026-12-22 (owner: every role has its own picture): a Recipient / Agent view shows its own picture or the anonymous one, never the sponsor's; the sponsor view shows the account's own
+        : (logoRole === role && previewObjectUrl) || (shownRole ? ownRoleLogo || DEFAULT_ACCOUNT_LOGO_URL : serverLogoURL);
     return {
         publicKey,
         // the Recipient and Agent parts come from their registry records (and what was typed over them), not from the account's own record

@@ -27,7 +27,7 @@ import { TradeAmountRow, PanelGate, SendButton, amountGate, usePanelSizeScale, u
 
 
 addPageMapping('RECIPIENT_SELECT_PANEL', { parent: 'SEND_PANEL', defaultVisible: true });
-addPageMapping('RECIPIENT_SELECT_DROP_DOWN', { parent: 'RECIPIENT_SELECT_PANEL', defaultVisible: true });
+addPageMapping('SEND_SELECT_RECIPIENT_DROP_DOWN', { parent: 'RECIPIENT_SELECT_PANEL', defaultVisible: true });
 
 export interface SendTabPanelProps {
   sendTokenSymbol?: string;
@@ -156,7 +156,7 @@ export default function SendTabPanel({
       />
       </PanelGate>
       <PanelGate panel={'RECIPIENT_SELECT_PANEL'}>
-      <TradeAmountRow label="Recipient" assetKind="recipient" tokenPanelId={'RECIPIENT_SELECT_DROP_DOWN'} amountTitle={amountGate({ side: 'recipient', hasRecipient: !!recipientAddress }).title} listOwnerId="sendRecipient" emptyPillLabel="Select Recipient" balanceText={recipientBalanceText} balanceTitle={recipientBalanceTitle} balanceLoading={recipientBalanceLoading} tokenIcon={recipientIcon} tokenSymbol={recipientSymbol} tokenAddress={recipientAddress} onTokenPillClick={onRecipientClick} />
+      <TradeAmountRow label="Recipient" assetKind="recipient" tokenPanelId={'SEND_SELECT_RECIPIENT_DROP_DOWN'} amountTitle={amountGate({ side: 'recipient', hasRecipient: !!recipientAddress }).title} listOwnerId="sendRecipient" emptyPillLabel="Select Recipient" balanceText={recipientBalanceText} balanceTitle={recipientBalanceTitle} balanceLoading={recipientBalanceLoading} tokenIcon={recipientIcon} tokenSymbol={recipientSymbol} tokenAddress={recipientAddress} onTokenPillClick={onRecipientClick} />
       </PanelGate>
       <PanelGate panel={'SEND_BUTTON'}>
       {/* The shared SendButton (it turns into the Connect button while no account is active). */}

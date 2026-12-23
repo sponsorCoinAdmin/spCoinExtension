@@ -59,7 +59,7 @@ import { ensureAbsoluteAssetURL } from './account/form/formHelpers';
 import { useAppChainId, loadAccountRecord, registerAccountDetailOpener, registerPreOpenAction, setAccountStoreBaseUrl, engineTrace, plainSendStepStore, stepThroughApprovalStore, stepPanelContentStore, stepPanelTitleStore, useStepPanel, panelSystemsDump, displayStacksDump, visibilityLogDump, setPanelParms, clearPanelParms } from '@sponsorcoin/spcoin-exchange-engine';
 import { StakeConfirmPopup, useWalletListed, amountGate, TableDataScaleProvider, MetaTableScaleProvider, PanelSizeScaleProvider, MessagePanelsScaleProvider } from '@sponsorcoin/spcoin-panels';
 import { usePanelTree, usePanelVisible, useOpenActiveListPanel, useActiveListPanelChild, useRegisterListReceivers, useEnforcePanelAncestorVisibility, useAgentAccount, useActiveAccount, useSelectedAccount, buildSpCoinAccount, hydrateAccountFromAddress, useExchangeContext, useSellTokenContract, useBuyTokenContract, useSendTokenContract, useTradeTokenTabSync, useRepairMissingTradeTokens, useActiveListPanelParams, useUniBuyTokenContract, useEngineBuyTokenContract, useSlippage, useTradeDirection, useSellAmount, useBuyAmount, announceTargetEngine, useYieldDirectionToOtherTarget, activeListPanelStore, type WalletListSelectionSlot, panelTreeTrace, useDisplayStack, clampDisplay, isIntermediateDecimal, maxInputSz, TYPING_GRACE_MS } from '@sponsorcoin/spcoin-exchange-engine';
-import { ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
+import { setRecipientSiteHandler, useRoleAccountMode, ImportNetwork, useHideTodoNetworks, useWalletMode, resolveWalletMode, type NetworkRowMenuItem, AssetSelectListPanel as AssetSelectListPanelHost, PanelGate, UniSelectPanelWithSwap, OneInchSelectPanel, setWalletAssetBaseUrl, useWalletListTitle, WalletConnectProvider, ConfigSlippagePanel, LoginHeader, WalletNetworkHeader, ManageSponsorshipsPanel, AgentHeaderPanel, PasswordPanel, type AssetListEntry, AccountListCard, type AccountListGroup, type AccountListRemoteSelection, SponsorStakingListPanel, AssetListSelectPanel, PanelTreePanel, WalletBalanceContext, useFetchedBalanceResult, fetchedBalanceText, type FetchBalance, NetworkListTable, type NetworkListEntry, WalletConfigPanel, type OpenTarget, type MeritWalletPasswordMode as ConfigPasswordMode, type MeritExtensionChannel, type SecurityParts, TokenLogo, AccountAvatar, WalletPasswordSettings } from '@sponsorcoin/spcoin-panels';
 import type { Wallet } from './wallet/wallet';
 import { domPlatform } from './platform/domPlatform';
 import { meritDebug } from './debug/debugStore';
@@ -166,7 +166,7 @@ addPageMapping('WALLET_NETWORK_HEADER', { parent: 'MERIT_WALLET', defaultVisible
 addPageMapping('SELL_TOKEN_SELECT_DROP_DOWN', { parent: 'SELL_SELECT_PANEL', defaultVisible: true });
 addPageMapping('SPONSOR_STAKING_LIST', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('PANEL_TITLE', { parent: 'MERIT_WALLET', defaultVisible: true });
-addPageMapping('ADD_WALLET_ACCOUNT', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true });
+addPageMapping('ADD_WALLET_ACCOUNT', { parent: 'ACCOUNT_WALLET_LIST', stackComponent: true });
 addPageMapping('IMPORT_A_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
 addPageMapping('IMPORT_AN_ACCOUNT', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
 addPageMapping('MERIT_INFO_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
@@ -202,7 +202,7 @@ addPageMapping('PANEL_TREE_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: tru
 addPageMapping('WALLET_PANEL', { parent: 'ASSET_RADIO_PANELS', stackComponent: true, radioGroup: 'ASSET_RADIO_PANELS', entry: true });
 addPageMapping('WALLET_LOGO', { parent: 'WALLET_PANEL', defaultVisible: true });
 addPageMapping('WALLET_META_DATA', { parent: 'WALLET_PANEL', defaultVisible: true });
-addPageMapping('WALLET_LIST_SELECT_PANEL', { parent: 'LOCAL_ACCOUNT_WALLET_LIST', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
+addPageMapping('WALLET_LIST_SELECT_PANEL', { parent: 'ACCOUNT_WALLET_LIST', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
 addPageMapping('VALIDATE_REMOTE_CONNECT', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS', entry: true });
 addPageMapping('IMPORT_WALLET', { parent: 'ADD_WALLET_ACCOUNT', stackComponent: true, radioGroup: 'ADD_WALLET_ACCOUNT_MODES' });
 addPageMapping('IMPORT_NETWORK', { parent: 'NETWORK_LIST', stackComponent: true });
@@ -223,7 +223,7 @@ installRpcGate();
 // chevrons [need] to be linked to the required panels") — which
 // ACTIVE_LIST_PANEL_MODES-equivalent list (if any) is currently overlaying
 // the active tab's own body. 'account' added once AccountListCard.tsx
-// (LOCAL_ACCOUNT_WALLET_LIST's own distinct layout) was built; 'network'
+// (ACCOUNT_WALLET_LIST's own distinct layout) was built; 'network'
 // added once NetworkListTable.tsx (NETWORK_LIST's own distinct layout) was
 // built. 'sponsorPayToken'/'sponsorRecipient' added same day, on direct
 // correction ("you did not do the sponsor tab") — SponsorshipPanel.tsx has
@@ -245,8 +245,8 @@ type ActiveListMode = WalletListSelectionSlot | null;
 // token from the ZERO_X "You Receive" dropdown returned to a "Select a
 // Token" overlay instead of the Trading Station tab, with the pick
 // landing in the wrong panel). Root cause: these used to point at the
-// real app's SHARED ids (REMOTE_TOKEN_LIST, REMOTE_ACCOUNT_SEND_LIST,
-// REMOTE_ACCOUNT_RECIPIENT_LIST, LOCAL_ACCOUNT_WALLET_LIST, NETWORK_LIST)
+// real app's SHARED ids (TOKEN_LIST,
+// ACCOUNT_RECIPIENT_LIST, ACCOUNT_WALLET_LIST, NETWORK_LIST)
 // — the exact ids the real web app's own ActiveListPanel.tsx/
 // PanelListSelectWrapper.tsx are built on. On any page where both Merit
 // Wallet and the real app's own exchange UI are mounted at once (e.g. the
@@ -274,10 +274,10 @@ type ActiveListMode = WalletListSelectionSlot | null;
 // (MERIT_WALLET_SEND_RECIPIENT_LIST_OVERLAY vs.
 // MERIT_WALLET_SPONSOR_RECIPIENT_LIST_OVERLAY) for the same reason.
 // Both since retired (2026-10-23, docs/re-architect_WIP/meritFixes.txt §13-14) — neither
-// name exists in the enum anymore; sendRecipient now opens the real
-// REMOTE_ACCOUNT_SEND_LIST, sponsorRecipient's own mode was removed
+// name exists in the enum anymore; sendRecipient now opens the recipient list
+// (ACCOUNT_RECIPIENT_LIST, 2026-12-22), sponsorRecipient's own mode was removed
 // earlier still (2026-10-11) when the Sponsor tab moved onto
-// REMOTE_ACCOUNT_RECIPIENT_LIST directly.
+// ACCOUNT_RECIPIENT_LIST directly.
 // 2026-10-03 — token/account feeds return lowercase addresses, while the web
 // app shows EIP-55 checksummed ones (0xEe…EEeE vs 0xee…eeee for the very same
 // token). Normalize once, where a pick is committed, so every slot displays the
@@ -301,36 +301,42 @@ function toChecksumAddress(address?: string): string | undefined {
 // would blank Merit's own network/account/token screens, not just risk a
 // cross-page collision. Reverted, then redone one mode at a time instead,
 // each verified live before the next: sellToken/buyToken/sendToken first
-// (REMOTE_TOKEN_LIST, see paramsForMode's own doc comment below for the
+// (TOKEN_LIST, see paramsForMode's own doc comment below for the
 // mechanism and the stale-closure bug found along the way), confirmed
 // live; then this round, sendRecipient/account/network, completing the
 // set — all six now open through openActiveListPanel (see setActiveList
 // below), not a bare openPanel(). account/network additionally needed
 // AssetSelectListPanel to gain a host-rendered branch (renderAccountManagement/
 // renderNetworkList below) since, unlike the other four, nothing in
-// AssetSelectListPanel renders LOCAL_ACCOUNT_WALLET_LIST/NETWORK_LIST through
+// AssetSelectListPanel renders ACCOUNT_WALLET_LIST/NETWORK_LIST through
 // PanelListSelectWrapper — those need the host's own wallet/network data,
 // not a generic feed.
+// 2026-12-22 (owner): the Send recipient's picture knows whether the chosen account is a recipient, an agent or a sponsor (from its saved roles), so a click opens the right account detail; with no saved role it stays a recipient
+function RoleRecipientAvatar(props: React.ComponentProps<typeof AccountAvatar>) {
+  const mode = useRoleAccountMode(props.address, 'RECIPIENT_ACCOUNT');
+  return React.createElement(AccountAvatar, { ...props, mode });
+}
 const LIST_PANEL_ID_FOR_MODE: Record<Exclude<ActiveListMode, null>, PanelName> = {
-  sellToken: 'REMOTE_TOKEN_LIST',
-  buyToken: 'REMOTE_TOKEN_LIST',
-  sendToken: 'REMOTE_TOKEN_LIST',
-  sendRecipient: 'REMOTE_ACCOUNT_SEND_LIST',
-  // the Rewards tab's account dropdown picks from the same account list as the Send recipient
-  rewardsAccount: 'REMOTE_ACCOUNT_SEND_LIST',
-  account: 'LOCAL_ACCOUNT_WALLET_LIST',
+  sellToken: 'TOKEN_LIST',
+  buyToken: 'TOKEN_LIST',
+  sendToken: 'TOKEN_LIST',
+  // 2026-12-22 (owner): no list of their own: the recipient list, opened with their own ownerId, shows the source dropdown (Recents / Wallets / Recipients / Agents)
+  sendRecipient: 'ACCOUNT_LIST',
+  // the Rewards tab's account dropdown picks from the same sources as the Send recipient
+  rewardsAccount: 'ACCOUNT_RECIPIENT_LIST',
+  account: 'ACCOUNT_WALLET_LIST',
   network: 'NETWORK_LIST',
   // 2026-11-29 (owner: the Settings section): each default opens the shared list of its own kind
   defaultsNetwork: 'NETWORK_LIST',
-  defaultsSpCoin: 'REMOTE_TOKEN_LIST',
-  defaultsSellToken: 'REMOTE_TOKEN_LIST',
-  defaultsBuyToken: 'REMOTE_TOKEN_LIST',
-  defaultsActiveAccount: 'LOCAL_ACCOUNT_WALLET_LIST',
-  defaultsRecipient: 'REMOTE_ACCOUNT_RECIPIENT_LIST',
-  defaultsAgent: 'REMOTE_ACCOUNT_AGENT_LIST',
+  defaultsSpCoin: 'TOKEN_LIST',
+  defaultsSellToken: 'TOKEN_LIST',
+  defaultsBuyToken: 'TOKEN_LIST',
+  defaultsActiveAccount: 'ACCOUNT_WALLET_LIST',
+  defaultsRecipient: 'ACCOUNT_RECIPIENT_LIST',
+  defaultsAgent: 'ACCOUNT_AGENT_LIST',
 };
 
-// Sample groups for AccountListCard.tsx (LOCAL_ACCOUNT_WALLET_LIST) — same
+// Sample groups for AccountListCard.tsx (ACCOUNT_WALLET_LIST) — same
 // "Doggie | Hot Dog" example already used elsewhere in this file's own
 // sample data. No row is flagged isActive: the header must read "Select Account" until a real account is chosen, never a sample address.
 const SAMPLE_ACCOUNT_GROUPS: AccountListGroup[] = [
@@ -465,20 +471,20 @@ export interface MeritWalletProps {
   accountGroups?: AccountListGroup[];
   // 2026-09-16, on request ("find the icons like the web page finds them
   // and put them in the list like TokenListDropDown and AccountListDropDown")
-  // — the shared "TOKEN META" list (REMOTE_TOKEN_LIST) had no equivalent
+  // — the shared "TOKEN META" list (TOKEN_LIST) had no equivalent
   // real-data injection point at all yet (unlike networkRows/accountGroups
   // above); a consumer with a real token feed (@sponsorcoin/spcoin-feeds/
   // tokens) passes rows here, each optionally carrying `iconSrc` (see
   // AssetListRow.tsx's own doc comment) for a real logo. Omit to keep
   // today's SAMPLE_TOKEN_ROWS placeholder unchanged. REMOTE_ACCOUNT_AGENT_
-  // LIST/REMOTE_ACCOUNT_RECIPIENT_LIST need no separate prop — they now
+  // LIST/ACCOUNT_RECIPIENT_LIST need no separate prop — they now
   // reuse accountGroups' own accounts (see effectiveAccountGroups below),
   // which already carry real icons once a caller supplies real accountGroups.
   tokenRows?: AssetListEntry[];
   // 2026-10-23 — recipientRows removed: its only purpose was seeding
   // Merit's own sendRecipient list rendering (FEED_TYPE.REMOTE_RECIPIENT_
   // ACCOUNTS), already replaced by the shared package's own
-  // PanelListSelectWrapper/REMOTE_ACCOUNT_SEND_LIST feed (docs/
+  // PanelListSelectWrapper recipient list (docs/
   // meritFixes.txt §12) — nothing in this file reads a resolved recipient
   // list anymore.
   /** 2026-10-09 -- turns the Rewards tab live (Trading / Staked / Pending with estimate and claim, Auto Refresh), the same card and data hook the web app runs. Omit for the static table. */
@@ -1058,7 +1064,7 @@ function MeritWalletInner({
   // ACTIVE_LIST_PANEL/the mode flag together (no reliance on a reactive
   // ancestor-auto-reveal hook) and stashes the params sharedListHost's own
   // PanelListSelectWrapper reads — the thing a bare enum swap alone did not
-  // supply, confirmed live (REMOTE_TOKEN_LIST alone opened nothing at all).
+  // supply, confirmed live (TOKEN_LIST alone opened nothing at all).
   const { openActiveListPanel, closeActiveListPanel } = useOpenActiveListPanel();
   // 2026-10-09: result cards for Send / Sponsor. The active account's profile is filled in once the account rows are resolved (further down), and read at
   // the moment a result arrives.
@@ -1287,6 +1293,14 @@ function MeritWalletInner({
   const [pendingUnlock, setPendingUnlock] = useState<{ password: string; confirm: string; steps: SignInOptions } | undefined>(undefined);
   const imageVersionSeenRef = useRef(0);
   const imagePlatform = usePlatform();
+  // 2026-12-22 (owner): the symbol | name links in the recipient / agent lists tell the host the same way the Sponsor panel's recipient link does (the web app adds the Recipient Site tab, a stand-alone wallet opens the page)
+  React.useEffect(() => {
+    setRecipientSiteHandler((href) => {
+      if (tradeHost?.onRecipientSiteClick) tradeHost.onRecipientSiteClick(href);
+      else void imagePlatform.openUrl?.(href);
+    });
+    return () => setRecipientSiteHandler(undefined);
+  }, [tradeHost, imagePlatform]);
   // 2026-12-14 (owner: "a quick reference to the display stack"): Ctrl+Alt+S opens the Config tab with the Exchange Context Layout section open, the displayStack branch open and in view. Nothing happens while the wallet is locked (there is no Config tab to show).
   React.useEffect(() => {
     if (walletLocked) return undefined;
@@ -1493,13 +1507,13 @@ function MeritWalletInner({
   // 2026-11-01 (owner rule: a panel is drawn only while the panel tree says it is open): the selection slot is not state about what is on screen, it is the picker destination. It counts only while the list's own panel,
   // ASSET_SELECT_LIST_PANEL, is visible. Without this, a tab switch (which no longer clears the slot) left the account list drawn over the Swap tab.
   const listPanelOpen = usePanelVisible('ASSET_SELECT_LIST_PANEL');
-  // 2026-11-02 (owner: closing LOCAL_ACCOUNT_WALLET_LIST in the tree left the account list drawn): the slot counts only while ITS OWN panel is the open child too, so closing that one panel removes the list from the screen.
+  // 2026-11-02 (owner: closing ACCOUNT_WALLET_LIST in the tree left the account list drawn): the slot counts only while ITS OWN panel is the open child too, so closing that one panel removes the list from the screen.
   const slotShowing = activeListModeLocal != null && activeChild === listPanelIdFor(activeListModeLocal);
   const activeListMode: ActiveListMode = !listPanelOpen
     ? null
     : slotShowing
     ? activeListModeLocal
-    : (activeChild === 'LOCAL_ACCOUNT_WALLET_LIST'
+    : (activeChild === 'ACCOUNT_WALLET_LIST'
       ? 'account'
       : activeChild === 'NETWORK_LIST'
         ? 'network'
@@ -1536,11 +1550,13 @@ function MeritWalletInner({
       closeActiveListPanel('NAV_POP:MeritWallet:setActiveList:close');
     }
   };
-  // 2026-11-29 (owner: "after login the wallet opens with nothing in it ... if ACTIVE_LIST_PANEL is open then at least one child must be opened, default LOCAL_ACCOUNT_WALLET_LIST"):
+  // 2026-11-29 (owner: "after login the wallet opens with nothing in it ... if ACTIVE_LIST_PANEL is open then at least one child must be opened, default ACCOUNT_WALLET_LIST"):
   // THE LIST CONTAINER IS NEVER LEFT EMPTY. Reproduced: a list left open when the tab is closed is saved as display stack [Trading Station, ASSET_SELECT_LIST_PANEL] plus its slot, but the flag of the list itself (NETWORK_LIST ...) is not saved, so after a login the container comes back with no child, draws nothing, and hides the tab under it.
   // While the list container shows and no list is the active child, the wallet opens the list it was opened for (the saved slot), else the account list. It waits a moment first and then checks again: a list being CLOSED normally closes its child, its panel and its container one after another, and must not be mistaken for an empty one and reopened.
-  const emptyListState = useRef({ listPanelOpen, activeChild, slot: activeListModeLocal, setActiveList, openPanel });
-  emptyListState.current = { listPanelOpen, activeChild, slot: activeListModeLocal, setActiveList, openPanel };
+  // 2026-12-23 (owner: after unlock the Send list came back as the recipient list; dump: the guard never fired): after a login activeTab is only a guess (lastKnownTabRef restarts on its default while a list covers the tabs), so "this is the Send picker" is also read from what the list was opened for: the saved owner / slot 'sendRecipient'
+  const listWasOpenedForSend = () => activeListPanelStore.getPersisted()?.ownerId === 'sendRecipient' || activeListPanelStore.get()?.ownerId === 'sendRecipient' || activeListPanelStore.getWalletListSelectionSlot() === 'sendRecipient';
+  const emptyListState = useRef({ listPanelOpen, activeChild, slot: activeListModeLocal, setActiveList, openPanel, tab: activeTab });
+  emptyListState.current = { listPanelOpen, activeChild, slot: activeListModeLocal, setActiveList, openPanel, tab: activeTab };
   useEffect(() => {
     if (!listPanelOpen || activeChild) return;
     const timer = setTimeout(() => {
@@ -1552,8 +1568,12 @@ function MeritWalletInner({
       if (now.slot) {
         engineTrace('MeritWallet:listChildRestored', { from: 'slot', slot: now.slot });
         now.setActiveList(now.slot);
+      } else if (savedChild != null && (now.tab === 'SEND' || listWasOpenedForSend()) && (savedChild === 'ACCOUNT_RECIPIENT_LIST' || savedChild === 'ACCOUNT_LIST')) {
+        // 2026-12-23 (owner: after a login the Send tab showed the Sponsor tab's recipient list): under the Send tab a saved recipient list is the Send picker, opened its normal way so its title, address panel and parameters come with it
+        engineTrace('MeritWallet:listChildRestored', { from: 'savedChild->sendRecipient', child: savedChild, tab: now.tab });
+        now.setActiveList('sendRecipient');
       } else if (savedChild != null) {
-        engineTrace('MeritWallet:listChildRestored', { from: 'savedChild', child: savedChild });
+        engineTrace('MeritWallet:listChildRestored', { from: 'savedChild', child: savedChild, tab: now.tab });
         now.openPanel(savedChild, 'MeritWallet:listChildRestored');
       } else {
         engineTrace('MeritWallet:listChildRestored', { from: 'default', opened: 'account' });
@@ -1562,6 +1582,15 @@ function MeritWalletInner({
     }, 200);
     return () => clearTimeout(timer);
   }, [listPanelOpen, activeChild]);
+  // 2026-12-23 (owner: the Send tab showed "Select Active Recipient Account" after a login; dump: ACCOUNT_RECIPIENT_LIST open under SEND, no restore trace): the display stack saves the panel (RECIPIENT_SELECT_LIST_PANEL) but not which list was inside it, and the panel comes back with its FIRST child, the Sponsor tab's recipient list. Under the Send tab that list is never right: the Send picker is the one to show.
+  useEffect(() => {
+    if (activeChild !== 'ACCOUNT_RECIPIENT_LIST') return;
+    const forSend = activeTab === 'SEND' || listWasOpenedForSend();
+    engineTrace('MeritWallet:sendTabWrongList', { tab: activeTab, child: activeChild, forSend, owner: activeListPanelStore.getPersisted()?.ownerId ?? null, slot: activeListPanelStore.getWalletListSelectionSlot() ?? null, fix: forSend ? 'setActiveList(sendRecipient)' : 'none (not the Send picker)' });
+    if (!forSend) return;
+    setActiveList('sendRecipient');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, activeChild]);
   // A header chevron TOGGLES its list: down opens it (pushes the display stack), up closes it (pops it). Open = the local mode OR the tree flag of the list id (a host may have opened it through the tree).
   const toggleList = (mode: Exclude<ActiveListMode, null>) => {
     // open means the list is SHOWING (its panel open AND this mode active), not that the mode's own flag is set: the flag outlives a tab switch now (closing a panel closes just that panel)
@@ -2314,7 +2343,7 @@ function MeritWalletInner({
   const paramsForMode = (mode: Exclude<ActiveListMode, null>) => {
     if (mode === 'sellToken' || mode === 'buyToken' || mode === 'sendToken') {
       return {
-        feedType: FEED_TYPE.REMOTE_TOKEN_LIST,
+        feedType: FEED_TYPE.TOKEN_LIST,
         onCommit: (asset: TokenContract | spCoinAccount) => {
           const token = asset as TokenContract;
           const address = toChecksumAddress(token.address as unknown as string);
@@ -2356,7 +2385,7 @@ function MeritWalletInner({
     }
     if (mode === 'rewardsAccount') {
       return {
-        feedType: FEED_TYPE.REMOTE_ACCOUNT_SEND_LIST,
+        feedType: FEED_TYPE.REMOTE_RECIPIENT_ACCOUNTS,
         onCommit: (asset: TokenContract | spCoinAccount) => {
           setRewardsAccountAddress(toChecksumAddress((asset as spCoinAccount).address as unknown as string) ?? '');
           closeListOverlay();
@@ -2369,8 +2398,8 @@ function MeritWalletInner({
     }
     if (mode === 'sendRecipient') {
       return {
-        // sendRecipient's own real id (REMOTE_ACCOUNT_SEND_LIST) has a matching FEED_TYPE member exactly.
-        feedType: FEED_TYPE.REMOTE_ACCOUNT_SEND_LIST,
+        // 2026-12-22: the recipient list, opened with ownerId 'sendRecipient' (the source dropdown picker)
+        feedType: FEED_TYPE.REMOTE_RECIPIENT_ACCOUNTS,
         onCommit: (asset: TokenContract | spCoinAccount) => {
           const account = asset as spCoinAccount;
           const address = toChecksumAddress(account.address as unknown as string);
@@ -2395,7 +2424,7 @@ function MeritWalletInner({
     const tokenDefaultField = mode === 'defaultsSpCoin' ? 'activeSpCoinAddress' : mode === 'defaultsSellToken' ? 'swapSellTokenContract' : mode === 'defaultsBuyToken' ? 'swapBuyTokenContract' : undefined;
     if (tokenDefaultField) {
       return {
-        feedType: FEED_TYPE.REMOTE_TOKEN_LIST,
+        feedType: FEED_TYPE.TOKEN_LIST,
         onCommit: (asset: TokenContract | spCoinAccount) => {
           const token = asset as TokenContract;
           const address = toChecksumAddress(token.address as unknown as string);
@@ -2536,8 +2565,7 @@ function MeritWalletInner({
             recipientAddress: selections.sendRecipient?.address,
             // 2026-10-22 (owner report): iconFromSrc returned undefined with no recipient picked, leaving the pill's icon slot empty — AccountAvatar renders unconditionally and falls back to ANONYMOUS_ACCOUNT_AVATAR_URL on its own, matching every other account-style pill.
             // 2026-12-13 (owner: the hover said ACCOUNT): this is the RECIPIENT row, so its avatar names that role, and with nobody picked yet it says what a click does
-            recipientIcon: React.createElement(AccountAvatar, {
-              mode: 'RECIPIENT_ACCOUNT',
+            recipientIcon: React.createElement(RoleRecipientAvatar, {
               ...(selections.sendRecipient?.address ? {} : { title: 'Select a Recipient Account' }),
               logoURL: selections.sendRecipient?.iconSrc,
               symbol: selections.sendRecipient?.symbol,
@@ -2830,7 +2858,7 @@ function MeritWalletInner({
   // 2026-10-23 — sellToken/buyToken/sendToken/sendRecipient used to render
   // here too (Merit's own AssetListSelectPanel+AssetListTable, fed by
   // effectiveTokenRows/recipientListRows). Now that those four modes open
-  // the real REMOTE_TOKEN_LIST/REMOTE_ACCOUNT_SEND_LIST ids via
+  // the real TOKEN_LIST/ACCOUNT_RECIPIENT_LIST ids via
   // openActiveListPanel (see paramsForMode above), ASSET_SELECT_LIST_PANEL
   // is already visible by the time this component would pick a branch, so
   // the body chain's own `activeChild != null ? sharedListHost : null` wins
@@ -2843,7 +2871,7 @@ function MeritWalletInner({
   // 'account'/'network' derivation now comes from activeChild (AND-gated
   // against ASSET_SELECT_LIST_PANEL's own visibility, see
   // useActiveListPanelChild's doc comment), not from reading
-  // LOCAL_ACCOUNT_WALLET_LIST/NETWORK_LIST's raw flags directly the way it
+  // ACCOUNT_WALLET_LIST/NETWORK_LIST's raw flags directly the way it
   // used to. That means a host that set only the child flag without also
   // opening ASSET_SELECT_LIST_PANEL itself (the literal "opened it through
   // the tree" edge case this fallback was first built for) no longer
@@ -2870,7 +2898,7 @@ function MeritWalletInner({
     // 2026-10-03, on request ("the web app has the correct list") —
     // this branch rendered AccountListRewardsPanel (the reward-aware
     // card list), while the web app's own header account pill opens
-    // LOCAL_ACCOUNT_WALLET_LIST ("Active Account Selection": Merit
+    // ACCOUNT_WALLET_LIST ("Active Account Selection": Merit
     // Wallet/MetaMask groups, ACTIVE badge, Add a Wallet/Account).
     // AccountListCard is this package's pixel-copied portable version
     // of exactly that screen (see its header comment), so both apps
@@ -2946,7 +2974,7 @@ function MeritWalletInner({
         errorMessage: accountListNotice,
         // 2026-11-02 (owner: Back from Add Wallet Account must step back to the list): the list is NOT closed here. Opening the add flow closes nothing; the flow is drawn over the list, and Back closes just the flow, so the list is what is left.
         onAddWalletAccount: addAccountHost ? () => {
-          // 2026-11-03 (owner request): "Manage Wallets and Accounts" opens the wallet list (Select Software Wallet). 2026-11-05 (owner): the wallet list is a child of LOCAL_ACCOUNT_WALLET_LIST, not of the Add menu, so the Add menu is not
+          // 2026-11-03 (owner request): "Manage Wallets and Accounts" opens the wallet list (Select Software Wallet). 2026-11-05 (owner): the wallet list is a child of ACCOUNT_WALLET_LIST, not of the Add menu, so the Add menu is not
           // opened under it and Back lands on the account list.
           openPanel('WALLET_LIST_SELECT_PANEL', 'MeritWallet:openAddWalletAccount');
         } : onAddAccount ? () => { closeListOverlay(); onAddAccount(); } : undefined,
@@ -3403,7 +3431,7 @@ function MeritWalletInner({
   const engineTokenTitle: React.ReactNode = (() => {
     // the wallet's own Buy pill is the Zero X engine's buy token (see its list params: 'Zero X Buy Token Select')
     if (listPanelOpen && activeListMode === 'buyToken') return engineTitle('Buy', 'Zero X');
-    if (!listPanelOpen || activeListMode || activeListParams?.feedType !== FEED_TYPE.REMOTE_TOKEN_LIST) return undefined;
+    if (!listPanelOpen || activeListMode || activeListParams?.feedType !== FEED_TYPE.TOKEN_LIST) return undefined;
     const m = /^(Uniswap|Zero X) (Buy|Sell) Token Select$/.exec(String(activeListParams?.title ?? ''));
     if (!m) return undefined;
     // 2026-12-06 (owner): opened from the Sponsor tab, the sell list picks the token to sponsor with, so it is named for that, with no engine tag
@@ -3464,10 +3492,12 @@ function MeritWalletInner({
           ? 'Select Active Wallet Account'
           : activeListMode === 'network'
             ? 'Select Network'
-            : listPanelOpen && activeChild === 'REMOTE_ACCOUNT_RECIPIENT_LIST'
+            : listPanelOpen && activeChild === 'ACCOUNT_LIST'
+            ? 'Select Recipient to Receive Token'
+            : listPanelOpen && activeChild === 'ACCOUNT_RECIPIENT_LIST'
             // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
             ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
-            : listPanelOpen && activeChild === 'REMOTE_ACCOUNT_AGENT_LIST'
+            : listPanelOpen && activeChild === 'ACCOUNT_AGENT_LIST'
             ? 'Select Active Agent Account'
             : activeTab === 'SWAP'
           ? 'Trading Station'
@@ -3529,13 +3559,13 @@ function MeritWalletInner({
                     // activeListMode is null for a list opened directly
                     // through openActiveListPanel rather than this
                     // component's own setActiveList (RecipientSelectDropDown.tsx's
-                    // REMOTE_ACCOUNT_RECIPIENT_LIST among them — it only ever
+                    // ACCOUNT_RECIPIENT_LIST among them — it only ever
                     // recognizes its own 'account'/'network' fallback modes,
                     // see this file's own activeListMode derivation comment),
                     // so Back fell through to the generic stack-pop below,
                     // which never calls closeActiveListPanel — the list's
                     // flags stayed stuck true, and the chevron (which reads
-                    // REMOTE_ACCOUNT_RECIPIENT_LIST's own visibility) stayed
+                    // ACCOUNT_RECIPIENT_LIST's own visibility) stayed
                     // pointing up forever. activeChild (useActiveListPanelChild,
                     // already this file's own single source of truth
                     // elsewhere) covers all six ACTIVE_LIST_PANEL_MODES

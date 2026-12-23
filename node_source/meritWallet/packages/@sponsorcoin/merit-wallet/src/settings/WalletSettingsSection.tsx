@@ -82,6 +82,7 @@ export default function WalletSettingsSection({ view, onOpen }: WalletSettingsSe
               ) : ACCOUNT_FIELDS.includes(field) ? (
                 // 2026-11-29 (owner): the three account rows (Active, Recipient, Agent) are the shared account dropdown, with its own default sizes
                 <AccountSelectDropDown
+                  assetKind="account"
                   icon={shown?.logoURL ? <img src={shown.logoURL} alt="" style={fitImageStyle} /> : undefined}
                   hasEntity={!!shown}
                   address={shown?.address}

@@ -1,6 +1,6 @@
 // File: test/listNeverEmpty.test.mjs
 //
-// 2026-11-29 (owner: "after login the wallet opens with nothing in it ... if ACTIVE_LIST_PANEL is open then at least one child must be opened, default LOCAL_ACCOUNT_WALLET_LIST"): the list container is never left empty.
+// 2026-11-29 (owner: "after login the wallet opens with nothing in it ... if ACTIVE_LIST_PANEL is open then at least one child must be opened, default ACCOUNT_WALLET_LIST"): the list container is never left empty.
 // What happened (reproduced in a browser): a list left open when a tab was closed is saved as display stack [Trading Station, ASSET_SELECT_LIST_PANEL] and its slot, but the flag of the list itself (NETWORK_LIST ...) is not saved. After a login the container came back with no child, drew nothing, and hid the Trading Station under it.
 // The rule now, in MeritWallet.tsx: while the list container shows and no list is the active child, the wallet opens the list it was opened for (the saved slot), else the account list, after a short wait that re-checks the latest state (a normal close takes its child, panel and container down one after another and must not be taken for an empty list).
 // The wiring is checked in the source text (no React renderer in this suite). Run: node test/listNeverEmpty.test.mjs
@@ -57,8 +57,8 @@ test('it leaves a trace of what it restored, and from where', () => {
   assert.equal((effect.match(/engineTrace\('MeritWallet:listChildRestored'/g) || []).length, 3, 'one trace per source: slot, savedChild, default');
 });
 
-test('the account list is what the default opens: slot "account" is the LOCAL_ACCOUNT_WALLET_LIST panel', () => {
-  assert.match(source, /account: 'LOCAL_ACCOUNT_WALLET_LIST',/);
+test('the account list is what the default opens: slot "account" is the ACCOUNT_WALLET_LIST panel', () => {
+  assert.match(source, /account: 'ACCOUNT_WALLET_LIST',/);
 });
 
 test('the wallet uses no browser global for it (the platform boundary: timers are not the device)', () => {

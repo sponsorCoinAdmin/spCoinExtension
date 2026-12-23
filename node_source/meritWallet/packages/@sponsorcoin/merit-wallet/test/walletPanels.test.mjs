@@ -47,7 +47,7 @@ await test('WALLET_PANEL is under ASSET_RADIO_PANELS with its own LOGO and META_
   assert.match(groups, /'WALLET_LOGO': 'WALLET_PANEL',/);
   assert.match(groups, /'WALLET_META_DATA': 'WALLET_PANEL',/);
   assert.match(groups, /'NETWORK_LOGO': 'NETWORK_PANEL',/);
-  assert.match(groups, /'WALLET_LIST_SELECT_PANEL': 'LOCAL_ACCOUNT_WALLET_LIST',/);
+  assert.match(groups, /'WALLET_LIST_SELECT_PANEL': 'ACCOUNT_WALLET_LIST',/);
 });
 
 await test('the BUILT spcoin-common agrees: no panel is named twice and the wallet panel is an ASSET_RADIO_PANELS child (no mutant: this reads dist)', async () => {

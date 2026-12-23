@@ -163,7 +163,7 @@ export async function buildRecipientRows(chainId, baseUrl, caches, forceRefresh 
     }
 }
 // 2026-10-03 — the "browse all known accounts" directory the web app's Send
-// recipient picker opens (FEED_TYPE.REMOTE_ACCOUNT_SEND_LIST, backed by
+// recipient picker opened (the old FEED_TYPE.REMOTE_ACCOUNT_SEND_LIST, now removed, backed by
 // /api/spCoin/accounts — see components/views/RadioOverlayPanels/
 // SendRecipientPanel.tsx and ActiveListPanel.tsx). This package fed Send's
 // recipient list from the chain's recipient directory instead (buildRecipientRows
@@ -205,9 +205,9 @@ export async function buildTokenRows(chainId, baseUrl, caches, forceRefresh = fa
             ({ items } = await fetchTokenList(chainId, { pageSize: TOKEN_LIST_PAGE_SIZE }, { baseUrl }));
         }
         catch (hostedError) {
-            // A host with no hosted app (the extension) has no paged token endpoint: use the same list the shared pickers show (the engine's REMOTE_TOKEN_LIST feed, which reads the bundled
+            // A host with no hosted app (the extension) has no paged token endpoint: use the same list the shared pickers show (the engine's TOKEN_LIST feed, which reads the bundled
             // lists and treats the Hardhat chain as a Base fork), so the Swap pickers match the web app's instead of the three sample rows.
-            const feed = await fetchAndBuildDataList(FEED_TYPE.REMOTE_TOKEN_LIST, chainId);
+            const feed = await fetchAndBuildDataList(FEED_TYPE.TOKEN_LIST, chainId);
             // Same rows, same order as the hosted list: the hosted tokens API drops a token that has no details record and sorts the rest by address; the web picker then lists the native token first,
             // then the spCoins, then the rest in that order.
             const tokens = (feed.tokens ?? [])

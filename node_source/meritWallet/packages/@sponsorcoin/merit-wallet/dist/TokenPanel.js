@@ -20,7 +20,7 @@ import { useWalletData } from './walletData';
 import { loadTokenRecordFromFeed } from './tokenRecordFromFeed';
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('TOKEN_META_DATA', { parent: 'TOKEN_PANEL', defaultVisible: true });
-addPageMapping('REMOTE_TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES', entryOf: 'TOKEN_SELECT_LIST_PANEL' });
+addPageMapping('TOKEN_LIST', { parent: 'ACTIVE_LIST_PANEL', radioGroup: 'ACTIVE_LIST_PANEL_MODES', entryOf: 'TOKEN_SELECT_LIST_PANEL' });
 /**
  * TokenPanel
  * - Single gate: TOKEN_PANEL
@@ -32,7 +32,7 @@ export default function TokenPanel(_props) {
     const vTokenMetaData = usePanelVisible('TOKEN_META_DATA');
     // Specifically "is TOKEN_PANEL's own nested token picker open on top of it", not the shared ASSET_SELECT_LIST_PANEL (the list container every
     // list renders through). isTopOfStack tells a stacked picker apart from a list merely left open behind this panel.
-    const vTokenList = usePanelVisible('REMOTE_TOKEN_LIST');
+    const vTokenList = usePanelVisible('TOKEN_LIST');
     const { closePanel, isTopOfStack } = usePanelTree();
     const fromPanelTree = usePanelTreeOpenSource('TOKEN_PANEL');
     const [sellToken] = useSellTokenContract();

@@ -150,7 +150,7 @@ export default function ConnectedRewardsPanel({ host, extras = {} }) {
                     // the Claim list is built for the account the Rewards pill shows (the picked account, else the active one), not always the active account
                     setStakingListMode({ kind: 'claim', role, account: pickedAccountAddr || undefined });
                     unstakeAllSponsorships();
-                }, onRoleClaim: (role) => void runRewardAction(role, 'claim'), accountSelectContent: extras.accountPicker ? (_jsx(AccountSelectDropDown, { rootId: "REWARDS_ACCOUNT_SELECT_DROP_DOWN", 
+                }, onRoleClaim: (role) => void runRewardAction(role, 'claim'), accountSelectContent: extras.accountPicker ? (_jsx(AccountSelectDropDown, { rootId: "REWARDS_ACCOUNT_SELECT_DROP_DOWN", assetKind: "account", 
                     // 2026-12-02 (owner): this row's picture sat 2px too high and was clipped; only this picker's picture moves
                     iconTopPx: 0, hasEntity: !!activeAccountAddr, address: activeAccountAddr, symbol: pickedAccountAddr ? undefined : activeAccount?.symbol, name: pickedAccountAddr ? undefined : activeAccount?.name, label: "Select Account", copyLabel: "Copy Account Address", showDisplay: ASSET_SELECT_DISPLAY.ICON |
                         ASSET_SELECT_DISPLAY.SYMBOL |

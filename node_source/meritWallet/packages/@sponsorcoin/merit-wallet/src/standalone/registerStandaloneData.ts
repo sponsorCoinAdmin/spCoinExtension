@@ -29,7 +29,7 @@ export function registerStandaloneData(snapshot: StandaloneDataSnapshot): void {
     accountRoles: {
       recipients: listOf('/assets/accounts/recipients/accounts.json'),
       agents: listOf('/assets/accounts/agents/accounts.json'),
-      sponsors: [],
+      sponsors: listOf('/assets/accounts/sponsors/accounts.json'),
     },
     // 2026-12-15 (owner: the token list follows the network): every chain the snapshot has a list for, not a fixed set
     tokenLists: tokenListsFromSnapshot(data),

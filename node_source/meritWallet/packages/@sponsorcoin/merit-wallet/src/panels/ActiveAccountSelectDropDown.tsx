@@ -3,18 +3,18 @@
 // 2026-11-11 (owner): renamed from WalletAccountSelectDropDown: it is the active account's pill. 2026-11-01 (owner request): the wallet header's account pill, as its own dropdown. It replaces AccountSelectDropDown in WalletAccountHeader (the other AccountSelectDropDown uses -- the Send tab, staking, messages -- are untouched).
 //
 // Chevron rule (owner): the chevron points UP when WalletAccountListVisible, DOWN otherwise.
-//   WalletAccountListVisible = the wallet's list panel (ASSET_SELECT_LIST_PANEL) is open AND LOCAL_ACCOUNT_WALLET_LIST, or any panel nested under it (isSubChildOf, spcoin-common), is visible.
+//   WalletAccountListVisible = the wallet's list panel (ASSET_SELECT_LIST_PANEL) is open AND ACCOUNT_WALLET_LIST, or any panel nested under it (isSubChildOf, spcoin-common), is visible.
 // It reads the panel tree itself: the host passes no chevron state, so the pill cannot disagree with what is drawn.
 import React, { useSyncExternalStore } from 'react';
 import { PARENT_OF, isSubChildOf, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { panelNav, engineTrace, useSelectedAccount, buildSpCoinAccount } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountSelectDropDown, ASSET_SELECT_DISPLAY } from '@sponsorcoin/spcoin-panels';
 
-/** LOCAL_ACCOUNT_WALLET_LIST and everything nested under it, any depth. */
+/** ACCOUNT_WALLET_LIST and everything nested under it, any depth. */
 const ACCOUNT_LIST_PANELS: readonly PanelName[] = [
-  'LOCAL_ACCOUNT_WALLET_LIST',
+  'ACCOUNT_WALLET_LIST',
   ...(Object.keys(PARENT_OF) as PanelName[])
-    .filter((id) => isSubChildOf('LOCAL_ACCOUNT_WALLET_LIST', id)),
+    .filter((id) => isSubChildOf('ACCOUNT_WALLET_LIST', id)),
 ];
 
 const readWalletAccountListVisible = (): boolean =>
@@ -70,6 +70,7 @@ export default function ActiveAccountSelectDropDown({ icon, address, symbol, nam
     // 2026-11-11 (owner): extends AccountSelectDropDown (the portable one the other account pills share) instead of sitting on AssetSelectDropDown beside it; what is its own is the id, the chevron rule and the compact header sizes.
     <AccountSelectDropDown
       rootId="WALLET_ACCOUNT_HEADER"
+      assetKind="account"
       hasEntity={Boolean(address)}
       icon={icon}
       symbol={symbol}

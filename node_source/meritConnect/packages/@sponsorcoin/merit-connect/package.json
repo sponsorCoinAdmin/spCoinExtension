@@ -1,6 +1,6 @@
 {
   "name": "@sponsorcoin/merit-connect",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Merit Connect: the protocol one Merit wallet uses to ask another Merit wallet who is connected, for its accounts, and for signatures. No dependencies; the transport (Chrome extension messaging, a web page, a test loopback) is injected.",
   "type": "module",
   "main": "./dist/index.js",

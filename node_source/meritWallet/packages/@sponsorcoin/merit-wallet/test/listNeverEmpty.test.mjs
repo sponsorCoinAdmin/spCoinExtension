@@ -54,7 +54,7 @@ test('a saved child is used only when it is one of the list panels (ACTIVE_LIST_
 });
 
 test('it leaves a trace of what it restored, and from where', () => {
-  assert.equal((effect.match(/engineTrace\('MeritWallet:listChildRestored'/g) || []).length, 3, 'one trace per source: slot, savedChild, default');
+  assert.equal((effect.match(/engineTrace\('MeritWallet:listChildRestored'/g) || []).length, 4, 'one trace per source: slot, savedChild for the Send list, savedChild, default');
 });
 
 test('the account list is what the default opens: slot "account" is the ACCOUNT_WALLET_LIST panel', () => {

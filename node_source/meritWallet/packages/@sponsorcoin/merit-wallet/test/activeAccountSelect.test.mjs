@@ -20,7 +20,7 @@ assert.match(avatar, /!activate && mode === 'ACTIVE_ACCOUNT'/, 'an ACTIVE_ACCOUN
 console.log('PASS ActiveAccountSelectDropDown activates then delegates; AccountSelectDropDown never activates');
 
 // 2026-11-11 (owner): a right click on the avatar opens ACCOUNT_PANEL for that account, without making it active; ActiveAccountSelectDropDown hands it to AccountSelectDropDown
-assert.match(hosted, /requestAccountDetail\(address\)/, 'the generic dropdown asks the wallet to open the account details');
+assert.match(hosted, /requestAccountDetail\(address(, undefined, setAccountType)?\)/, 'the generic dropdown asks the wallet to open the account details');
 assert.match(hosted, /openAccountComponent\(\{ account: recipientAccount, mode, activate: false/, 'with no wallet it falls back without activating');
 assert.match(active, /onIconContextMenu=\{onIconContextMenu \? \(\) => onIconContextMenu\(address \?\? ''\) : undefined\}/, 'the active pill passes the right click to AccountSelectDropDown');
 assert.match(read('MeritWallet.tsx'), /registerAccountDetailOpener\(\(address\) => openAccountDetailRef\.current\(address\)\)/, 'the wallet registers how it opens an account');

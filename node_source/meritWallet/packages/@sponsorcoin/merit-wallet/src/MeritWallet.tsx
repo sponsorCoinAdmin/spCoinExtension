@@ -148,6 +148,7 @@ import type { AuthenticationType } from './auth/authenticationType';
 import { PersistedTimeoutPicker } from './walletConfigPanelProps';
 import { DebugBugButton, DebugConfigSection, useDebugRuntime } from './debug/DebugBug';
 import { installRpcGate } from './platform/rpcGateDevice';
+import { afterDelay, picturesStillLoading } from './platform/panelScroll';
 
 // 2026-12-14 (name-keyed panel system): this component's panels register themselves once, at module level. The meta carries each panel's rules (parent, tab, overlay, stack).
 addPageMapping('ASSET_SELECT_LIST_PANEL', { parent: 'WALLET_RADIO_PANELS', overlay: true, stackComponent: true, radioGroup: 'MAIN_RADIO_OVERLAY_PANELS' });
@@ -3639,7 +3640,7 @@ function MeritWalletInner({
       const seq = (clickSeqRef.current += 1); const chain: string[] = []; for (let n: HTMLElement | null = target; n && chain.length < 5; n = n.parentElement) if (n.id) chain.push(n.id);
       const control = target.closest?.('button,[role=button],a,[role=tab],[role=radio]') as HTMLElement | null;
       engineTrace('click:seen', { n: seq, type: event.type, button: mouse.button, tag: target.tagName, text: String(control?.getAttribute('aria-label') ?? control?.textContent ?? target.getAttribute?.('alt') ?? '').trim().slice(0, 40), src: String(target.getAttribute?.('src') ?? '').replace(/^.*\/assets\//, '/assets/').slice(0, 80), idsAbove: chain.join(' < '), stackBefore: stackNamesRef.current.slice(-3).join(' > ') });
-      window.setTimeout(() => { const loading = Array.from(document.images).filter((img) => !img.complete && img.getAttribute('src') && img.offsetWidth > 0).length; engineTrace('click:after', { n: seq, type: event.type, stackNow: stackNamesRef.current.slice(-3).join(' > '), depth: stackNamesRef.current.length, picturesStillLoading: loading }); }, 700);
+      afterDelay(700, () => { engineTrace('click:after', { n: seq, type: event.type, stackNow: stackNamesRef.current.slice(-3).join(' > '), depth: stackNamesRef.current.length, picturesStillLoading: picturesStillLoading() }); });
     };
     element.addEventListener('click', record, true);
     element.addEventListener('contextmenu', record, true);

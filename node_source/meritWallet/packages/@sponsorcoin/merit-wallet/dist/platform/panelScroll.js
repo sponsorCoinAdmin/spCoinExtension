@@ -33,3 +33,9 @@ export function watchRootZoom(onChange) {
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     return () => watcher.disconnect();
 }
+/** How many visible pictures of the page are still loading (a click trace line reports it); the page is read here, not in the component. */
+export function picturesStillLoading() {
+    return Array.from(document.images).filter((img) => !img.complete && img.getAttribute('src') && img.offsetWidth > 0).length;
+}
+/** Runs `run` after `ms` milliseconds (the click trace's follow-up line). */
+export function afterDelay(ms, run) { window.setTimeout(run, ms); }

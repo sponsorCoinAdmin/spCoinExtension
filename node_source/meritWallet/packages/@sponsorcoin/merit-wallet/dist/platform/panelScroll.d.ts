@@ -6,3 +6,7 @@ export declare function watchPanelScroll(onScroll: () => void): () => void;
 export declare function scrollNearestPanelBy(element: HTMLElement | null, delta: number): void;
 /** Calls back when the page's root style changes (the display size / zoom is set there); `zoom` is its current value. Returns how to stop. */
 export declare function watchRootZoom(onChange: (zoom: string) => void): () => void;
+/** How many visible pictures of the page are still loading (a click trace line reports it); the page is read here, not in the component. */
+export declare function picturesStillLoading(): number;
+/** Runs `run` after `ms` milliseconds (the click trace's follow-up line). */
+export declare function afterDelay(ms: number, run: () => void): void;

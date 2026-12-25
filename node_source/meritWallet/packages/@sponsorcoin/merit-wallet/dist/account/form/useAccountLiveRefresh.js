@@ -15,8 +15,15 @@ export function useAccountLiveRefresh({ address, resolveAvatar, baselineData, fo
     useEffect(() => {
         if (!address || !resolveAvatarRef.current)
             return undefined;
-        return platform.onImageCacheUpdated?.(() => void resolveAvatarRef.current?.(address).then((src) => { if (src)
-            setServerLogoURL(src); }));
+        // 2026-12-24 (owner: the picture's address changed in the middle of showing): the cache announces every picture it stores; only the one for THIS account may change the address shown. Each cache write used to set the address to the cache's own answer (a data copy), a new address under the eye.
+        return platform.onImageCacheUpdated?.(((event) => {
+            const changed = event?.detail?.url;
+            if (changed && !changed.toLowerCase().includes(address.toLowerCase()))
+                return;
+            engineTrace('accountForm: avatar read again, the cache announced this account', { address: address.slice(0, 8), announced: String(changed ?? '').slice(-60) });
+            void resolveAvatarRef.current?.(address).then((src) => { if (src)
+                setServerLogoURL(src); });
+        }));
     }, [address, platform, setServerLogoURL]);
     // the record again when the record cache changes; what the person has typed is never replaced: only a form with no edits takes the new record
     useEffect(() => {

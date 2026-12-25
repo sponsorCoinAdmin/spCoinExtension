@@ -45,7 +45,7 @@ import {
   reportFeedError,
   type IconCacheStorage,
 } from '@sponsorcoin/spcoin-feeds/shared';
-import { fetchAndBuildDataList, isSpCoin } from '@sponsorcoin/spcoin-exchange-engine';
+import { engineTrace, fetchAndBuildDataList, isSpCoin } from '@sponsorcoin/spcoin-exchange-engine';
 import { FEED_TYPE } from '@sponsorcoin/spcoin-common/context';
 import type { AssetListEntry } from '@sponsorcoin/spcoin-panels';
 
@@ -110,11 +110,34 @@ function buildMeritWalletIconCaches(storage: IconCacheStorage) {
     if (!response.ok) throw new Error(`Request failed with ${response.status}`);
     return response.blob();
   }, 'wallet', storage);
+  // 2026-12-24 (owner: "put logging into every cache request, this is an issue"): every call into the image cache and every network fetch it makes is traced with its address, how long it took and what came back (a stored copy is fast, a fetch is slow)
+  const shortUrl = (u: unknown): string => String(u ?? '').replace(/^.*\/assets\//, '/assets/').slice(0, 100);
+  const callSeq = { n: 0 };
+  // the preload asks the cache for hundreds of list pictures; only calls within 20 s of the person's last click are traced, or they would fill the 150-line trace
+  // 2026-12-24 (owner: "put a debug line when there is a cache request, for sure"): EVERY cache call and fetch is kept, with no click window, in its own list (dump section imageCacheLog, newest 1500), apart from the 150-line trace
+  const keep = (line: string): void => { const g = globalThis as { __meritCacheLog?: string[] }; const list = (g.__meritCacheLog ??= []); list.push(`${new Date().toISOString().slice(11, 23)} ${line}`); if (list.length > 1500) list.shift(); };
+  const recent = (): boolean => Date.now() - Number((globalThis as { __meritLastClickAt?: number }).__meritLastClickAt ?? 0) < 20000;
+  const traced = <F extends (...args: any[]) => Promise<string | undefined>>(kind: string, section: F): F => {
+    const wrapped = ((url: string, baseUrl: string, force?: boolean) => {
+      const n = (callSeq.n += 1); const t0 = performance.now();
+      keep(`call #${n} ${kind} ${shortUrl(url)}${force ? ' FORCE' : ''}`);
+      if (!recent()) return section(url, baseUrl, force).then((answer) => { keep(`answer #${n} ${kind} ${Math.round(performance.now() - t0)} ms ${answer ? (String(answer).startsWith('data:') ? `data ${String(answer).length} chars` : shortUrl(answer)) : 'none'}`); return answer; }, (error) => { keep(`FAILED #${n} ${kind} ${Math.round(performance.now() - t0)} ms ${String((error as Error)?.message ?? error)}`); throw error; });
+      engineTrace('cache:call', { n, kind, url: shortUrl(url), force: !!force });
+      return section(url, baseUrl, force).then((answer) => { keep(`answer #${n} ${kind} ${Math.round(performance.now() - t0)} ms ${answer ? (String(answer).startsWith('data:') ? `data ${String(answer).length} chars` : shortUrl(answer)) : 'none'}`); engineTrace('cache:answer', { n, kind, url: shortUrl(url), ms: Math.round(performance.now() - t0), result: answer ? (String(answer).startsWith('data:') ? `data ${String(answer).length} chars` : shortUrl(answer)) : 'none' }); return answer; }, (error) => { engineTrace('cache:failed', { n, kind, url: shortUrl(url), ms: Math.round(performance.now() - t0), error: String((error as Error)?.message ?? error) }); throw error; });
+    }) as unknown as F;
+    return Object.assign(wrapped, section);
+  };
+  const tracedFetch = <A extends unknown[]>(kind: string, fetcher: (url: string, ...rest: A) => Promise<Blob>) => async (url: string, ...rest: A): Promise<Blob> => {
+    keep(`fetch start ${kind} ${shortUrl(url)}`);
+    if (!recent()) { const t1 = performance.now(); try { const blob = await fetcher(url, ...rest); keep(`fetch done ${kind} ${Math.round(performance.now() - t1)} ms ${blob.size} bytes ${shortUrl(url)}`); return blob; } catch (error) { keep(`fetch FAILED ${kind} ${Math.round(performance.now() - t1)} ms ${shortUrl(url)}`); throw error; } }
+    const t0 = performance.now(); engineTrace('cache:fetch start', { kind, url: shortUrl(url) });
+    try { const blob = await fetcher(url, ...rest); engineTrace('cache:fetch done', { kind, url: shortUrl(url), ms: Math.round(performance.now() - t0), bytes: blob.size }); return blob; } catch (error) { engineTrace('cache:fetch failed', { kind, url: shortUrl(url), ms: Math.round(performance.now() - t0), error: String((error as Error)?.message ?? error) }); throw error; }
+  };
   return {
-    getCachedNetworkIconDataUrl: createIconCache('spcoin_network_icon_cache', fetchNetworkIconBlob, 'network', storage),
-    getCachedAccountIconDataUrl: createIconCache('spcoin_account_icon_cache', fetchAccountAvatarBlob, 'account', storage),
-    getCachedTokenIconDataUrl: createIconCache('spcoin_token_icon_cache', fetchTokenIconBlob, 'token', storage),
-    getCachedWalletIconDataUrl: wallets,
+    getCachedNetworkIconDataUrl: traced('network', createIconCache('spcoin_network_icon_cache', tracedFetch('network', fetchNetworkIconBlob as any) as any, 'network', storage)),
+    getCachedAccountIconDataUrl: traced('account', createIconCache('spcoin_account_icon_cache', tracedFetch('account', fetchAccountAvatarBlob as any) as any, 'account', storage)),
+    getCachedTokenIconDataUrl: traced('token', createIconCache('spcoin_token_icon_cache', tracedFetch('token', fetchTokenIconBlob as any) as any, 'token', storage)),
+    getCachedWalletIconDataUrl: traced('wallet', wallets),
   };
 }
 

@@ -7,7 +7,7 @@
 import { signInForToken } from '../signIn';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
-import { deleteRoleRecord, getAccountLogoURL, loadAccountRecord, saveAccountLogo, saveAccountRecord, saveRoleLogo, saveRoleRecord, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
+import { deleteRoleRecord, getAccountLogoURL, loadAccountRecord, peekAccountProfile, saveAccountLogo, saveAccountRecord, saveRoleLogo, saveRoleRecord, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
 import { DEFAULT_ACCOUNT_LOGO_URL, EMPTY_FORM_DATA, FORM_ERROR_FOCUS_ORDER, FORM_FIELDS, ensureAbsoluteAssetURL, getAbsoluteFieldError, getFieldTooLargeMessage, isValidEmail, isValidWebsite, normalizeAddress, EMPTY_ROLE_META, shouldBlockAdditionalInput, trimForm, trimRoleMeta, withCacheBust, } from './formHelpers';
 import { useAccountFormDerivedState } from './useAccountFormDerivedState';
 import { useAccountLiveRefresh } from './useAccountLiveRefresh';
@@ -30,13 +30,21 @@ function accountFormDataFromRecord(record) {
     };
 }
 /** The record's logo as an absolute URL (the default logo when it has none). */
-function recordLogoURL(record) {
-    return ensureAbsoluteAssetURL(String(record?.logoURL ?? DEFAULT_ACCOUNT_LOGO_URL));
+// 2026-12-24 (owner; dump: a bare 'Unnamed Account' record with no picture replaced the starting avatar with the embedded Anonymous one, and the real one came 20 s later): a record with no picture of its own is drawn from the account's standard avatar address; its small file is tried, and Anonymous shows only when that file is confirmed missing.
+function recordLogoURL(record, address) {
+    const own = String(record?.logoURL ?? '').trim();
+    const standard = address ? getAccountLogoURL(address) : '';
+    return ensureAbsoluteAssetURL(own && own !== DEFAULT_ACCOUNT_LOGO_URL ? own : standard || DEFAULT_ACCOUNT_LOGO_URL);
 }
 const lastLogos = new Map();
 // Refresh forgets the remembered pictures, so a changed picture shows
 registerCache('account.lastLogos', () => lastLogos.clear());
 const lastLogoOf = (address) => lastLogos.get(String(address ?? '').trim().toLowerCase());
+// 2026-12-24 (owner: the account panel opens on the grey silhouette, then the picture arrives late): the account's own picture is usually already held by the account store (the wallet list read it), so the panel starts from it, never from the default
+// 2026-12-24 (owner: the panel opens showing Anonymous.png instead of the account's small avatar; replace Anonymous with the small avatar and do not load Anonymous first): with nothing held, the panel starts from the account's own standard avatar address (its SMALL file is drawn and is the one the preload warmed); Anonymous only appears if that picture is confirmed missing.
+const heldLogoOf = (address) => { if (!address)
+    return undefined; const url = peekAccountProfile(address)?.logoURL; if (url && !/\/(recipients|agents)\//i.test(url) && url !== DEFAULT_ACCOUNT_LOGO_URL)
+    return url; const standard = getAccountLogoURL(address); return standard && standard !== DEFAULT_ACCOUNT_LOGO_URL ? standard : undefined; };
 const rememberLogo = (address, url) => {
     const key = String(address ?? '').trim().toLowerCase();
     if (key && url && url !== DEFAULT_ACCOUNT_LOGO_URL)
@@ -62,8 +70,10 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     const [invalidAddressPopupPreviousAddress, setInvalidAddressPopupPreviousAddress] = useState(null);
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty-string logoURL is not a usable URL and should fall back too, same as unset
     // 2026-12-21: a screen that is shown again (Back from a list) starts from the picture this account last showed, not the default silhouette; nothing else would set it again when the saved record has not changed
-    const [serverLogoURL, setServerLogoURL] = useState(initialLogoURL || lastLogoOf(targetAddress) || DEFAULT_ACCOUNT_LOGO_URL);
+    const [serverLogoURL, setServerLogoURL] = useState(initialLogoURL || lastLogoOf(targetAddress) || heldLogoOf(targetAddress) || DEFAULT_ACCOUNT_LOGO_URL);
     useEffect(() => { rememberLogo(targetAddress, serverLogoURL); }, [targetAddress, serverLogoURL]);
+    // 2026-12-24 (owner: add debugging): which picture the panel started from and why (the ladybug dump prints it)
+    useEffect(() => { engineTrace('accountForm:startPicture', { address: targetAddress, fromCaller: initialLogoURL ?? '(none)', lastShown: lastLogoOf(targetAddress) ?? '(none)', held: heldLogoOf(targetAddress) ?? '(none)', showing: String(serverLogoURL).replace(/^.*\/assets\//, '/assets/').slice(0, 90) }); }, [targetAddress]);
     const initialLogoURLRef = useRef(initialLogoURL);
     const logoFileInputRef = useRef(null);
     const descriptionTextareaRef = useRef(null);
@@ -119,7 +129,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     // When the target account changes, immediately show the known logo rather than
     // keeping the previous account's logo while hydrateAccount fetches the new one.
     useEffect(() => {
-        const known = initialLogoURLRef.current;
+        const known = initialLogoURLRef.current || heldLogoOf(initialAccountAddress);
         if (known)
             setServerLogoURL(known);
     }, [initialAccountAddress]);
@@ -155,7 +165,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             setBaselineData(loaded);
             setErrors({});
             setLogoFile(null);
-            showServerLogo(withCacheBust(recordLogoURL(record)), normalizedAddress);
+            // 2026-12-24 (owner: the picture loads about 4 times): a READ shows the address the record gives, as it is (its own ?v= is the file's time stamp). withCacheBust added a new time to it on every read, so every read was a new address and the browser fetched the same picture again.
+            showServerLogo(recordLogoURL(record, normalizedAddress), normalizedAddress);
         };
         let shownKey = null;
         try {
@@ -185,7 +196,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
                 engineTrace('accountForm:forcedRead', { address: normalizedAddress.slice(0, 8), name: fresh.name, symbol: fresh.symbol, website: fresh.website });
                 setFormData((current) => (JSON.stringify(current) === shownKey ? fresh : current));
                 setBaselineData(fresh);
-                showServerLogo(withCacheBust(recordLogoURL(record)), normalizedAddress);
+                showServerLogo(recordLogoURL(record, normalizedAddress), normalizedAddress);
             }
         }
         catch (error) {
@@ -312,7 +323,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             const record = (await loadAccountRecord(normalizedAddress, {
                 forceRefresh: true,
             }));
-            const resolvedLogoURL = recordLogoURL(record);
+            const resolvedLogoURL = recordLogoURL(record, normalizedAddress);
             const loaded = accountFormDataFromRecord(record);
             setPublicKey(normalizedAddress);
             setResolvedAccountAddress(normalizedAddress);
@@ -321,7 +332,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             setBaselineData(loaded);
             setErrors({});
             setLogoFile(null);
-            showServerLogo(withCacheBust(resolvedLogoURL), normalizedAddress);
+            showServerLogo(resolvedLogoURL, normalizedAddress);
         }
         catch {
             setPublicKey(normalizedAddress);

@@ -6,6 +6,9 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { walletImageStyle } from '@sponsorcoin/spcoin-common/styles';
 
 const RETRY_WAIT_MS = 600;
+// 2026-12-23 (owner: the login art is embedded, so it must not wait): an embedded picture (a data address) and any address already loaded once are shown on the first paint, with no promise and no empty box.
+const loadedOnce = new Set<string>();
+const isEmbedded = (src: string): boolean => src.startsWith('data:');
 
 /** Resolves with the address once the browser has the image; rejects when it cannot be loaded. Always settles. */
 export function loadImage(src: string): Promise<string> {
@@ -47,13 +50,18 @@ export function MissingImageIcon({ size = 48 }: { size?: number }) {
 
 export default function WalletImage({ src, alt, style }: { src: string; alt: string; style?: CSSProperties }) {
   const [state, setState] = useState<{ src: string; ok: string | null } | undefined>(undefined);
+  const [brokeNow, setBrokeNow] = useState<string | undefined>(undefined);
+  const instant = (isEmbedded(src) || loadedOnce.has(src)) && brokeNow !== src;
   useEffect(() => {
+    if (instant) return undefined;
     let live = true;
-    void loadImageWithRetry(src).then((ok) => { if (live) setState({ src, ok }); });
+    void loadImageWithRetry(src).then((ok) => { if (ok) loadedOnce.add(src); if (live) setState({ src, ok }); });
     return () => { live = false; };
-  }, [src]);
+  }, [src, instant]);
+  // 2026-12-24 (code review): a picture that loaded once can later be gone; it then drops out of the instant path and goes through the retry and missing-image icon like any other
+  if (instant) return <img src={src} alt={alt} style={style} onError={() => { loadedOnce.delete(src); setBrokeNow(src); }} />;
   const settled = state?.src === src ? state : undefined;
   if (settled?.ok) return <img src={settled.ok} alt={alt} style={style} />;
   // still loading: an empty box of the same shape; failed: the missing-image icon
-  return <div style={walletImageStyle.missingBox}>{settled ? <MissingImageIcon /> : <div role="status" aria-label="Loading" style={walletImageStyle.loadingSpinner} />}</div>;
+  return <div style={walletImageStyle.missingBox}>{settled ? <MissingImageIcon /> : null}</div>;
 }

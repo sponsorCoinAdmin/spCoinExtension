@@ -9,6 +9,11 @@ import { mountMeritExtension, WALLET_TYPE } from '@meritWallets/meritExtension';
 import { TestAccountsSection, createBrowserTestAccounts } from '@meritWallets/meritDevSite';
 import { AuthenticationType } from '@sponsorcoin/merit-wallet';
 import snapshot from '@sponsorcoin/spcoin-data/bundledFeedData.json';
+import { installServerPictures } from './src/serverPictures';
+import { getServerUrl } from './src/openTargetStorage';
+
+// 2026-12-12 (data centralization, row C5): account avatars and chain/token logos come from the server, not from the extension's files (src/serverPictures.ts)
+installServerPictures(getServerUrl);
 
 // the same debug capture as the other wallets (errors, warnings, the engine's trace, storage names) goes into the ladybug dump (Ctrl+Alt+B), plus an `extension` section that says what this page is
 installDebugCapture();

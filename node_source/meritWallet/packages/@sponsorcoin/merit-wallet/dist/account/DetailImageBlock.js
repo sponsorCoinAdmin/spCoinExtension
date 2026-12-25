@@ -18,7 +18,7 @@ import { useAvatarPreviewSize } from './form/useAvatarPreviewSize';
 import { imageContentBox } from './form/imageContentBox';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
 import { panelScrolledBy, scrollNearestPanelBy, watchPanelScroll } from '../platform/panelScroll';
-import { useCachedImage } from '../refresh/refreshReact';
+import { useCachedImage, useLargePicture } from '../refresh/refreshReact';
 /** 2026-12-08 (owner: the picture and its buttons must always fit the screen): the picture is as wide as the screen gives it (2px at each side, so no practical width cap) and is made smaller only when its height, with the button row under it, would not fit. */
 const MAX_PICTURE_WIDTH = 4000;
 /** 2026-12-10 (owner): the smallest picture is 100 REAL px (it was 120 earlier the same day) (what the person sees on the screen's CSS scale), not 120 of the wallet's zoomed px; one minimum for both the window fit and the scroll shrink. */
@@ -26,7 +26,8 @@ const MIN_PICTURE_WIDTH = 100;
 /** The smallest picture when even that does not fit (the panel scrolls then). */
 const OVERFLOW_MIN_PICTURE_WIDTH = MIN_PICTURE_WIDTH;
 export default function DetailImageBlock({ id, last, logoPreviewSrc, previewAlt = 'Logo preview', connected, viewOnly, isEditMode, inputLocked, previewButtonLabel, loadingInputMessage, isLoading, logoFileInputRef, onFileChange, hideUpload = false, toggleLabel, actionButton, compactButton, compactStyle, imageKind, fitImageShape = true, imageBuffer, toggleOn, onToggle, sectionBottomBuffer, resizeSignal, }) {
-    const previewSrc = useCachedImage(logoPreviewSrc, imageKind);
+    // 2026-12-24: the small picture (already cached) shows at once; the large original replaces it when it has loaded
+    const previewSrc = useLargePicture(logoPreviewSrc, imageKind, useCachedImage(logoPreviewSrc, imageKind));
     // the ladybug dump says what picture address this block was given and what it shows
     useEffect(() => {
         engineTrace(`${id}:picture`, { given: logoPreviewSrc || '(empty)', shown: previewSrc.slice(0, 60), kind: imageKind ?? 'none' });

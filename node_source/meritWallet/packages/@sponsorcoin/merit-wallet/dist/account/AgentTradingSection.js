@@ -4,6 +4,7 @@
 // Saving is signed by the agent account itself (the account service refuses anyone else); a key is never shown back, only whether one is saved.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import React, { useEffect, useState } from 'react';
 import { AGENT_FEE_MAX_RATE, AGENT_FEE_STEP } from '@sponsorcoin/spcoin-common/agent';
 import { accountTableStyle, agentRowsStyle, ensureWalletPlaceholderCss, WALLET_PLACEHOLDER_CLASS } from '@sponsorcoin/spcoin-common/styles';
@@ -122,7 +123,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
         return _jsx("div", { style: accountTableStyle.wideRow(zebra), children: content }, key);
     };
     // the small "i" notation above the end of a label; pressing it shows or hides its note
-    const infoMark = (id, label, isOpen, toggle) => (_jsx("button", { type: "button", id: id, "aria-label": label, title: label, onClick: toggle, style: agentRowsStyle.infoButton, children: _jsx("img", { src: "/assets/miscellaneous/info.png", alt: "", width: 7.7, height: 7.7, style: agentRowsStyle.infoImage(isOpen) }) }));
+    const infoMark = (id, label, isOpen, toggle) => (_jsx("button", { type: "button", id: id, "aria-label": label, title: label, onClick: toggle, style: agentRowsStyle.infoButton, children: _jsx("img", { src: STATIC_INFO_ICON_URL, alt: "", width: 7.7, height: 7.7, style: agentRowsStyle.infoImage(isOpen) }) }));
     return (_jsxs("div", { style: accountTableStyle.contents, id: "agent-trading-section", children: [_jsxs("div", { style: agentRowsStyle.feeHeader((rowNo++ % 2 === 0 ? 'a' : 'b')), children: [_jsxs("span", { style: agentRowsStyle.feeTitle, children: ["Trading Fee Management", infoMark('AGENT_FEE_INFO', 'About trading fees', infoOpen, () => setInfoOpen((o) => !o))] }), _jsxs("span", { style: agentRowsStyle.feeChoices, children: [_jsx(RadioRow, { toggle: true, label: "Zero X", name: "agent-fee-engine", value: "zeroX", active: engine === 'zeroX', title: "Show the Zero X trading fee rows", onSelect: () => { setEngine(engine === 'zeroX' ? null : 'zeroX'); setFeeInfoOpen(false); } }), _jsx(RadioRow, { toggle: true, label: "1Inch", name: "agent-fee-engine", value: "oneInch", active: engine === 'oneInch', title: "Show the 1inch trading fee rows", onSelect: () => { setEngine(engine === 'oneInch' ? null : 'oneInch'); setFeeInfoOpen(false); } })] })] }, "switches"), infoOpen ? wide('note', _jsx("div", { style: agentRowsStyle.note, children: "Everything here is optional. Anything left empty uses the platform's key and fee." })) : null, ENGINES.filter(({ id }) => id === engine).map(({ id, label }) => {
                 const hasKey = id === 'zeroX' ? view?.hasZeroXKey : view?.hasOneInchKey;
                 const err = depositError(id);

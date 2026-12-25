@@ -4,6 +4,7 @@
 // Saving is signed by the agent account itself (the account service refuses anyone else); a key is never shown back, only whether one is saved.
 'use client';
 
+import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import React, { useEffect, useState } from 'react';
 import { AGENT_FEE_MAX_RATE, AGENT_FEE_STEP, type AgentFieldsUpdate, type AgentPublicView } from '@sponsorcoin/spcoin-common/agent';
 import { accountTableStyle, agentRowsStyle, ensureWalletPlaceholderCss, WALLET_PLACEHOLDER_CLASS, type TableZebra } from '@sponsorcoin/spcoin-common/styles';
@@ -149,7 +150,7 @@ export default function AgentTradingSection({ address, editable, signIn, activeA
   // the small "i" notation above the end of a label; pressing it shows or hides its note
   const infoMark = (id: string, label: string, isOpen: boolean, toggle: () => void) => (
     <button type="button" id={id} aria-label={label} title={label} onClick={toggle} style={agentRowsStyle.infoButton}>
-      <img src="/assets/miscellaneous/info.png" alt="" width={7.7} height={7.7} style={agentRowsStyle.infoImage(isOpen)} />
+      <img src={STATIC_INFO_ICON_URL} alt="" width={7.7} height={7.7} style={agentRowsStyle.infoImage(isOpen)} />
     </button>
   );
   return (

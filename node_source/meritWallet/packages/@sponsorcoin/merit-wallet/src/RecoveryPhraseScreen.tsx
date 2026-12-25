@@ -5,6 +5,7 @@
 // (security/secretClearing.ts), and Continue stays available then (the wallet already exists; the phrase can be shown again in Security with the password).
 'use client';
 
+import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { useState } from 'react';
 import { recoveryPhraseStyle, walletPartClass, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
@@ -63,7 +64,7 @@ export default function RecoveryPhraseScreen({ recoveryPhrase, recoveryCode, onC
           <span style={recoveryPhraseStyle.titleWithInfo}>
             Your Secret Recovery Phrase
             <button type="button" id="WALLET_ONBOARDING_PHRASE_INFO" aria-label="About the Secret Recovery Phrase" title={infoText} onClick={() => setInfoOpen((open) => !open)} style={recoveryPhraseStyle.infoMark}>
-              <img src="/assets/miscellaneous/info.png" alt="" width={14} height={14} style={recoveryPhraseStyle.infoImage(infoOpen)} />
+              <img src={STATIC_INFO_ICON_URL} alt="" width={14} height={14} style={recoveryPhraseStyle.infoImage(infoOpen)} />
             </button>
           </span>
         }

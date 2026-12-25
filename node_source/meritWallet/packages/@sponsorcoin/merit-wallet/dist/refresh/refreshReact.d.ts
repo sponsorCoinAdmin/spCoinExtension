@@ -16,6 +16,12 @@ export declare const ImageCacheContext: React.Context<{
 } | undefined>;
 export type CachedImageKind = 'account' | 'token' | 'network' | 'wallet';
 export declare function useCachedImage(src: string, kind: CachedImageKind | undefined): string;
+/**
+ * 2026-12-24 (owner: the Add Account picture is blurry; "load the small, which we already have, and then the large"): the icon caches keep only the SMALL file (64 px), which is right for a list row but soft in a detail panel that draws the picture at 300+ px.
+ * A detail panel shows the small picture at once (already in the cache: no new request), then this loads the original (large) file once, in the background, and swaps it in when it has arrived. A failed or missing large file keeps the small one.
+ * `small` is what useCachedImage answered; `src` is the picture's address as the record gives it.
+ */
+export declare function useLargePicture(src: string, kind: CachedImageKind | undefined, small: string): string;
 /** MeritWallet's: make the tree available to everything inside, and refresh it each time the host's refresh token changes (not on the first render). */
 export declare function RefreshTreeProvider({ tree, refreshToken, onDone, children }: {
     tree: RefreshTree;

@@ -18,7 +18,7 @@ import { useAvatarPreviewSize } from './form/useAvatarPreviewSize';
 import { imageContentBox, type ImageContentBox } from './form/imageContentBox';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
 import { panelScrolledBy, scrollNearestPanelBy, watchPanelScroll } from '../platform/panelScroll';
-import { useCachedImage, type CachedImageKind } from '../refresh/refreshReact';
+import { useCachedImage, useLargePicture, type CachedImageKind } from '../refresh/refreshReact';
 
 /** What a screen decides about its picture; everything else (the limits, the boundary, the toggle's state) is the layout's. */
 export interface DetailAvatarProps {
@@ -96,7 +96,8 @@ export default function DetailImageBlock({
   sectionBottomBuffer,
   resizeSignal,
 }: DetailImageBlockProps) {
-  const previewSrc = useCachedImage(logoPreviewSrc, imageKind);
+  // 2026-12-24: the small picture (already cached) shows at once; the large original replaces it when it has loaded
+  const previewSrc = useLargePicture(logoPreviewSrc, imageKind, useCachedImage(logoPreviewSrc, imageKind));
   // the ladybug dump says what picture address this block was given and what it shows
   useEffect(() => {
     engineTrace(`${id}:picture`, { given: logoPreviewSrc || '(empty)', shown: previewSrc.slice(0, 60), kind: imageKind ?? 'none' });

@@ -112,7 +112,7 @@ import { parseDecimalAmount } from './swap/parseDecimalAmount';
 import { useTransactionReceipt } from './receipt/useTransactionReceipt';
 import { ActiveAccountProfileContext } from './swap/activeAccountProfile';
 import ConnectedAgentSelectDropDown from './AgentSelectDropDown';
-import { useNativeToken, useFeedPrefetch } from '@sponsorcoin/spcoin-exchange-engine';
+import { useNativeToken, useFeedPrefetch, recentAccountsStore } from '@sponsorcoin/spcoin-exchange-engine';
 // parseDecimalAmount (decimal text -> bigint, an empty box is 0) lives in ./swap/parseDecimalAmount.ts.
 // 2026-09-21, Path A ("single source of truth") — the 5-tab strip's own
 // real panel-tree ids, all confirmed members of RADIO_PANEL_GROUPS'
@@ -281,7 +281,11 @@ function toChecksumAddress(address) {
 // not a generic feed.
 // 2026-12-22 (owner): the Send recipient's picture knows whether the chosen account is a recipient, an agent or a sponsor (from its saved roles), so a click opens the right account detail; with no saved role it stays a recipient
 function RoleRecipientAvatar(props) {
-    const mode = useRoleAccountMode(props.address, 'RECIPIENT_ACCOUNT');
+    const roleMode = useRoleAccountMode(props.address, 'RECIPIENT_ACCOUNT');
+    // 2026-12-24 (owner: the hover must name the type the account was picked as: SPONSOR / RECIPIENT / AGENT ACCOUNT): the type chosen in the picker is kept per address (the Recents record); it wins over the saved roles, which stay the fallback
+    React.useSyncExternalStore(recentAccountsStore.subscribe, recentAccountsStore.getSnapshot, recentAccountsStore.getSnapshot);
+    const picked = props.address ? recentAccountsStore.getType('sendRecipient', props.address) : undefined;
+    const mode = picked === 'sponsor' ? 'SPONSOR_ACCOUNT' : picked === 'agent' ? 'AGENT_ACCOUNT' : picked === 'recipient' ? 'RECIPIENT_ACCOUNT' : roleMode;
     return React.createElement(AccountAvatar, { ...props, mode });
 }
 const LIST_PANEL_ID_FOR_MODE = {
@@ -641,6 +645,12 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             openPanel(TAB_PANEL_IDS.CONFIG, 'MeritWallet:hotkey:ctrl+alt+s');
         });
     }, [imagePlatform, walletLocked, openPanel]);
+    // 2026-12-24 (owner): Ctrl+Alt+L logs off, the same as the Config tab's Log off button. Nothing happens while the wallet is already locked.
+    React.useEffect(() => {
+        if (walletLocked || !onConfigLogoff)
+            return undefined;
+        return imagePlatform.onHotkey?.('ctrl+alt+l', () => onConfigLogoff());
+    }, [imagePlatform, walletLocked, onConfigLogoff]);
     useEffect(() => imagePlatform.onImageCacheUpdated?.(() => setImageVersion((n) => n + 1)), [imagePlatform]);
     // 2026-11-20 (owner request, Import Network): a network added by hand joins the list at once
     useEffect(() => subscribeCustomNetworks(() => setImageVersion((n) => n + 1)), []);
@@ -2033,7 +2043,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                     : undefined),
         })),
     }));
-    const networkRowsSource = resolvedNetworkRows ?? SAMPLE_NETWORK_ROWS;
+    // 2026-12-24 (owner: the header flashed "ETH | Ethereum eth-mainnet" with a red ? before the real chain): a host that gave a chainId is loading the real list, so no SAMPLE row stands in for it (an empty pill, not a wrong network); a host with no chainId still gets the samples.
+    const networksLoading = resolvedNetworkRows === undefined && chainId != null;
+    const networkRowsSource = resolvedNetworkRows ?? (networksLoading ? [] : SAMPLE_NETWORK_ROWS);
     // The sample fallback's own testnet marker was always just the 'hardhat'
     // id (never a real isTestnet field) — preserved exactly for that path;
     // real (explicit or self-fetched) networkRows use the real isTestnet flag
@@ -2937,6 +2949,10 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // 2026-12-21 (owner, Android): a long press on a picture made Chrome show its own "Open image in new tab" menu on top of the panel the long press opened.
     // The browser menu is the default action of the `contextmenu` event on an <img>; cancel it for pictures only. No stopPropagation, so the wallet's own onContextMenu handlers still run.
     const frameCleanup = React.useRef(undefined);
+    const clickSeqRef = React.useRef(0);
+    const lastClickAt = React.useRef(0);
+    const stackNamesRef = React.useRef([]);
+    stackNamesRef.current = (displayStackIds ?? []).map(String);
     const frameRef = React.useCallback((element) => {
         frameCleanup.current?.();
         frameCleanup.current = undefined;
@@ -2945,15 +2961,59 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             return;
         const onContextMenu = (event) => {
             const target = event.target;
+            // 2026-12-24 (owner: right click on an image opens nothing; add debugging): every right click is listed in the ladybug dump with what was under the pointer, so a click no image handler answered can be seen (no rightClick:iconHandler line follows it)
+            {
+                const chain = [];
+                for (let n = target; n && chain.length < 6; n = n.parentElement)
+                    if (n.id)
+                        chain.push(n.id);
+                engineTrace('rightClick:seen', { tag: target?.tagName, src: String(target?.getAttribute?.('src') ?? '').replace(/^.*\/assets\//, '/assets/').slice(0, 90), idsAbove: chain.join(' < ') });
+            }
             if (target && target.tagName === 'IMG')
                 event.preventDefault();
         };
         element.addEventListener('contextmenu', onContextMenu, true);
-        frameCleanup.current = () => element.removeEventListener('contextmenu', onContextMenu, true);
+        // 2026-12-24 (owner: record all the clicks and what happens after each one): every click, double click and right click in the wallet is listed with what was under the pointer (click:seen), and 0.7 s later with what the wallet did about it (click:after: the panel stack and the pictures still loading)
+        const record = (event) => {
+            const mouse = event;
+            const target = event.target;
+            if (!target)
+                return;
+            lastClickAt.current = Date.now();
+            globalThis.__meritLastClickAt = lastClickAt.current;
+            const seq = (clickSeqRef.current += 1);
+            const chain = [];
+            for (let n = target; n && chain.length < 5; n = n.parentElement)
+                if (n.id)
+                    chain.push(n.id);
+            const control = target.closest?.('button,[role=button],a,[role=tab],[role=radio]');
+            engineTrace('click:seen', { n: seq, type: event.type, button: mouse.button, tag: target.tagName, text: String(control?.getAttribute('aria-label') ?? control?.textContent ?? target.getAttribute?.('alt') ?? '').trim().slice(0, 40), src: String(target.getAttribute?.('src') ?? '').replace(/^.*\/assets\//, '/assets/').slice(0, 80), idsAbove: chain.join(' < '), stackBefore: stackNamesRef.current.slice(-3).join(' > ') });
+            window.setTimeout(() => { const loading = Array.from(document.images).filter((img) => !img.complete && img.getAttribute('src') && img.offsetWidth > 0).length; engineTrace('click:after', { n: seq, type: event.type, stackNow: stackNamesRef.current.slice(-3).join(' > '), depth: stackNamesRef.current.length, picturesStillLoading: loading }); }, 700);
+        };
+        element.addEventListener('click', record, true);
+        element.addEventListener('contextmenu', record, true);
+        element.addEventListener('dblclick', record, true);
+        // 2026-12-24 (owner: the picture loads about 4 times; put a debug line on every load): every picture request the browser makes for an account/token/network picture is listed with when it started, how long it took and whether it came from the browser cache (bytes 0) or the network
+        let pictureWatch;
+        try {
+            pictureWatch = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                    if (!/\/assets\/(accounts|blockchains)\/.*\.png/i.test(entry.name))
+                        continue;
+                    // only what the person's last click can have asked for (the background preload would fill the 150-line trace): an original (large) picture, or any picture within 20 s of the last click
+                    if (/_(SM|MD)\.png/i.test(entry.name) && Date.now() - lastClickAt.current > 20000)
+                        continue;
+                    engineTrace('picture:net', { file: entry.name.replace(/^.*\/assets\//, '/assets/').slice(0, 100), by: entry.initiatorType, startedAtMs: Math.round(entry.startTime), tookMs: Math.round(entry.duration), waitedMs: Math.round(entry.requestStart > 0 ? entry.requestStart - entry.startTime : 0), bytes: entry.transferSize, from: entry.transferSize === 0 ? 'browser cache' : 'network' });
+                }
+            });
+            pictureWatch.observe({ type: 'resource', buffered: false });
+        }
+        catch { /* no resource timing: no picture lines */ }
+        frameCleanup.current = () => { pictureWatch?.disconnect(); element.removeEventListener('contextmenu', onContextMenu, true); element.removeEventListener('click', record, true); element.removeEventListener('contextmenu', record, true); element.removeEventListener('dblclick', record, true); };
     }, [wheelRef]);
     return (_jsx(ImageCacheContext.Provider, { value: imageCacheValue, children: _jsx(TableDataScaleProvider, { percent: tableScale.percent, onChange: tableScale.setPercent, min: TABLE_SCALE_MIN, max: TABLE_SCALE_MAX, children: _jsx(MetaTableScaleProvider, { percent: metaTableScale.percent, onChange: metaTableScale.setPercent, min: META_SCALE_MIN, max: META_SCALE_MAX, children: _jsx(AccountRoleSourceContext.Provider, { value: accountRoleSource, children: _jsx(PanelSizeScaleProvider, { percent: panelSizeScale.percent, onChange: panelSizeScale.setPercent, min: PANEL_SCALE_MIN, max: PANEL_SCALE_MAX, children: _jsx(MessagePanelsScaleProvider, { percent: messagePanelsScale.percent, onChange: messagePanelsScale.setPercent, min: MESSAGE_SCALE_MIN, max: MESSAGE_SCALE_MAX, children: _jsx(MouseScrollProvider, { percent: mouseScroll.percent, children: _jsx(OwnDisplayScale, { own: ownScale, scale: frameScale, children: _jsx(RefreshTreeProvider, { tree: refreshTree, refreshToken: refreshToken ?? 0, onDone: setTreeDoneToken, children: _jsx(WalletBalanceContext.Provider, { value: walletBalanceValue, children: _jsx(WalletConnectProvider, { hasAccount: !!String(activeAccountAddress ?? '').trim(), activeAddress: String(activeAccountAddress ?? '').trim(), openAccountList: () => setActiveList('account'), children: _jsx(ActiveAccountProfileContext.Provider, { value: activeAccountEntry ? { address: activeAccountEntry.address, name: activeAccountEntry.name, symbol: activeAccountEntry.symbol, logoURL: activeAccountEntry.iconSrc } : undefined, children: _jsxs("div", { ref: frameRef, className: walletFrameClassName, style: ownScale ? walletFrameStyle.scaled(walletFrameStyle.frame(fullWidth, docked), frameScale.percent * FRAME_BASE_FACTOR) : walletFrameStyle.frame(fullWidth, docked), children: [_jsx("style", { children: walletFrameCss }), passwordPanelShowing && (_jsx("div", { style: debugBugStyle.corner, children: _jsx(DebugBugButton, {}) })), passwordPanelShowing && (
                                                             // 2026-11-19 (owner): the grey header is ALWAYS on the login screen (it holds the close X, and the ladybug sits left of it), so it is not behind the panel-tree switch
-                                                            _jsx(LoginHeader, { title: passwordRecoveryOpen ? 'Recover Merit Wallet' : (recoveryPhrase || passwordMode === 'setup') ? 'Create Merit Wallet Account' : 'Merit Wallet Login', onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc })), !passwordPanelShowing && (_jsx(PanelGate, { panel: 'WALLET_NETWORK_HEADER', children: _jsx(WalletNetworkHeader, { mode: "normal", leftSlot: _jsx(NetworkSelectDropDown, { label: activeNetworkRow?.name, symbol: activeChainInfo?.symbol ?? activeNetworkRow?.symbol, name: activeChainInfo?.name ?? activeNetworkRow?.name, id: activeNetworkRow?.id, 
+                                                            _jsx(LoginHeader, { title: passwordRecoveryOpen ? 'Recover Merit Wallet' : (recoveryPhrase || passwordMode === 'setup') ? 'Create Merit Wallet Account' : 'Merit Wallet Login', onClose: onClose, appType: appType, wwwIconSrc: wwwIconSrc, closeIconSrc: closeIconSrc })), !passwordPanelShowing && (_jsx(PanelGate, { panel: 'WALLET_NETWORK_HEADER', children: _jsx(WalletNetworkHeader, { mode: "normal", leftSlot: _jsx(NetworkSelectDropDown, { label: activeNetworkRow?.name ?? (networksLoading ? '' : undefined), symbol: activeChainInfo?.symbol ?? activeNetworkRow?.symbol, name: activeChainInfo?.name ?? activeNetworkRow?.name, id: activeNetworkRow?.id, 
                                                                         // 2026-09-16, on live report ("the NetworkSelectDropDown is
                                                                         // not showing the network icon in the WALLET_NETWORK_HEADER")
                                                                         // — activeNetworkRow.iconSrc was already real (same value the

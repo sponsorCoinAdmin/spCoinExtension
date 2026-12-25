@@ -8,7 +8,8 @@ import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { rpcGateReport } from '../chain/rpcGate';
 import { installRpcGate } from '../platform/rpcGateDevice';
-import { existenceStatsReport, feedCacheReport, feedPrefetchReport, pictureLoadReport, profileReadReport, installFetchWatch } from '@sponsorcoin/spcoin-exchange-engine';
+import { existenceStatsReport, feedCacheReport, feedPrefetchReport, pictureLoadReport, profileReadReport, installFetchWatch, startupRequestsReport, installStartupRequestWatch } from '@sponsorcoin/spcoin-exchange-engine';
+import { keyedCacheReport } from '@sponsorcoin/spcoin-feeds/shared';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import DialogPortal from '../DialogPortal';
 import { useMouseScrollPercent, useWheelScroll } from '../display/mouseScroll';
@@ -36,10 +37,14 @@ export function useDebugRuntime() {
         meritDebug.setSection('device', () => platform.deviceInfo?.() ?? {});
         // 2026-11-28 (owner: "add bug info"): the list cache and the idle prefetch (kept or not, loading, how long, how many rows, who started it)
         installFetchWatch();
+        // 2026-12-24 (owner: "what is everything else"): every request the page makes, by route, with the time it waited for a connection
+        installStartupRequestWatch();
+        meritDebug.setSection('startupRequests', startupRequestsReport);
         // 2026-12-06: every JSON-RPC request passes the gate (pacing, retry on a busy server); its counts and the last calls are in the dump
         installRpcGate();
         meritDebug.setSection('rpcGate', rpcGateReport);
-        meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport(), pictures: pictureLoadReport(), profileReads: profileReadReport() }));
+        meritDebug.setSection('imageCacheLog', () => { const list = globalThis.__meritCacheLog ?? []; return { note: 'every call into the image cache and every fetch it makes, newest last (kept 1500)', total: list.length, lines: list.slice(-400) }; });
+        meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport(), pictures: pictureLoadReport(), profileReads: profileReadReport(), keyedCaches: keyedCacheReport() }));
         return () => {
             offKey?.();
             offError?.();

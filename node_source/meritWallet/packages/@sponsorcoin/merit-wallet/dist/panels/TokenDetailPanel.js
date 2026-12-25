@@ -29,5 +29,5 @@ export default function TokenDetailPanel({ address, logoSrc, name, symbol, decim
                         // square box to fill it completely. `contain` (what
                         // NetworkDetailPanel already uses) shows the whole image
                         // instead, letterboxed if needed -- no crop, no quality loss.
-                        _jsx(LoadableImage, { src: logoSrc, alt: "", style: detailPanelStyle.logoContain })) : null }) }), _jsx("div", { style: detailPanelStyle.rows, children: rows.map((row, i) => (_jsx(DetailRow, { label: row.label, value: row.value, zebra: i % 2 === 0, copyable: row.copyable }, row.label))) })] }) }));
+                        _jsx(LoadableImage, { src: logoSrc, size: "MD", alt: "", style: detailPanelStyle.logoContain })) : null }) }), _jsx("div", { style: detailPanelStyle.rows, children: rows.map((row, i) => (_jsx(DetailRow, { label: row.label, value: row.value, zebra: i % 2 === 0, copyable: row.copyable }, row.label))) })] }) }));
 }

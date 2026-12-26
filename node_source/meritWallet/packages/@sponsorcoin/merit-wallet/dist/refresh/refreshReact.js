@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { engineTrace, pictureVariant } from '@sponsorcoin/spcoin-exchange-engine';
 import { usePlatform } from '../platform/platform';
 import { attachRefreshNode, createRefreshNode } from './refreshTree';
-import { registerCache, assertHostedAllowed, getPreloadedPicture } from '@sponsorcoin/spcoin-feeds/shared';
+import { registerCache, assertHostedAllowed, getPreloadedPicture, fetchCacheImage, peekCachedImage } from '@sponsorcoin/spcoin-feeds/shared';
 export const RefreshNodeContext = createContext(undefined);
 /** Make a node under the nearest branch (or the tree's root) for as long as the component is mounted. Returns the node, so a branch can hand it down. */
 export function useRefreshNode(id, spec) {
@@ -144,44 +144,35 @@ export function useLargePicture(src, kind, small) {
             return undefined;
         }
         let cancelled = false;
-        // 2026-12-24 (owner: if there is no small picture there is no large one either, so do not ask; if the small one is there, so is the large one): the large file is asked for only once the SMALL picture has loaded
-        const probe = new Image();
-        const image = new Image();
-        // 2026-12-24 (owner: the large picture took 40 s; dump: both waited 18-26 s for a free connection behind about 500 list pictures): the panel's own pictures are high priority, so the browser sends them before the lists' low priority ones
-        probe.fetchPriority = 'high';
-        image.fetchPriority = 'high';
-        image.onerror = () => { };
         const at = Math.round(performance.now());
         const short = (s) => s.replace(/^.*\/assets\//, '/assets/').slice(0, 90);
+        // 2026-12-26 (owner: fetchCacheImage - the large picture is stored in the cache too; held = returned from the cache, not held = fetched from the server): a large picture this page already fetched is drawn at once, with no request and no waiting for the small one
+        const held = peekCachedImage(url);
+        if (held) {
+            engineTrace('largePicture:from cache', { kind, large: short(url) });
+            setLarge({ src: base, url: held });
+            return undefined;
+        }
         engineTrace('largePicture:start', { kind, small: short(smallPinned), large: short(url), atMs: at });
-        let objectUrl = '';
-        // 2026-12-24 (dump 18:39: the cache's fetch of this file finished in 31 ms, the panel's own <img> waited 9 s for a free connection and then swapped in with a visible change): the large file is fetched (a fetch goes ahead of the queued list pictures), decoded off screen, and only then swapped in, once
+        // 2026-12-24 (owner: if there is no small picture there is no large one either, so do not ask; if the small one is there, so is the large one): the large file is asked for only once the SMALL picture has loaded. The large pictures are never in the start-up bundle: they are loaded lazily, here, and kept (fetchCacheImage).
+        const probe = new Image();
+        // 2026-12-24 (owner: the large picture took 40 s; dump: both waited 18-26 s for a free connection behind about 500 list pictures): the panel's own pictures are high priority, so the browser sends them before the lists' low priority ones
+        probe.fetchPriority = 'high';
         const loadLarge = () => {
-            const ctl = new AbortController();
-            abort = ctl;
-            fetch(url, { signal: ctl.signal, priority: 'high' })
-                .then((r) => { if (!r.ok)
-                throw new Error(String(r.status)); return r.blob(); })
-                .then((blob) => {
-                if (cancelled)
-                    return;
-                objectUrl = URL.createObjectURL(blob);
-                image.src = objectUrl;
-                return image.decode().then(() => {
-                    engineTrace('largePicture:large loaded', { large: short(url), msSinceStart: Math.round(performance.now()) - at, cancelled, natural: `${image.naturalWidth}x${image.naturalHeight}`, bytes: blob.size, by: 'fetch + decode' });
-                    if (!cancelled)
-                        setLarge({ src: base, url: objectUrl });
-                });
+            fetchCacheImage(url)
+                .then((objectUrl) => {
+                engineTrace('largePicture:large loaded', { large: short(url), msSinceStart: Math.round(performance.now()) - at, cancelled, by: 'fetchCacheImage' });
+                if (!cancelled)
+                    setLarge({ src: base, url: objectUrl });
             })
                 .catch(() => { });
         };
-        let abort;
         probe.onload = () => { engineTrace('largePicture:small loaded', { small: short(smallPinned), msSinceStart: Math.round(performance.now()) - at, cancelled }); if (!cancelled)
             loadLarge(); };
         probe.onerror = () => { engineTrace('largePicture:small missing', { small: short(smallPinned), cancelled }); };
         probe.src = smallPinned;
         return () => { if (!cancelled)
-            engineTrace('largePicture:restarted or closed', { large: short(url), why: 'effect cleanup (src, kind, baseUrl or small changed, or the panel closed)' }); cancelled = true; abort?.abort(); probe.onload = null; probe.onerror = null; image.onload = null; image.onerror = null; };
+            engineTrace('largePicture:restarted or closed', { large: short(url), why: 'effect cleanup (src, kind, baseUrl or small changed, or the panel closed)' }); cancelled = true; probe.onload = null; probe.onerror = null; };
     }, [src, kind, baseUrl, smallPinned]);
     return large && large.src === base ? large.url : smallPinned;
 }

@@ -37,7 +37,9 @@ if (m === 'notExported') index = swap(index, 'export { default as WalletSelectDr
 
 const js = ts.transpileModule(assetsSrc, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const mod = { exports: {} };
-new Function('require', 'module', 'exports', js)(req, mod, mod.exports);
+// 2026-12-26: walletAssets reads the start-up bundle through the engine (ESM only); this pinned test holds no bundle, so the engine answers nothing and the file is read as before
+const reqWithoutEngine = (name) => (name === '@sponsorcoin/spcoin-exchange-engine' ? { peekStartupFile: () => undefined } : req(name));
+new Function('require', 'module', 'exports', js)(reqWithoutEngine, mod, mod.exports);
 const { walletAssetSlug, walletAssetUrl, loadWalletAsset, clearWalletAssetCache, setWalletAssetBaseUrl, getWalletAssetBaseUrl } = mod.exports;
 
 const results = [];

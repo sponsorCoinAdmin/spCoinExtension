@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { clearAccountRoleListCache, fetchAccountRoleAddresses } from '@sponsorcoin/spcoin-feeds/accounts';
-import { clearRoleRecordCache, loadRoleRecord, type RegistryRole, type RoleRecord } from '@sponsorcoin/spcoin-exchange-engine';
+import { clearRoleRecordCache, loadRoleRecord, peekRoleRecord, type RegistryRole, type RoleRecord } from '@sponsorcoin/spcoin-exchange-engine';
 import type { AccountRoleView } from './formTypes';
 
 export const EMPTY_ROLE_RECORD: RoleRecord = { exists: false, data: { name: '', symbol: '', email: '', website: '', description: '' }, hasLogo: false };
@@ -36,7 +36,8 @@ const readListed = (role: RegistryRole, key: string): Promise<boolean> =>
 
 export function useRoleRecord(role: RegistryRole, address: string | undefined): RoleRecordState {
   const key = address ? address.toLowerCase() : '';
-  const [state, setState] = useState<{ key: string; record: RoleRecord; listed: boolean }>({ key: '', record: EMPTY_ROLE_RECORD, listed: false });
+  // 2026-12-26 (owner: the panel opens on the account's small avatar, never Anonymous): a REGISTERED record already read (the start-up bundle seeds them) is the first render's record; a record that does not exist is never taken from here, so "not registered" is only shown after the read has finished
+  const [state, setState] = useState<{ key: string; record: RoleRecord; listed: boolean }>(() => { const held = key ? peekRoleRecord(role, key) : undefined; return held?.exists ? { key, record: held, listed: false } : { key: '', record: EMPTY_ROLE_RECORD, listed: false }; });
 
   useEffect(() => {
     if (!key) return undefined;

@@ -177,14 +177,17 @@ await test('2026-11-09 (owner): the detail screen\'s image is a cache recall: re
   assert.match(wallet, /refreshing=\{refreshBusy\}/);
   assert.match(wallet, /<ImageCacheContext\.Provider value=\{imageCacheValue\}>/);
   assert.match(wallet, /caches: iconCachesRef\.current!, baseUrl: baseUrl \?\? ''/);
-  assert.match(blockSrc(), /const previewSrc = useCachedImage\(logoPreviewSrc, imageKind\);/);
+  assert.match(blockSrc(), /const previewSrc = useLargePicture\(logoPreviewSrc, imageKind, useCachedImage\(logoPreviewSrc, imageKind\)\);/);
   assert.match(blockSrc(), /src=\{previewSrc\}/);
   assert.match(read(PKG, 'src', 'account', 'DetailScreenLayout.tsx'), /<RefreshBranch id=\{logoId\.replace\(\/_LOGO\$\/, '_PANEL'\)\}>/);
   // read through the cache (not forced) on show, forced on refresh; announced changes read again; never the browser's fetch
   assert.match(react, /section\(src, baseUrl, false\)/);
   assert.match(react, /section\(src, baseUrl, true\)/);
   assert.match(react, /platform\.onImageCacheUpdated\?\.\(read\)/);
-  assert.doesNotMatch(react, /fetch\(/);
+  // 2026-12-25: the one fetch is the large-picture hook's (useLargePicture, owner 2026-12-24: the large file goes ahead of the browser's queue); the image cache itself never fetches
+  // 2026-12-26: that fetch moved into the shared fetchCacheImage (spcoin-feeds largePictureCache.ts); this file only calls it
+  assert.equal((react.match(/\bfetch\(/g) ?? []).length, 0);
+  assert.match(react, /fetchCacheImage\(url\)/);
   // each screen names its section
   assert.match(screen, /imageKind: 'account'/);
   assert.match(read(PKG, 'src', 'TokenPanel.tsx'), /imageKind="token"/);

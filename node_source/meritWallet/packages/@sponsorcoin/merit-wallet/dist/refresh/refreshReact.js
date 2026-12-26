@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { engineTrace, pictureVariant } from '@sponsorcoin/spcoin-exchange-engine';
 import { usePlatform } from '../platform/platform';
 import { attachRefreshNode, createRefreshNode } from './refreshTree';
-import { registerCache, assertHostedAllowed } from '@sponsorcoin/spcoin-feeds/shared';
+import { registerCache, assertHostedAllowed, getPreloadedPicture } from '@sponsorcoin/spcoin-feeds/shared';
 export const RefreshNodeContext = createContext(undefined);
 /** Make a node under the nearest branch (or the tree's root) for as long as the component is mounted. Returns the node, so a branch can hand it down. */
 export function useRefreshNode(id, spec) {
@@ -103,7 +103,16 @@ export function useCachedImage(src, kind) {
         },
     });
     // 2026-12-24: before the cache answers, draw the SMALL file (the one the preload warmed), never the large original
-    return shown && shown.src === src ? shown.url : (src && lastAnswers.get(`${kind ?? ''}|${src}`)) || (kind && src && !/^(data|blob):/i.test(src) ? (pictureVariant(src, 'SM') ?? src).replace(/\?.*$/, '') : src);
+    if (shown && shown.src === src)
+        return shown.url;
+    const remembered = src && lastAnswers.get(`${kind ?? ''}|${src}`);
+    if (remembered)
+        return remembered;
+    if (!(kind && src && !/^(data|blob):/i.test(src)))
+        return src;
+    const smallUrl = (pictureVariant(src, 'SM') ?? src).replace(/\?.*$/, '');
+    // 2026-12-26 (owner: the detail panel must open on the small picture at once, not blank, not Anonymous): the start-up picture bundle already holds the small file, so the first frame is drawn from it with no request
+    return getPreloadedPicture(smallUrl) ?? smallUrl;
 }
 const LARGE_NAMED = /\/(logo|avatar|network|wallet)_(SM|MD)\.png(\?.*)?$/i;
 /**

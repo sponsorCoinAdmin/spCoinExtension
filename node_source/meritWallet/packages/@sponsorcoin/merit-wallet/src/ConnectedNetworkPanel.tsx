@@ -19,6 +19,7 @@ import { addPageMapping, usePanelEntryData } from '@sponsorcoin/spcoin-common/pa
 import type { NetworkElement } from '@sponsorcoin/spcoin-common/context';
 import {
   defaultStaticImage,
+  peekStartupFile,
   previewNetworkStore,
   useExchangeContext,
   usePanelVisible,
@@ -114,7 +115,11 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
       return;
     }
     let cancelled = false;
-    const load = loadNetworkInfo
+    // 2026-12-26: the start-up bundle carries every active network's info.json: no request when it is there
+    const carried = peekStartupFile<NetworkInfoFile>(`/assets/blockchains/${chainId}/info.json`);
+    const load = carried
+      ? Promise.resolve(carried)
+      : loadNetworkInfo
       ? loadNetworkInfo(chainId)
       : fetch(`/assets/blockchains/${chainId}/info.json`).then((res) => (res.ok ? (res.json() as Promise<NetworkInfoFile>) : undefined));
     load

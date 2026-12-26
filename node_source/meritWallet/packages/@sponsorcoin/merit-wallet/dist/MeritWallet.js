@@ -34,7 +34,7 @@
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
-import { commitViaReceiver } from '@sponsorcoin/spcoin-exchange-engine';
+import { commitViaReceiver, loadStartupBundle, loadStartupPictures } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { AccountPicture } from './panels/AnonymousAvatar';
 import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
@@ -285,7 +285,9 @@ function RoleRecipientAvatar(props) {
     const roleMode = useRoleAccountMode(props.address, 'RECIPIENT_ACCOUNT');
     // 2026-12-24 (owner: the hover must name the type the account was picked as: SPONSOR / RECIPIENT / AGENT ACCOUNT): the type chosen in the picker is kept per address (the Recents record); it wins over the saved roles, which stay the fallback
     React.useSyncExternalStore(recentAccountsStore.subscribe, recentAccountsStore.getSnapshot, recentAccountsStore.getSnapshot);
-    const picked = props.address ? recentAccountsStore.getType('sendRecipient', props.address) : undefined;
+    // 2026-12-25 (owner: one place for the type of every account): the type saved WITH the Send recipient wins; the Recents record is the fallback for one saved before that
+    const savedType = useExchangeContext().exchangeContext?.apiCoreSyncedMembers?.accounts?.sendRecipientAddress?.pickedAs;
+    const picked = savedType ?? (props.address ? recentAccountsStore.getType('sendRecipient', props.address) : undefined);
     const mode = picked === 'sponsor' ? 'SPONSOR_ACCOUNT' : picked === 'agent' ? 'AGENT_ACCOUNT' : picked === 'recipient' ? 'RECIPIENT_ACCOUNT' : roleMode;
     return React.createElement(AccountAvatar, { ...props, mode });
 }
@@ -362,6 +364,11 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // 2026-11-14: the ladybug's hotkey, saved switch and error capture (debug/DebugBug.tsx)
     useDebugRuntime();
     // 2026-11-28 (owner): fills the active list panel's lists in the background while the app is idle (spcoin-exchange-engine feeds/feedPrefetch.ts)
+    // 2026-12-26 (owner): the ONE start-up request is made as soon as the wallet mounts (the first ladybug dump showed it asked at 53 s, after the lists had already gone out one by one)
+    // the picture bundle is asked for at the same moment (two of the browser's six connections, side by side), and again for a network's tokens when the network changes
+    const [startupChainId] = useAppChainId();
+    React.useEffect(() => { void loadStartupBundle(); }, []);
+    React.useEffect(() => { void loadStartupPictures(Number(startupChainId) || undefined); }, [startupChainId]);
     useFeedPrefetch();
     // 2026-09-21, Path A — activeTab is now DERIVED from the real engine's
     // activeMainOverlay (the same computed value PanelBootstrap itself

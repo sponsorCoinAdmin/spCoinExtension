@@ -8,7 +8,9 @@
 
 import React from 'react';
 import { usePlatform } from '../platform/platform';
-import { AccountAvatarWithOpen, RecipientSelectDropDownHosted, SponsorPanelController, type SponsorPanelSlots } from '@sponsorcoin/spcoin-panels';
+import { useAccountForType } from '@sponsorcoin/spcoin-exchange-engine';
+import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
+import { AccountAvatarWithOpen, AccountSelectDropDownHosted, SponsorPanelController, type SponsorPanelSlots } from '@sponsorcoin/spcoin-panels';
 import { recipientAvatarStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ConfirmPopup, noConfirmHost, type StakeConfirmHostState, type TradeHost } from '../trade/tradeHost';
 
@@ -16,21 +18,34 @@ import { ConfirmPopup, noConfirmHost, type StakeConfirmHostState, type TradeHost
 export type SponsorPanelHost = TradeHost;
 export type { StakeConfirmHostState };
 
+// 2026-12-25 (owner: "You are Sponsoring" takes the same account and type as the Sponsor Recipient dropdown, so the tiger shows, not Anonymous): the avatar reads the account by address, as a recipient, exactly as the dropdown does
+function SponsoringAvatar({ account }: { account: spCoinAccount }) {
+  const shown = useAccountForType(account?.address, account?.pickedAs ?? 'recipient', account) ?? account;
+  return <AccountAvatarWithOpen account={shown} mode={'RECIPIENT_ACCOUNT'} size="SM" style={recipientAvatarStyle} />; // 2026-12-26: 22 px slot, the small file the lists already hold
+}
+
 export default function ConnectedSponsorPanel({ host }: { host?: SponsorPanelHost }) {
   const useConfirmHost = host?.useConfirmHost ?? noConfirmHost;
   const platform = usePlatform();
   const slots = React.useMemo<SponsorPanelSlots>(
     () => ({
-      renderRecipientAvatar: (account) => <AccountAvatarWithOpen account={account} mode={'RECIPIENT_ACCOUNT'} style={recipientAvatarStyle} />,
+      renderRecipientAvatar: (account) => <SponsoringAvatar account={account} />,
       onRecipientSiteClick: (href) => {
         if (host?.onRecipientSiteClick) host.onRecipientSiteClick(href);
         else platform.openUrl(href);
       },
       confirmPopup: (popupProps) => <ConfirmPopup popupProps={popupProps} useConfirmHost={useConfirmHost} />,
       recipientDropDown: (collapseKey) => (
-        <RecipientSelectDropDownHosted
+        // 2026-12-25 (owner): the Sponsor Recipient is the account select dropdown, its default type recipient (an account panel choice can change it)
+        <AccountSelectDropDownHosted
           panelGateId={'STAKED_RECIPIENT_SELECT_DROP_DOWN'}
           collapseKey={collapseKey}
+          defaultType={'recipient'}
+          heldFrom={'recipientAccount'}
+          validateAs={'RECIPIENT'}
+          label="Select Recipient"
+          showSymbol
+          showName
         />
       ),
     }),

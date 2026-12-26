@@ -69,7 +69,7 @@ export default function ReadOnlyMetaDataTable({
       <div style={metaTableStyle.logoBox(logoVariant)}>
         <LoadableImage
           src={logoURL}
-          size="MD"
+          size="LG"
           alt={logoAlt}
           style={metaTableStyle.logoImage(logoVariant)}
         />

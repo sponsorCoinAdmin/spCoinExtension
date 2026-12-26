@@ -17,5 +17,5 @@ export default function ReadOnlyMetaDataTable({ rows, logoURL, logoAlt = '', log
             })] }));
     if (!logoShown)
         return table;
-    return (_jsxs("div", { id: id, style: metaTableStyle.root, children: [_jsx("div", { style: metaTableStyle.logoBox(logoVariant), children: _jsx(LoadableImage, { src: logoURL, size: "MD", alt: logoAlt, style: metaTableStyle.logoImage(logoVariant) }) }), table] }));
+    return (_jsxs("div", { id: id, style: metaTableStyle.root, children: [_jsx("div", { style: metaTableStyle.logoBox(logoVariant), children: _jsx(LoadableImage, { src: logoURL, size: "LG", alt: logoAlt, style: metaTableStyle.logoImage(logoVariant) }) }), table] }));
 }

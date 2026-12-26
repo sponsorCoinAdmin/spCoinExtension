@@ -62,7 +62,7 @@ export default function TokenDetailPanel({
               // square box to fill it completely. `contain` (what
               // NetworkDetailPanel already uses) shows the whole image
               // instead, letterboxed if needed -- no crop, no quality loss.
-              <LoadableImage src={logoSrc} size="MD" alt="" style={detailPanelStyle.logoContain} />
+              <LoadableImage src={logoSrc} size="LG" alt="" style={detailPanelStyle.logoContain} />
             ) : null}
           </div>
         </div>

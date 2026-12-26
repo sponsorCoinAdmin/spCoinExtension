@@ -40,7 +40,7 @@ export default function NetworkDetailPanel({ id, logoSrc, name, symbol, isTestne
         <div style={detailPanelStyle.logoRow}>
           <div style={detailPanelStyle.logoBox}>
             {logoSrc ? (
-              <LoadableImage src={logoSrc} size="MD" alt="" style={detailPanelStyle.logoContain} />
+              <LoadableImage src={logoSrc} size="LG" alt="" style={detailPanelStyle.logoContain} />
             ) : null}
           </div>
         </div>

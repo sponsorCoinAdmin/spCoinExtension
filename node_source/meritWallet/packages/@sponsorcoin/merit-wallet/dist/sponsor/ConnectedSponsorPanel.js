@@ -7,14 +7,20 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import React from 'react';
 import { usePlatform } from '../platform/platform';
-import { AccountAvatarWithOpen, RecipientSelectDropDownHosted, SponsorPanelController } from '@sponsorcoin/spcoin-panels';
+import { useAccountForType } from '@sponsorcoin/spcoin-exchange-engine';
+import { AccountAvatarWithOpen, AccountSelectDropDownHosted, SponsorPanelController } from '@sponsorcoin/spcoin-panels';
 import { recipientAvatarStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ConfirmPopup, noConfirmHost } from '../trade/tradeHost';
+// 2026-12-25 (owner: "You are Sponsoring" takes the same account and type as the Sponsor Recipient dropdown, so the tiger shows, not Anonymous): the avatar reads the account by address, as a recipient, exactly as the dropdown does
+function SponsoringAvatar({ account }) {
+    const shown = useAccountForType(account?.address, account?.pickedAs ?? 'recipient', account) ?? account;
+    return _jsx(AccountAvatarWithOpen, { account: shown, mode: 'RECIPIENT_ACCOUNT', size: "SM", style: recipientAvatarStyle }); // 2026-12-26: 22 px slot, the small file the lists already hold
+}
 export default function ConnectedSponsorPanel({ host }) {
     const useConfirmHost = host?.useConfirmHost ?? noConfirmHost;
     const platform = usePlatform();
     const slots = React.useMemo(() => ({
-        renderRecipientAvatar: (account) => _jsx(AccountAvatarWithOpen, { account: account, mode: 'RECIPIENT_ACCOUNT', style: recipientAvatarStyle }),
+        renderRecipientAvatar: (account) => _jsx(SponsoringAvatar, { account: account }),
         onRecipientSiteClick: (href) => {
             if (host?.onRecipientSiteClick)
                 host.onRecipientSiteClick(href);
@@ -22,7 +28,9 @@ export default function ConnectedSponsorPanel({ host }) {
                 platform.openUrl(href);
         },
         confirmPopup: (popupProps) => _jsx(ConfirmPopup, { popupProps: popupProps, useConfirmHost: useConfirmHost }),
-        recipientDropDown: (collapseKey) => (_jsx(RecipientSelectDropDownHosted, { panelGateId: 'STAKED_RECIPIENT_SELECT_DROP_DOWN', collapseKey: collapseKey })),
+        recipientDropDown: (collapseKey) => (
+        // 2026-12-25 (owner): the Sponsor Recipient is the account select dropdown, its default type recipient (an account panel choice can change it)
+        _jsx(AccountSelectDropDownHosted, { panelGateId: 'STAKED_RECIPIENT_SELECT_DROP_DOWN', collapseKey: collapseKey, defaultType: 'recipient', heldFrom: 'recipientAccount', validateAs: 'RECIPIENT', label: "Select Recipient", showSymbol: true, showName: true })),
     }), 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [host?.onRecipientSiteClick, useConfirmHost, platform]);

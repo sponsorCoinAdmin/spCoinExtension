@@ -8,7 +8,7 @@ import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { rpcGateReport } from '../chain/rpcGate';
 import { installRpcGate } from '../platform/rpcGateDevice';
-import { existenceStatsReport, feedCacheReport, feedPrefetchReport, pictureLoadReport, profileReadReport, installFetchWatch, startupRequestsReport, installStartupRequestWatch } from '@sponsorcoin/spcoin-exchange-engine';
+import { existenceStatsReport, feedCacheReport, feedPrefetchReport, startupBundleDump, startupPicturesDump, telemetryDump, pictureLoadReport, profileReadReport, installFetchWatch, startupRequestsReport, installStartupRequestWatch } from '@sponsorcoin/spcoin-exchange-engine';
 import { keyedCacheReport } from '@sponsorcoin/spcoin-feeds/shared';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import DialogPortal from '../DialogPortal';
@@ -44,6 +44,11 @@ export function useDebugRuntime(): void {
     meritDebug.setSection('startupRequests', startupRequestsReport as never);
     // 2026-12-06: every JSON-RPC request passes the gate (pacing, retry on a busy server); its counts and the last calls are in the dump
     installRpcGate();
+    // 2026-12-26 (owner: the ladybug dump must show the one start-up request, its timings and the server's serving time): see startupBundleDump
+    meritDebug.setSection('startupBundle', startupBundleDump as never);
+    // 2026-12-26 (owner: telemetry for the two bundles, each of them, and how long each took): the picture bundle, and the timings of both side by side
+    meritDebug.setSection('startupPictures', startupPicturesDump as never);
+    meritDebug.setSection('telemetry', telemetryDump as never);
     meritDebug.setSection('rpcGate', rpcGateReport as never);
     meritDebug.setSection('imageCacheLog', () => { const list = (globalThis as { __meritCacheLog?: string[] }).__meritCacheLog ?? []; return { note: 'every call into the image cache and every fetch it makes, newest last (kept 1500)', total: list.length, lines: list.slice(-400) } as never; });
     meritDebug.setSection('feedCache', () => ({ prefetch: feedPrefetchReport(), lists: feedCacheReport(), avatarChecks: existenceStatsReport(), pictures: pictureLoadReport(), profileReads: profileReadReport(), keyedCaches: keyedCacheReport() }) as never);

@@ -16,7 +16,7 @@ import { tokenRowPartStyle, tokenRowStyle, mergeStyles, WALLET_CLASS } from '@sp
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CopyBtn } from './TokenSlotPanels';
 import { addPageMapping, usePanelEntryData } from '@sponsorcoin/spcoin-common/panels';
-import { defaultStaticImage, previewNetworkStore, useExchangeContext, usePanelVisible, usePreviewNetworkChainId, } from '@sponsorcoin/spcoin-exchange-engine';
+import { defaultStaticImage, peekStartupFile, previewNetworkStore, useExchangeContext, usePanelVisible, usePreviewNetworkChainId, } from '@sponsorcoin/spcoin-exchange-engine';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import { getNetworkMetaData } from '@sponsorcoin/spcoin-panels';
 import MetaDetailScreen from './account/MetaDetailScreen';
@@ -77,9 +77,13 @@ export default function ConnectedNetworkPanel({ useLiveNetwork = useLiveNetworkF
             return;
         }
         let cancelled = false;
-        const load = loadNetworkInfo
-            ? loadNetworkInfo(chainId)
-            : fetch(`/assets/blockchains/${chainId}/info.json`).then((res) => (res.ok ? res.json() : undefined));
+        // 2026-12-26: the start-up bundle carries every active network's info.json: no request when it is there
+        const carried = peekStartupFile(`/assets/blockchains/${chainId}/info.json`);
+        const load = carried
+            ? Promise.resolve(carried)
+            : loadNetworkInfo
+                ? loadNetworkInfo(chainId)
+                : fetch(`/assets/blockchains/${chainId}/info.json`).then((res) => (res.ok ? res.json() : undefined));
         load
             .then((data) => {
             if (!cancelled)

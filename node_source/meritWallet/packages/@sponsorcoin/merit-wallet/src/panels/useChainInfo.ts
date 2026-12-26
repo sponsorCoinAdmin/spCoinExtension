@@ -6,7 +6,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { registerCache } from '@sponsorcoin/spcoin-feeds/shared';
-import { getProfileEpoch, subscribeProfileEpoch } from '@sponsorcoin/spcoin-exchange-engine';
+import { getProfileEpoch, subscribeProfileEpoch, peekStartupFile } from '@sponsorcoin/spcoin-exchange-engine';
 
 export interface ChainInfo { name?: string; symbol?: string }
 
@@ -21,6 +21,9 @@ export function useChainInfo(chainId: string | number | undefined, baseUrl: stri
   useEffect(() => {
     if (!key || cache.has(key)) return undefined;
     let cancelled = false;
+    // 2026-12-26: the start-up bundle carries every active network's info.json: no request when it is there
+    const carried = peekStartupFile<{ name?: unknown; symbol?: unknown }>(`/assets/blockchains/${key}/info.json`);
+    if (carried) { cache.set(key, { name: typeof carried.name === 'string' ? carried.name : undefined, symbol: typeof carried.symbol === 'string' ? carried.symbol : undefined }); bump((n) => n + 1); return undefined; }
     cache.set(key, null);
     fetch(`${baseUrl}/assets/blockchains/${key}/info.json`)
       .then((response) => (response.ok ? response.json() : null))

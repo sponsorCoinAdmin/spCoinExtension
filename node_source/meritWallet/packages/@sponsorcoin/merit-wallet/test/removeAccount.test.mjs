@@ -199,7 +199,7 @@ await test('the screen: Account Details asks the host who holds the account, dra
   const wallet = read('MeritWallet.tsx');
   assert.match(wallet, /resolveAccountSource\(wallet, address, activeAccountAddress, accountDetailGroup \?\? undefined, symbol\)/);
   assert.match(wallet, /openAccountDetail\(account\.address!, group\.id\)/);
-  assert.match(wallet, /accountDetailTitle \?\? 'Account Details'/);
+  assert.match(wallet, /withShownType\(accountDetailTitle, shownAccountType\)/); assert.match(wallet, /'Account Details'/);
   // 2026-11-11 (owner): after a removal MESSAGE_PANEL and ACCOUNT_PANEL are closed BY NAME, never one pop of whatever is on top (a single pop left ACCOUNT_PANEL on the stack under the list)
   assert.match(wallet, /closePanel\('MESSAGE_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);
   assert.match(wallet, /closePanel\('ACCOUNT_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);

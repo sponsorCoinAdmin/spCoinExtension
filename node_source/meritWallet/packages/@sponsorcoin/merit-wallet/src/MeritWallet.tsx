@@ -35,7 +35,7 @@
 'use client';
 
 import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
-import { commitViaReceiver, loadStartupBundle, loadStartupPictures } from '@sponsorcoin/spcoin-exchange-engine';
+import { commitViaReceiver, loadStartupBundle, loadStartupPictures, getShownAccountType, subscribeShownAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { AccountPicture } from './panels/AnonymousAvatar';
 import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
@@ -2024,6 +2024,12 @@ function MeritWalletInner({
   // 2026-11-08 (owner): the group of the row the details were opened from (the same address can be in two groups), and what the wallet said about it (the screen's title)
   const [accountDetailGroup, setAccountDetailGroup] = useState<string | null>(null);
   const [accountDetailTitle, setAccountDetailTitle] = useState<string | null>(null);
+  // 2026-12-26 (owner): the panel title names the account type shown (Merit Sponsor Account Details), not "Local"
+  const shownAccountType = React.useSyncExternalStore(subscribeShownAccountType, getShownAccountType, getShownAccountType);
+  const withShownType = (title: string | null, type: string): string => {
+    if (!title) return 'Account Details';
+    return title.replace(/ Local /, ` ${type.charAt(0).toUpperCase()}${type.slice(1)} `);
+  };
   const accountDetailVisible = usePanelVisible('ACCOUNT_PANEL') && assetRadioOpen;
   // The role detail panels (an agent, a sponsor, a recipient) show the same account detail screen for the account the exchange context holds in that role.
   const agentPanelVisible = usePanelVisible('AGENT_PANEL') && assetRadioOpen;
@@ -3488,7 +3494,7 @@ function MeritWalletInner({
     : meritInfoVisible
     ? 'About Merit Wallet'
     : accountDetailVisible
-    ? accountDetailTitle ?? 'Account Details'
+    ? withShownType(accountDetailTitle, shownAccountType)
     : tokenDetailVisible
       ? 'Token Details'
       : networkDetailVisible

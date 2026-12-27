@@ -34,7 +34,7 @@
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
-import { commitViaReceiver, loadStartupBundle, loadStartupPictures } from '@sponsorcoin/spcoin-exchange-engine';
+import { commitViaReceiver, loadStartupBundle, loadStartupPictures, getShownAccountType, subscribeShownAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { AccountPicture } from './panels/AnonymousAvatar';
 import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
@@ -1329,6 +1329,13 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // 2026-11-08 (owner): the group of the row the details were opened from (the same address can be in two groups), and what the wallet said about it (the screen's title)
     const [accountDetailGroup, setAccountDetailGroup] = useState(null);
     const [accountDetailTitle, setAccountDetailTitle] = useState(null);
+    // 2026-12-26 (owner): the panel title names the account type shown (Merit Sponsor Account Details), not "Local"
+    const shownAccountType = React.useSyncExternalStore(subscribeShownAccountType, getShownAccountType, getShownAccountType);
+    const withShownType = (title, type) => {
+        if (!title)
+            return 'Account Details';
+        return title.replace(/ Local /, ` ${type.charAt(0).toUpperCase()}${type.slice(1)} `);
+    };
     const accountDetailVisible = usePanelVisible('ACCOUNT_PANEL') && assetRadioOpen;
     // The role detail panels (an agent, a sponsor, a recipient) show the same account detail screen for the account the exchange context holds in that role.
     const agentPanelVisible = usePanelVisible('AGENT_PANEL') && assetRadioOpen;
@@ -2821,7 +2828,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                         : meritInfoVisible
                                                             ? 'About Merit Wallet'
                                                             : accountDetailVisible
-                                                                ? accountDetailTitle ?? 'Account Details'
+                                                                ? withShownType(accountDetailTitle, shownAccountType)
                                                                 : tokenDetailVisible
                                                                     ? 'Token Details'
                                                                     : networkDetailVisible

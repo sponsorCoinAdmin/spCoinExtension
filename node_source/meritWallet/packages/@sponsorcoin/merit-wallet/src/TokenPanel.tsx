@@ -15,6 +15,7 @@ import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
 import type { TokenContract } from '@sponsorcoin/spcoin-common/context';
 import {
   defaultStaticImage,
+  getTokenLogoURL,
   panelTreeOpenSourceStore,
   panelTreeTrace,
   useBuyTokenContract,
@@ -157,7 +158,9 @@ export default function TokenPanel(_props: { onClose?: () => void }) {
   }
 
   const resolvedContract = displayContract ?? tokenContract;
-  const logoURL = (resolvedContract.logoURL ?? '').toString().trim();
+  // 2026-12-27 (owner: the ETH token showed the red "?" before its large picture; it must do what the avatar does: small file from the cache at once, then the large one): a record that has not loaded yet still names its picture by its address, as an account's picture is named, so the small file shows at once and the large one follows (DetailImageBlock)
+  const derivedChainId = Number(resolvedContract.chainId || appChainId || 0);
+  const logoURL = (resolvedContract.logoURL ?? '').toString().trim() || (resolvedContract.address && derivedChainId ? String(getTokenLogoURL({ address: resolvedContract.address, chainId: derivedChainId }) ?? '') : '');
   const name = (resolvedContract.name ?? '').toString().trim();
 
   return (

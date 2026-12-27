@@ -123,12 +123,14 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
   const openedAs: AccountRoleView = 'sponsor'; // the panel never picks the radio (2026-12-23: only the dropdown or list that opened it does, through the pending role below)
   const roleView: AccountRoleView = roleViewState && roleViewState.address === address ? roleViewState.role : openedAs;
   useEffect(() => {
-    const apply = () => { const role = takePendingAccountRole(address); if (role) setRoleViewState({ address, role }); };
+    // 2026-12-27 (owner: the elephant was a Recipient, a reload brought it back as Sponsor): the screen always settles its type for this account here, from the pending role the caller left, else the default; the report below waits for it
+    const apply = () => { const role = takePendingAccountRole(address); setRoleViewState((prev) => (role ? { address, role } : prev && prev.address === address ? prev : { address, role: openedAs })); };
     apply();
     return subscribeAccountRole(apply);
   }, [address]);
   // 2026-12-22 (owner): the caller's setAccountType hears the type shown, on open and on every role change
-  useEffect(() => { notifyAccountType(address, roleView); }, [address, roleView]);
+  // 2026-12-27: not before the type is settled. On open this ran once with the default (Sponsor) before the pending role was read, and the Sponsor Recipient row saved that Sponsor; the real type that followed was then skipped as "unchanged" by a stale copy of the held account, so a reload came back as Sponsor.
+  useEffect(() => { if (roleViewState && roleViewState.address === address) notifyAccountType(address, roleView); }, [address, roleView, roleViewState]);
   const sponsorShown = roleView === 'sponsor';
   const signer = host.canEdit ? address : host.activeAddress;
   const form = useAccountForm({

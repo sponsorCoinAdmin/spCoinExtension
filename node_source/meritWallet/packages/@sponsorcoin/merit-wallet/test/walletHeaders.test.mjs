@@ -51,7 +51,11 @@ test('the content-security policy is NOT fixed here: it is per request (a fixed 
   assert.equal(get('Content-Security-Policy-Report-Only'), '');
 });
 test('only the wallet routes get these headers', () => {
-  for (const h of headers) assert.ok(h.source.startsWith('/Wallet'), `unexpected route with wallet headers: ${h.source}`);
+  // 2026-12-25: the one other rule next.config.js holds is the cache lifetime of the small and medium picture files (/assets/.../*_SM.png, *_MD.png). It carries Cache-Control and nothing else, so it is not a wallet-hardening header on another route.
+  for (const h of headers) {
+    if (h.source.startsWith('/assets/')) { assert.deepEqual(h.headers.map((x) => x.key), ['Cache-Control'], `unexpected headers on the picture route ${h.source}`); continue; }
+    assert.ok(h.source.startsWith('/Wallet'), `unexpected route with wallet headers: ${h.source}`);
+  }
 });
 
 for (const [k, v] of results) console.log(k + '  ' + v);

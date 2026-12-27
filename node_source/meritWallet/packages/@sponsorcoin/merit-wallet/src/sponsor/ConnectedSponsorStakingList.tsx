@@ -38,6 +38,8 @@ const ROW_ACCOUNT_CELL: SponsorStakingAccountCellSlot = ({ account, mode, label,
   <AccountSelectDropDownHosted
     recipientAccount={account}
     mode={mode}
+    // 2026-12-27 (owner: clicking the Agent row opened Sponsor details): a row is fixed to the type it is drawn as, so its details open on that radio
+    assetKind={mode === 'AGENT_ACCOUNT' ? 'agent' : mode === 'SPONSOR_ACCOUNT' ? 'sponsor' : 'recipient'}
     label={label}
     showDisplay={ROW_ACCOUNT_SELECT_DISPLAY}
     onSelectClick={(e) => e.preventDefault()}

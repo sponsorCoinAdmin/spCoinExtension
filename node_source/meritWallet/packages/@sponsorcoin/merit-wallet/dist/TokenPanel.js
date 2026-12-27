@@ -12,7 +12,7 @@ import { panelPartsStyle } from '@sponsorcoin/spcoin-common/styles';
 import { tokenRowPartStyle, tokenRowStyle, mergeStyles } from '@sponsorcoin/spcoin-common/styles';
 import React, { useEffect, useState } from 'react';
 import { addPageMapping } from '@sponsorcoin/spcoin-common/panels';
-import { defaultStaticImage, panelTreeOpenSourceStore, panelTreeTrace, useBuyTokenContract, useExchangeContext, usePanelTree, usePanelTreeOpenSource, usePanelVisible, usePreviewTokenSource, useSellTokenContract, } from '@sponsorcoin/spcoin-exchange-engine';
+import { defaultStaticImage, getTokenLogoURL, panelTreeOpenSourceStore, panelTreeTrace, useBuyTokenContract, useExchangeContext, usePanelTree, usePanelTreeOpenSource, usePanelVisible, usePreviewTokenSource, useSellTokenContract, } from '@sponsorcoin/spcoin-exchange-engine';
 import { useEntryPreviewToken } from './useEntryPreviewToken';
 import MetaDetailScreen from './account/MetaDetailScreen';
 import { tokenDetailRows } from './TokenSlotPanels';
@@ -131,7 +131,9 @@ export default function TokenPanel(_props) {
         return (_jsx("div", { id: "TOKEN_PANEL", children: _jsxs("div", { style: mergeStyles(tokenRowPartStyle.empty, tokenRowStyle.text), children: [_jsx("p", { style: tokenRowPartStyle.emptyTitle, children: "No token contract selected." }), _jsx("p", { style: tokenRowPartStyle.emptyText, children: "Select a token to view its details." })] }) }));
     }
     const resolvedContract = displayContract ?? tokenContract;
-    const logoURL = (resolvedContract.logoURL ?? '').toString().trim();
+    // 2026-12-27 (owner: the ETH token showed the red "?" before its large picture; it must do what the avatar does: small file from the cache at once, then the large one): a record that has not loaded yet still names its picture by its address, as an account's picture is named, so the small file shows at once and the large one follows (DetailImageBlock)
+    const derivedChainId = Number(resolvedContract.chainId || appChainId || 0);
+    const logoURL = (resolvedContract.logoURL ?? '').toString().trim() || (resolvedContract.address && derivedChainId ? String(getTokenLogoURL({ address: resolvedContract.address, chainId: derivedChainId }) ?? '') : '');
     const name = (resolvedContract.name ?? '').toString().trim();
     return (_jsxs(_Fragment, { children: [isPreviewMode && _jsx("div", { id: "TOKEN_META_DATA_PREVIEW", style: panelPartsStyle.hidden, "aria-hidden": "true" }), _jsx(MetaDetailScreen, { screenId: "TOKEN_PANEL", logoFlag: 'TOKEN_LOGO', metaFlag: 'TOKEN_META_DATA', logoId: "TOKEN_LOGO", metaId: "TOKEN_META_DATA", logoSrc: logoURL || defaultStaticImage, logoAlt: name, toggleLabel: "Token Meta", imageKind: "token", rows: tokenDetailRows(resolvedContract) })] }));
 }

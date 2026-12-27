@@ -93,6 +93,10 @@ for (const env of ['production', 'development']) {
     process.env.NODE_ENV = env;
     let rules;
     try { rules = await (typeof config === 'function' ? config('phase', { defaultConfig: {} }) : config).headers(); } finally { process.env.NODE_ENV = before; }
+    // 2026-12-25: next.config.js also holds the cache lifetime of the small and medium picture files (Cache-Control only); it is not a wallet rule, so the wallet rules are the ones under /Wallet
+    const pictureRules = rules.filter((r) => r.source.startsWith('/assets/'));
+    rules = rules.filter((r) => !r.source.startsWith('/assets/'));
+    for (const r of pictureRules) assert.deepEqual(r.headers.map((h) => h.key), ['Cache-Control']);
     assert.deepEqual(rules.map((r) => r.source).sort(), ['/Wallet', '/Wallet/:path*']);
     assert.deepEqual(rules[0].headers, rules[1].headers);
     const value = (key) => (rules[0].headers.find((h) => h.key === key) || {}).value;

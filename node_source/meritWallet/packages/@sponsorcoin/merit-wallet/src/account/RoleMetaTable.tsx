@@ -5,7 +5,7 @@
 'use client';
 
 import React from 'react';
-import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, copyHover, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
+import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, copyHover, ensureWalletPlaceholderCss, withColor } from '@sponsorcoin/spcoin-common/styles';
 import type { ContactKind, RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
 import { CONTACT_ROWS, defaultWebsiteAlias, defaultWebsiteLink, siteOrigin, valueTone, VALUE_TONE_COLOR } from './form/formHelpers';
 import NoteSplitCell, { type NoteCellState } from './NoteSplitCell';
@@ -126,8 +126,8 @@ export default function RoleMetaTable({ id, role, visible, identity, data, saved
                     readOnly={readOnly}
                     placeholder={placeholder}
                     title={placeholder}
-                    className={required && tone === 'required' ? WALLET_PLACEHOLDER_CLASS.required : WALLET_PLACEHOLDER_CLASS.plain}
-                    style={{ ...accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) }), color: toneColor }}
+                    className={WALLET_PLACEHOLDER_CLASS.tone(required && tone === 'required')}
+                    style={withColor(accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) }), toneColor)}
                     onChange={(e) => onChange(field, e.target.value)}
                     onMouseMove={(e) => {
                       const overText = !!href && shouldOpenLinkFromInputClick(e.currentTarget, data[field] ?? '', e);

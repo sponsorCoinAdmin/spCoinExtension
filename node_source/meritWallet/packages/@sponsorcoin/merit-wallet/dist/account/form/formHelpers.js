@@ -32,7 +32,7 @@ export function nonEmptyExtras(p) {
             out[f] = p[f];
     return out;
 }
-export const VALUE_TONE_COLOR = { required: '#ef4444', changed: '#4ade80', plain: '#ffffff' };
+export { VALUE_TONE_COLOR } from '@sponsorcoin/spcoin-common/styles';
 export const valueTone = (required, value, saved) => (required && !(value ?? '').trim() ? 'required' : (value ?? '').trim() !== (saved ?? '').trim() ? 'changed' : 'plain');
 export const CONTACT_ROWS = {
     website: { valueField: 'website', aliasField: 'websiteAlias', targetField: 'websiteTarget', title: 'Edit Web Site Link', aliasLabel: 'Website Alias', valueLabel: 'WebSite Link', invalid: 'Invalid website URL' },

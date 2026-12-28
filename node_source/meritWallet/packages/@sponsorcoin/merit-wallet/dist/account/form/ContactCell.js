@@ -4,7 +4,7 @@
 // itself). A click on the words opens it (a website where the host shows sites, an email or phone in the mail / phone app); the pencil is the only way to change it.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, WALLET_CLASS, withDefaultCursor, toneLinkStyle } from '@sponsorcoin/spcoin-common/styles';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
 import { useState } from 'react';
 import ContactDialog from '../../ContactDialog';
@@ -23,7 +23,7 @@ export default function ContactCell({ id, kind, alias, value, visibility, target
     const [revealed, setRevealed] = useState(false);
     const concealed = isPrivate && (!editable || !revealed);
     const label = isPrivate && !editable ? 'Private' : concealed ? 'Private: click to show' : shown;
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.inputLine, children: [editable ? (_jsx("button", { type: "button", id: `${id}_EDIT`, title: row.title, "aria-label": row.title, onClick: () => setOpen(true), style: accountTableStyle.copyButton, children: '\u270E' })) : null, _jsx("div", { id: id, className: editable ? 'mw-editable' : undefined, style: { ...accountTableStyle.input({ wrap: true, link: !!(href && !concealed && hovering) }), cursor: 'default' }, children: _jsx("span", { role: href && !concealed ? 'link' : undefined, title: concealed ? (editable ? 'Private: click to show' : 'Private') : href ? value : placeholder, style: { color: VALUE_TONE_COLOR[tone], cursor: (href && !concealed) || (isPrivate && editable) ? 'pointer' : 'default' }, onMouseEnter: () => setHovering(true), onMouseLeave: () => setHovering(false), onClick: () => {
+    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.inputLine, children: [editable ? (_jsx("button", { type: "button", id: `${id}_EDIT`, title: row.title, "aria-label": row.title, onClick: () => setOpen(true), style: accountTableStyle.copyButton, children: '\u270E' })) : null, _jsx("div", { id: id, className: WALLET_CLASS.editable(!!editable), style: withDefaultCursor(accountTableStyle.input({ wrap: true, link: !!(href && !concealed && hovering) })), children: _jsx("span", { role: href && !concealed ? 'link' : undefined, title: concealed ? (editable ? 'Private: click to show' : 'Private') : href ? value : placeholder, style: toneLinkStyle(VALUE_TONE_COLOR[tone], !!((href && !concealed) || (isPrivate && editable))), onMouseEnter: () => setHovering(true), onMouseLeave: () => setHovering(false), onClick: () => {
                                 if (isPrivate && !editable)
                                     return;
                                 if (isPrivate && !revealed) {

@@ -14,7 +14,7 @@ export declare function nonEmptyExtras(p: Partial<Record<(typeof CONTACT_EXTRA_F
 /** The three popup rows: the field of the value, of its alias and of its public / private choice, and how each is checked. */
 /** 2026-12-28 (owner): the colour of a value in the Sponsor / Recipient / Agent tables: a required value still empty is red, one changed against what is saved is green, anything else white. */
 export type ValueTone = 'required' | 'changed' | 'plain';
-export declare const VALUE_TONE_COLOR: Record<ValueTone, string>;
+export { VALUE_TONE_COLOR } from '@sponsorcoin/spcoin-common/styles';
 export declare const valueTone: (required: boolean, value: string | undefined, saved: string | undefined) => ValueTone;
 export declare const CONTACT_ROWS: Record<ContactKind, {
     valueField: 'website' | 'email' | 'phone';

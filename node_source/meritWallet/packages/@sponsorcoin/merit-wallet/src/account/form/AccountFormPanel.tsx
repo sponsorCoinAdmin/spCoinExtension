@@ -4,7 +4,7 @@
 // the extension show one editor. What only the web app has comes in through slots: the role chips, the Private Key row (one-time key or click-to-reveal with a password step-up), the Connect button and the modal that row opens.
 'use client';
 
-import { accountTableStyle, ensureWalletPlaceholderCss, copyHover, WALLET_PLACEHOLDER_CLASS, WALLET_CLASS } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, ensureWalletPlaceholderCss, copyHover, WALLET_PLACEHOLDER_CLASS, WALLET_CLASS, withColor } from '@sponsorcoin/spcoin-common/styles';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import AccountSaveButton from './AccountSaveButton';
 import NoteSplitCell from '../NoteSplitCell';
@@ -306,7 +306,7 @@ export default function CreateAccountFormPanel({
                           placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : optionalPlaceholders?.[name as keyof typeof optionalPlaceholders] ?? 'Optional'}
                           title={composedTitle}
                           className={WALLET_PLACEHOLDER_CLASS.plain}
-                          style={{ ...accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) }), color: VALUE_TONE_COLOR[valueTone(false, String(formData[key] ?? ''), String(baselineData?.[key] ?? ''))] }}
+                          style={withColor(accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) }), VALUE_TONE_COLOR[valueTone(false, String(formData[key] ?? ''), String(baselineData?.[key] ?? ''))])}
                           onClick={(e) => {
                             // 2026-12-21 (owner: the website in a view-only table was not clickable): opening a link is not editing, so a locked (view-only) field opens its link too; only the cursor placement is left out
                             if (!href) return;
@@ -391,7 +391,7 @@ export default function CreateAccountFormPanel({
                 placeholder={hoveredInput === 'description' ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS.description : optionalPlaceholders?.description ?? 'Optional'}
                 title={formData.description && errors.description ? `Account Description | Error: ${errors.description}` : 'Account Description'}
                 className={WALLET_PLACEHOLDER_CLASS.plain}
-                style={{ ...accountTableStyle.input({ valueError: errorValueDisplay, tail: true, error: !!errors.description, loading: isLoadingField('description') }), color: VALUE_TONE_COLOR[valueTone(false, String(formData.description ?? ''), String(baselineData?.description ?? ''))] }}
+                style={withColor(accountTableStyle.input({ valueError: errorValueDisplay, tail: true, error: !!errors.description, loading: isLoadingField('description') }), VALUE_TONE_COLOR[valueTone(false, String(formData.description ?? ''), String(baselineData?.description ?? ''))])}
                 onMouseEnter={() => setHoveredInput('description')}
                 onMouseLeave={() => setHoveredInput(null)}
                 onBlur={() => onFieldBlur('description')}

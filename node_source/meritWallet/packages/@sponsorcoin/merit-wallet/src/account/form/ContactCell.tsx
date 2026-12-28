@@ -4,7 +4,7 @@
 // itself). A click on the words opens it (a website where the host shows sites, an email or phone in the mail / phone app); the pencil is the only way to change it.
 'use client';
 
-import { accountTableStyle } from '@sponsorcoin/spcoin-common/styles';
+import { accountTableStyle, WALLET_CLASS, withDefaultCursor, toneLinkStyle } from '@sponsorcoin/spcoin-common/styles';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
 import React, { useState } from 'react';
 import ContactDialog, { type ContactChange } from '../../ContactDialog';
@@ -35,14 +35,14 @@ export default function ContactCell({ id, kind, alias, value, visibility, target
         ) : null}
         <div
           id={id}
-          className={editable ? 'mw-editable' : undefined}
-          style={{ ...accountTableStyle.input({ wrap: true, link: !!(href && !concealed && hovering) }), cursor: 'default' }}
+          className={WALLET_CLASS.editable(!!editable)}
+          style={withDefaultCursor(accountTableStyle.input({ wrap: true, link: !!(href && !concealed && hovering) }))}
         >
           {/* 2026-12-28 (owner): only the words are the link, not the whole cell: the click and the hand cursor belong to this span */}
           <span
           role={href && !concealed ? 'link' : undefined}
           title={concealed ? (editable ? 'Private: click to show' : 'Private') : href ? value : placeholder}
-          style={{ color: VALUE_TONE_COLOR[tone], cursor: (href && !concealed) || (isPrivate && editable) ? 'pointer' : 'default' }}
+          style={toneLinkStyle(VALUE_TONE_COLOR[tone], !!((href && !concealed) || (isPrivate && editable)))}
           onMouseEnter={() => setHovering(true)}
           onMouseLeave={() => setHovering(false)}
           onClick={() => {

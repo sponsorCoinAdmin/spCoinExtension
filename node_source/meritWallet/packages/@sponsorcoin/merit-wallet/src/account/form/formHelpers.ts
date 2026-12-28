@@ -39,7 +39,7 @@ export function nonEmptyExtras(p: Partial<Record<(typeof CONTACT_EXTRA_FIELDS)[n
 /** The three popup rows: the field of the value, of its alias and of its public / private choice, and how each is checked. */
 /** 2026-12-28 (owner): the colour of a value in the Sponsor / Recipient / Agent tables: a required value still empty is red, one changed against what is saved is green, anything else white. */
 export type ValueTone = 'required' | 'changed' | 'plain';
-export const VALUE_TONE_COLOR: Record<ValueTone, string> = { required: '#ef4444', changed: '#4ade80', plain: '#ffffff' };
+export { VALUE_TONE_COLOR } from '@sponsorcoin/spcoin-common/styles';
 export const valueTone = (required: boolean, value: string | undefined, saved: string | undefined): ValueTone => (required && !(value ?? '').trim() ? 'required' : (value ?? '').trim() !== (saved ?? '').trim() ? 'changed' : 'plain');
 export const CONTACT_ROWS: Record<ContactKind, { valueField: 'website' | 'email' | 'phone'; aliasField: 'websiteAlias' | 'emailAlias' | 'phoneAlias'; visibilityField?: 'emailVisibility' | 'phoneVisibility'; targetField?: 'websiteTarget'; title: string; aliasLabel: string; valueLabel: string; invalid: string }> = {
   website: { valueField: 'website', aliasField: 'websiteAlias', targetField: 'websiteTarget', title: 'Edit Web Site Link', aliasLabel: 'Website Alias', valueLabel: 'WebSite Link', invalid: 'Invalid website URL' },

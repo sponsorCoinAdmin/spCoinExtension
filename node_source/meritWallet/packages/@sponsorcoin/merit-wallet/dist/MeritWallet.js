@@ -959,7 +959,12 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
         else
             setActiveList(mode);
     };
-    const [selections, setSelections] = useState({});
+    const [pickedSelections, setSelections] = useState({});
+    // 2026-12-27 (owner: the Send recipient was not kept on reload): the recipient picked on the Send tab is saved in the exchange context (sendRecipientAddress, the same write the web Send tab makes), so a reload reads it back here when nothing was picked in this session
+    const savedSendRecipient = useExchangeContext().exchangeContext?.apiCoreSyncedMembers?.accounts?.sendRecipientAddress;
+    const selections = pickedSelections.sendRecipient || !savedSendRecipient?.address
+        ? pickedSelections
+        : { ...pickedSelections, sendRecipient: { symbol: savedSendRecipient.symbol, name: savedSendRecipient.name, address: savedSendRecipient.address, iconSrc: savedSendRecipient.logoURL } };
     // 2026-10-09 -- the Send tab starts on the network's native token (the web app's Send tab shows ETH until another token is picked): the native row of the token list
     // when it has one, otherwise a plain entry built from the active network's symbol.
     const NATIVE_SEND_ADDRESS = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
@@ -1749,6 +1754,8 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                         ...prev,
                         sendRecipient: { symbol: account.symbol, name: account.name, address, iconSrc: account.logoURL },
                     }));
+                    // saved in the exchange context too, so the pick survives a reload
+                    commitViaReceiver('sendRecipient', () => undefined)(asset);
                     closeListOverlay();
                 },
                 // 2026-10-27 (owner report) — missing here, unlike the sellToken/

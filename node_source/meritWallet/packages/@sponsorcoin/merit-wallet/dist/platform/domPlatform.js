@@ -85,7 +85,44 @@ export const domPlatform = {
             window.open(url, '_blank', 'noopener,noreferrer');
     },
     // 2026-12-21 (owner): a path on the app itself (the missing-site page an account points to) opens on whichever host the wallet is on; a wallet with no web origin of its own (an extension page) uses the sponsorcoin.org site
-    openSite(url) {
+    openSite(url, options) {
+        if (options?.sameTab) {
+            // 2026-12-28 (owner): "App": the site opens in the web app's own Recipient Site tab (the gray bar), without leaving or reloading the page the wallet is on: the page's state stays. The wallet asks the web app to switch there (an event when the wallet is part of the page, a message when it sits in a frame of it); only when no app answers does the site open in the named tab below.
+            const sitePath = options.role === 'sponsor' ? '/SponsorSite' : options.role === 'agent' ? '/AgentSite' : '/RecipientSite';
+            const path = (() => {
+                const m = /^https?:\/\/[^/]+\/(?:Recipient|Sponsor|Agent)Site((?:\?.*)?)$/i.exec(url);
+                if (m)
+                    return `${sitePath}${m[1]}`;
+                const own = /^\/(?:Recipient|Sponsor|Agent)Site((?:\?.*)?)$/i.exec(url);
+                return own ? `${sitePath}${own[1]}` : `${sitePath}?url=${encodeURIComponent(url)}`;
+            })();
+            const request = { path, handled: false };
+            window.dispatchEvent(new CustomEvent('spcoin:open-site', { detail: request }));
+            if (request.handled)
+                return;
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'spcoin:open-site', path }, '*');
+                return;
+            }
+        }
+        // 2026-12-28 (owner): "Tab": the site alone in its own browser tab, without the web app's gray tab bar. A link to the app's Recipient Site page (…/RecipientSite?url=<site>) is opened as the site it wraps.
+        const wrapped = /^(https?:\/\/[^/]+)?\/(?:Recipient|Sponsor|Agent)Site\?url=(.+)$/i.exec(url);
+        if (wrapped) {
+            const inner = wrapped[2];
+            let site = inner;
+            if (/%[0-9a-f]{2}/i.test(inner)) {
+                try {
+                    site = decodeURIComponent(inner);
+                }
+                catch {
+                    site = inner;
+                }
+            }
+            // the bare missing-site page names the kind of account in its title
+            if (site.includes('/websites/missing/') && !/[?&]role=/.test(site))
+                site = `${site}&role=${options?.role ?? 'recipient'}`;
+            url = site.startsWith('/') ? `${wrapped[1] ?? ''}${site}` : site;
+        }
         const own = /^https?:$/i.test(window.location.protocol) ? window.location.origin : 'https://sponsorcoin.org';
         if (url.startsWith('/')) {
             // 2026-12-21 (owner: open the missing-site tab again instead of making another): the page is our own, so it goes to ONE named tab: a click opens it when it is not open, and shows the clicked account in the tab that is already open, brought to the front

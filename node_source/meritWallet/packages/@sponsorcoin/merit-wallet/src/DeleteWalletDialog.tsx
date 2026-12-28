@@ -11,7 +11,7 @@
 // eye icon toggles the field between masked and plain text.
 'use client';
 
-import { dialogStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dialogStyle, popupStyle } from '@sponsorcoin/spcoin-common/styles';
 import { Eye, EyeOff } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import DialogPortal from './DialogPortal';
@@ -72,7 +72,7 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
       style={dialogStyle.backdrop}
     >
       <form
-        style={dialogStyle.formCardDanger}
+        style={popupStyle.card}
         onSubmit={(e) => {
           e.preventDefault();
           setBusy(true);
@@ -86,7 +86,7 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
             .finally(() => setBusy(false));
         }}
       >
-        <p style={dialogStyle.title}>{title}</p>
+        <p style={popupStyle.title}>{title}</p>
         <p style={dialogStyle.warning}>
           {warning ?? 'This deletes the wallet and all its accounts from this device. You can only get them back with your Secret Recovery Phrase (imported accounts need their private keys).'}
         </p>
@@ -113,7 +113,7 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
         <button type="submit" disabled={busy || !password} style={dialogStyle.deleteConfirmButton(variant, flashOn, busy)}>
           {label}
         </button>
-        <button type="button" onClick={onClose} style={dialogStyle.cancelButton}>
+        <button type="button" onClick={onClose} style={popupStyle.cancelButton}>
           Cancel
         </button>
         {footnote && <p style={dialogStyle.footnote}>{footnote}</p>}

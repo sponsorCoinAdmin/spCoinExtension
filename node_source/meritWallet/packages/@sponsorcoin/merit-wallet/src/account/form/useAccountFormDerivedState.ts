@@ -11,7 +11,7 @@ import type {
   AccountMode,
   AccountRoleView,
 } from './formTypes';
-import { trimForm } from './formHelpers';
+import { CONTACT_EXTRA_FIELDS, trimForm } from './formHelpers';
 
 interface Params {
   connected: boolean;
@@ -59,6 +59,8 @@ export function useAccountFormDerivedState({
       current.symbol !== baseline.symbol ||
       current.email !== baseline.email ||
       current.website !== baseline.website ||
+      current.phone !== baseline.phone ||
+      CONTACT_EXTRA_FIELDS.some((f) => (current[f] ?? '') !== (baseline[f] ?? '')) ||
       current.description !== baseline.description
     );
   }, [formData, baselineData]);

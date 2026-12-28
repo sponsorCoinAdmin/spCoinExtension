@@ -9,6 +9,8 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import AccountSaveButton from './AccountSaveButton';
 import NoteSplitCell from '../NoteSplitCell';
 import AutoTextarea from './AutoTextarea';
+import ContactCell from './ContactCell';
+import type { ContactChange } from '../../ContactDialog';
 import { usePlatform } from '../../platform/platform';
 import { useCopyFeedback } from '../../platform/useCopyFeedback';
 import { Check } from 'lucide-react';
@@ -16,8 +18,9 @@ import type {
   AccountFormData,
   AccountFormErrors,
   AccountFormField,
+  ContactKind,
 } from './formTypes';
-import { FIELD_PLACEHOLDERS, FIELD_TITLES ,
+import { CONTACT_ROWS, defaultWebsiteAlias, defaultWebsiteLink, siteOrigin, FIELD_PLACEHOLDERS, FIELD_TITLES, valueTone, VALUE_TONE_COLOR,
   getAbsoluteFieldError,
   isCreateLabel,
   shouldOpenLinkFromInputClick,
@@ -80,7 +83,11 @@ interface Props {
   /** The role the table is about ("Sponsor"): the Email row reads "Email" (not "Email Address"). Omitted: "Email Address", "Website". */
   fieldPrefix?: string;
   /** 2026-12-10 (owner): the placeholders of the Email, Website and Description inputs when empty (default "Optional"). */
-  optionalPlaceholders?: Partial<Record<'email' | 'website' | 'description', string>>;
+  optionalPlaceholders?: Partial<Record<'name' | 'symbol' | 'email' | 'phone' | 'website' | 'description', string>>;
+  /** 2026-12-28 (owner): what the account has saved; a value that differs from it is drawn green. */
+  baselineData?: Partial<Record<string, unknown>>;
+  /** 2026-12-27 / 2026-12-28 (owner): the Email, Phone and Website rows show their value as its alias with a pencil that opens the row's popup; this takes what the popup confirmed. Omitted: the rows are plain text boxes. */
+  onContactChange?: (kind: ContactKind, change: ContactChange) => void;
   /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
   belowButtons?: React.ReactNode;
   /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
@@ -137,6 +144,8 @@ export default function CreateAccountFormPanel({
   fieldPrefix,
   hideActions = false,
   optionalPlaceholders,
+  baselineData,
+  onContactChange,
   belowButtons,
   footerInTable = false,
   lastRow,
@@ -179,6 +188,7 @@ export default function CreateAccountFormPanel({
     { label: 'Symbol', name: 'symbol', labelTitle: FIELD_TITLES.symbol },
     { label: fieldPrefix ? 'Email' : 'Email Address', name: 'email', labelTitle: FIELD_TITLES.email },
     { label: 'Website', name: 'website', labelTitle: FIELD_TITLES.website },
+    { label: 'Phone', name: 'phone', labelTitle: FIELD_TITLES.phone },
   ];
 
   const content = (
@@ -284,16 +294,19 @@ export default function CreateAccountFormPanel({
                   return (
                     <>
                       <div style={accountTableStyle.inputLine}>
+                        {(key === 'website' || key === 'email' || key === 'phone') && onContactChange ? (
+                          <ContactCell id={fieldId(name)} siteRole="sponsor" kind={key} alias={String(formData[CONTACT_ROWS[key].aliasField] ?? '')} value={connected ? String(formData[key] ?? '') : ''} visibility={CONTACT_ROWS[key].visibilityField ? formData[CONTACT_ROWS[key].visibilityField!] : undefined} target={CONTACT_ROWS[key].targetField ? formData[CONTACT_ROWS[key].targetField!] : undefined} placeholder={optionalPlaceholders?.[key] ?? 'Optional'} preset={key === 'website' ? { alias: defaultWebsiteAlias(String(formData.symbol ?? ''), String(formData.name ?? '')), value: defaultWebsiteLink(siteOrigin(), publicKey, 'sponsor') } : undefined} tone={valueTone(false, String(formData[key] ?? ''), String(baselineData?.[key] ?? '')) === 'changed' || valueTone(false, String(formData[CONTACT_ROWS[key].aliasField] ?? ''), String(baselineData?.[CONTACT_ROWS[key].aliasField] ?? '')) === 'changed' ? 'changed' : 'plain'} editable={connected && !inputLocked} onConfirm={(change) => onContactChange(key, change)} />
+                        ) : (
                         <AutoTextarea
                           id={fieldId(name)}
                           name={name}
                           value={connected ? formData[key] : ''}
                           onChange={onChange}
                           readOnly={inputLocked}
-                          placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : (name === 'email' || name === 'website' ? optionalPlaceholders?.[name] : undefined) ?? 'Optional'}
+                          placeholder={hoveredInput === name ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS[key] : optionalPlaceholders?.[name as keyof typeof optionalPlaceholders] ?? 'Optional'}
                           title={composedTitle}
-                          className={WALLET_PLACEHOLDER_CLASS.optional}
-                          style={accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) })}
+                          className={WALLET_PLACEHOLDER_CLASS.plain}
+                          style={{ ...accountTableStyle.input({ wrap: true, valueError: errorValueDisplay, link: !!(isLinkField && href && hoveringLinkTextField === key), error: !!fieldError, loading: isLoadingField(name) }), color: VALUE_TONE_COLOR[valueTone(false, String(formData[key] ?? ''), String(baselineData?.[key] ?? ''))] }}
                           onClick={(e) => {
                             // 2026-12-21 (owner: the website in a view-only table was not clickable): opening a link is not editing, so a locked (view-only) field opens its link too; only the cursor placement is left out
                             if (!href) return;
@@ -341,6 +354,7 @@ export default function CreateAccountFormPanel({
                           }}
                           onBlur={() => onFieldBlur(key)}
                         />
+                        )}
                         {showCopy ? (
                           <button
                             type="button"
@@ -376,8 +390,8 @@ export default function CreateAccountFormPanel({
                 rows={1}
                 placeholder={hoveredInput === 'description' ? inputLocked ? lockedInputMessage : FIELD_PLACEHOLDERS.description : optionalPlaceholders?.description ?? 'Optional'}
                 title={formData.description && errors.description ? `Account Description | Error: ${errors.description}` : 'Account Description'}
-                className={WALLET_PLACEHOLDER_CLASS.optional}
-                style={accountTableStyle.input({ valueError: errorValueDisplay, tail: true, error: !!errors.description, loading: isLoadingField('description') })}
+                className={WALLET_PLACEHOLDER_CLASS.plain}
+                style={{ ...accountTableStyle.input({ valueError: errorValueDisplay, tail: true, error: !!errors.description, loading: isLoadingField('description') }), color: VALUE_TONE_COLOR[valueTone(false, String(formData.description ?? ''), String(baselineData?.description ?? ''))] }}
                 onMouseEnter={() => setHoveredInput('description')}
                 onMouseLeave={() => setHoveredInput(null)}
                 onBlur={() => onFieldBlur('description')}

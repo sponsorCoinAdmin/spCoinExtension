@@ -8,6 +8,17 @@ export interface RoleMetaData {
   symbol?: string;
   email: string;
   website: string;
+  /** 2026-12-28 (owner): the phone number, a contact row like the email. */
+  phone: string;
+  /** 2026-12-27 (owner): the words the website link is shown as (a recipient's default is "$Symbol: $Name"); the link itself is `website`. */
+  websiteAlias?: string;
+  /** 2026-12-28 (owner): the words the email / phone is shown as, and whether it is shown to other people ('public') or kept to the owner ('private'); the popups of the Email and Phone rows set them. */
+  emailAlias?: string;
+  emailVisibility?: string;
+  phoneAlias?: string;
+  phoneVisibility?: string;
+  /** how the website link opens: 'app' (in the wallet's own site view) or 'tab' (a browser tab) */
+  websiteTarget?: string;
   description: string;
 }
 
@@ -26,12 +37,24 @@ export interface AccountFormData {
   symbol: string;
   email: string;
   website: string;
+  phone: string;
+  websiteAlias?: string;
+  emailAlias?: string;
+  emailVisibility?: string;
+  phoneAlias?: string;
+  phoneVisibility?: string;
+  /** how the website link opens: 'app' (in the wallet's own site view) or 'tab' (a browser tab) */
+  websiteTarget?: string;
   description: string;
   recipient: RoleMetaData;
   agent: RoleMetaData;
 }
 
-export type AccountFormField = 'name' | 'symbol' | 'email' | 'website' | 'description';
+export type AccountFormField = 'name' | 'symbol' | 'email' | 'phone' | 'website' | 'description';
+/** 2026-12-28 (owner): the extra fields of the contact rows (alias, and for the email and phone a public / private choice), kept next to the row's own value. */
+export type ContactExtraField = 'websiteAlias' | 'emailAlias' | 'emailVisibility' | 'phoneAlias' | 'phoneVisibility' | 'websiteTarget';
+/** The three rows with a popup: which value, alias and public / private fields each one owns. */
+export type ContactKind = 'website' | 'email' | 'phone';
 export type AccountFormErrors = Partial<Record<AccountFormField | 'publicKey', string>>;
 
 export type AccountMode = 'create' | 'edit' | 'update';

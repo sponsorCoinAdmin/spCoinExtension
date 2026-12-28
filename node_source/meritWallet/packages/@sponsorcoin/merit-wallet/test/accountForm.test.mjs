@@ -35,18 +35,18 @@ test('input is blocked past the limit, but the limit itself is allowed', () => {
 });
 test('trimForm trims text (the recipient networks are gone, 2026-12-19)', () => {
   const t = h.trimForm({ name: ' a ', symbol: ' b', email: 'c ', website: ' d ', description: ' e ' });
-  assert.deepEqual(t, { name: 'a', symbol: 'b', email: 'c', website: 'd', description: 'e', recipient: { email: '', website: '', description: '' }, agent: { email: '', website: '', description: '' } });
+  assert.deepEqual(t, { name: 'a', symbol: 'b', email: 'c', website: 'd', phone: '', description: 'e', recipient: { email: '', website: '', phone: '', description: '' }, agent: { email: '', website: '', phone: '', description: '' } });
 });
 test('2026-12-10: the recipient and agent parts of the record are read as text only, trimmed on save, and an unsaved part is empty', () => {
-  assert.deepEqual(h.roleMetaFromRecord(undefined), { email: '', website: '', description: '' });
-  assert.deepEqual(h.roleMetaFromRecord({ email: 5, website: ' w ', description: null }), { email: '', website: ' w ', description: '' });
+  assert.deepEqual(h.roleMetaFromRecord(undefined), { email: '', website: '', phone: '', description: '' });
+  assert.deepEqual(h.roleMetaFromRecord({ email: 5, website: ' w ', description: null }), { email: '', website: ' w ', phone: '', description: '' });
   const t = h.trimForm({ name: 'a', symbol: 'b', email: '', website: '', description: '', recipient: { email: ' r@x.co ', website: '', description: ' d ' } });
-  assert.deepEqual(t.recipient, { email: 'r@x.co', website: '', description: 'd' });
-  assert.deepEqual(t.agent, { email: '', website: '', description: '' });
+  assert.deepEqual(t.recipient, { email: 'r@x.co', website: '', phone: '', description: 'd' });
+  assert.deepEqual(t.agent, { email: '', website: '', phone: '', description: '' });
 });
 test('website needs http(s) and a dot; relative asset paths pass', () => {
   assert.equal(h.isValidWebsite('example.com'), true); assert.equal(h.isValidWebsite('ftp://example.com'), false);
-  assert.equal(h.isValidWebsite('localhost'), false); assert.equal(h.isValidWebsite('/assets/x.png'), true);
+  assert.equal(h.isValidWebsite('localhost'), false); assert.equal(h.isValidWebsite('http://localhost:3000/RecipientSite?url=/websites/missing/index.html'), true); assert.equal(h.isValidWebsite('/assets/x.png'), true);
 });
 test('email check and preview links', () => {
   assert.equal(h.isValidEmail('a@b.co'), true); assert.equal(h.isValidEmail('a@b'), false);
@@ -56,6 +56,22 @@ test('email check and preview links', () => {
 test('absolute errors only for name and symbol; blank logo falls back to the anonymous avatar', () => {
   assert.equal(h.getAbsoluteFieldError('name', 'a'.repeat(51)), 'Name too large'); assert.equal(h.getAbsoluteFieldError('email', 'a'.repeat(999)), null);
   assert.equal(h.ensureAbsoluteAssetURL(''), '/assets/anon.png'); assert.equal(h.ensureAbsoluteAssetURL('assets/x.png'), '/assets/x.png');
+});
+
+test('2026-12-28: a phone number is split into boxes, joined back, and checked', () => {
+  assert.deepEqual(h.splitPhone('+1 415 555 0123 x45'), { country: '1', area: '415', exchange: '555', line: '0123', extension: '45' });
+  assert.deepEqual(h.splitPhone('(415) 555-0123'), { country: '', area: '415', exchange: '555', line: '0123', extension: '' });
+  assert.equal(h.joinPhone({ country: '1', area: '415', exchange: '555', line: '0123', extension: '45' }), '+1 415 555 0123 x45');
+  assert.equal(h.joinPhone({ country: '', area: '', exchange: '', line: '', extension: '' }), '');
+  assert.equal(h.phonePartsError({ country: '1', area: '41', exchange: '555', line: '0123', extension: '' }) !== '', true);
+  assert.equal(h.phonePartsError({ country: '', area: '', exchange: '', line: '', extension: '' }), '');
+  assert.equal(h.phonePartsError({ country: '1', area: '415', exchange: '555', line: '0123', extension: '' }), '');
+  assert.equal(h.isValidPhone('+1 415 555 0123 x45'), true); assert.equal(h.isValidPhone('abc'), false);
+});
+
+test('2026-12-28: the contact popup keeps its submit from reaching the account form around it', () => {
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/ContactDialog.tsx'), 'utf8');
+  assert.match(src, /onSubmit=\{\(e\) => \{[\s\S]*?e\.stopPropagation\(\)/);
 });
 
 for (const [k, v] of results) console.log(k + '  ' + v);

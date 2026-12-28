@@ -5,7 +5,7 @@
 // ("Create / Update  Sponsor / Recipient / Agent Account"), "has unsaved changes" and "can submit" are all about the shown group.
 'use client';
 import { useMemo } from 'react';
-import { trimForm } from './formHelpers';
+import { CONTACT_EXTRA_FIELDS, trimForm } from './formHelpers';
 const ROLE_WORD = { sponsor: 'Sponsor', recipient: 'Recipient', agent: 'Agent' };
 export function useAccountFormDerivedState({ connected, publicKey, accountExists, formData, baselineData, logoFile, role = 'sponsor', roleExists = false, roleChanged = false, roleBlockedReason, isLoadingAccount, isSaving, }) {
     const publicKeyTrimmed = publicKey.trim();
@@ -17,6 +17,8 @@ export function useAccountFormDerivedState({ connected, publicKey, accountExists
             current.symbol !== baseline.symbol ||
             current.email !== baseline.email ||
             current.website !== baseline.website ||
+            current.phone !== baseline.phone ||
+            CONTACT_EXTRA_FIELDS.some((f) => (current[f] ?? '') !== (baseline[f] ?? '')) ||
             current.description !== baseline.description);
     }, [formData, baselineData]);
     const isRole = role !== 'sponsor';

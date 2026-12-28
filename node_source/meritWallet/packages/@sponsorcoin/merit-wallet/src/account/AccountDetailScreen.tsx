@@ -159,12 +159,15 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
   // nothing changed in the shown table (and no agent trading change waiting): no Update / Revert row
   const changed = form.hasUnsavedChanges || agentPending;
   const createLabel = isCreateLabel(form.submitLabel);
-  const roleNoteRows = noteRows ? { ...noteRows, second: undefined, first: [form.isSaving ? 'Saving...' : changed && !form.hasUnsavedChanges ? (form.roleExists ? 'Update Agent Account' : 'Register as Agent') : form.submitLabel, noteRows.first[1]] as [string, string] } : undefined;
+  // 2026-12-28 (owner): while a required field of the shown Recipient / Agent is empty, the button is red and names the first one missing ("Symbol Required"), instead of offering to register
+  const roleData = roleView === 'recipient' ? form.formData.recipient : roleView === 'agent' ? form.formData.agent : undefined;
+  const missingRequired = roleData ? ([['name', 'Name'], ['symbol', 'Symbol'], ['email', 'Email'], ['website', 'Website']] as const).find(([field]) => !(roleData[field] ?? '').trim())?.[1] ?? (roleData && !form.roleHasImage ? 'Image' : undefined) : undefined;
+  const roleNoteRows = noteRows ? { ...noteRows, second: undefined, first: [form.isSaving ? 'Saving...' : missingRequired ? `${missingRequired} Required` : changed && !form.hasUnsavedChanges ? (form.roleExists ? 'Update Agent Account' : 'Register as Agent') : form.submitLabel, noteRows.first[1]] as [string, string] } : undefined;
   const roleActions = viewOnly ? undefined : {
     submit: {
-      state: (!createLabel && !changed ? 'noChange' : form.isEditMode && form.disableSubmit ? 'blocked' : 'idle') as NoteCellState,
-      title: form.roleBlockedReason ?? (createLabel ? undefined : !form.hasUnsavedChanges ? 'No changes to Update' : form.submitLabel),
-      onPress: () => { if (!form.disableSubmit && form.isEditMode) void submitAll({ preventDefault() { /* no browser event: the cell is not a form control */ } } as React.FormEvent); },
+      state: (missingRequired && form.isEditMode ? 'blocked' : !createLabel && !changed ? 'noChange' : form.isEditMode && form.disableSubmit ? 'blocked' : 'idle') as NoteCellState,
+      title: (missingRequired ? `${missingRequired} is required` : undefined) ?? form.roleBlockedReason ?? (createLabel ? undefined : !form.hasUnsavedChanges ? 'No changes to Update' : form.submitLabel),
+      onPress: () => { if (!missingRequired && !form.disableSubmit && form.isEditMode) void submitAll({ preventDefault() { /* no browser event: the cell is not a form control */ } } as React.FormEvent); },
     },
     revert: {
       state: (form.isRevertNoop ? 'noChange' : form.isEditMode && form.disableRevert ? 'blocked' : 'idle') as NoteCellState,
@@ -210,7 +213,7 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
         viewOnly,
         isEditMode: form.isEditMode,
         inputLocked: !form.isEditMode,
-        previewButtonLabel: 'Select Preview Image',
+        previewButtonLabel: roleView === 'recipient' || roleView === 'agent' ? 'Select Preview Image ( Required )' : 'Select Preview Image ( Optional )',
         loadingInputMessage,
         isLoading: form.isLoading,
         logoFileInputRef: form.logoFileInputRef,
@@ -226,11 +229,13 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
             lastRow={sponsorShown ? notOwnerRow : undefined}
             headLabels={{ name: 'Sponsor Field', value: 'Sponsor Value' }}
             fieldPrefix="Sponsor"
-            optionalPlaceholders={{ email: 'Email ( Optional )', website: 'Website ( Optional )', description: 'Description ( Optional )' }}
+            onContactChange={form.handleContactChange}
+            baselineData={form.baselineData as unknown as Record<string, unknown>}
+            optionalPlaceholders={{ name: 'Name ( Optional )', symbol: 'Symbol ( Optional )', email: 'Email ( Optional )', phone: 'Phone ( Optional )', website: 'Website ( Optional )', description: 'Description ( Optional )' }}
             belowButtons={(
               <>
-                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['symbol', 'email', 'website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons} />
-                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} onChange={(field, value) => form.handleRoleChange('agent', field, value)} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['symbol', 'email', 'website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons}>
+                <RoleMetaTable id="RECIPIENT_META_DATA" role="Recipient" visible={roleView === 'recipient'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.recipient} savedData={form.shownRoleSaved} onChange={(field, value) => form.handleRoleChange('recipient', field, value)} onContactChange={form.handleContactChange} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['name', 'symbol', 'email', 'website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons} />
+                <RoleMetaTable id="AGENT_META_DATA" role="Agent" visible={roleView === 'agent'} identity={{ address, name: form.formData.name, symbol: form.formData.symbol }} data={form.formData.agent} savedData={form.shownRoleSaved} onChange={(field, value) => form.handleRoleChange('agent', field, value)} onContactChange={form.handleContactChange} readOnly={!form.isEditMode} hint="Recommended" requiredFields={['name', 'symbol', 'email', 'website']} noteRows={roleNoteRows} actions={roleActions} unregister={roleUnregister} hideActionRow={!changed} phase={rolePhase} footer={roleButtons}>
                   <AgentTradingSection address={address} editable={editable} signIn={host.form.signIn} activeAddress={signer} open={roleView === 'agent'} apiRef={agentApi} onPendingChange={setAgentPending} rowOffset={6} />
                 </RoleMetaTable>
               </>

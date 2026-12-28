@@ -1,4 +1,4 @@
-import type { AccountFormData, AccountFormField, AccountRoleView, RoleMetaData, RoleMetaField, RoleMetaRole } from './formTypes';
+import { type AccountFormData, type AccountFormField, type AccountRoleView, type ContactKind, type RoleMetaData, type RoleMetaField, type RoleMetaRole } from './formTypes';
 /** The part of saving an account that differs per host. */
 export interface AccountFormHost {
     /** The account that signs a save for `target` (`active` = the connected account, if any): its address and a personal_sign function. Throw a readable Error when none is available. */
@@ -33,6 +33,8 @@ export interface UseAccountFormParams {
     host: AccountFormHost;
 }
 export declare function useAccountForm({ connected, activeAddress, targetAddress, initialLogoURL, sessionWithoutConnection, role, host }: UseAccountFormParams): {
+    baselineData: AccountFormData;
+    shownRoleSaved: Record<string, string | undefined> | undefined;
     publicKeyTrimmed: string;
     hasDataChanges: boolean;
     hasUnsavedChanges: boolean;
@@ -55,6 +57,13 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
         symbol: string;
         email: string;
         website: string;
+        phone: string;
+        websiteAlias?: string;
+        emailAlias?: string;
+        emailVisibility?: string;
+        phoneAlias?: string;
+        phoneVisibility?: string;
+        websiteTarget?: string;
         description: string;
     };
     errors: Partial<Record<AccountFormField | "publicKey", string>>;
@@ -68,6 +77,8 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     roleBlockedReason: string | undefined;
     /** The shown Recipient / Agent group's own avatar address, when it has one. */
     roleLogoURL: string | undefined;
+    /** 2026-12-28 (owner): a Recipient / Agent needs its own image: one saved for it, or one just picked. */
+    roleHasImage: boolean;
     isLoadingAccount: boolean;
     isSaving: boolean;
     logoFileInputRef: import("react").RefObject<HTMLInputElement>;
@@ -76,6 +87,12 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
     setFormData: import("react").Dispatch<import("react").SetStateAction<AccountFormData>>;
     setErrors: import("react").Dispatch<import("react").SetStateAction<Partial<Record<AccountFormField | "publicKey", string>>>>;
     handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+    handleContactChange: (kind: ContactKind, change: {
+        alias: string;
+        value: string;
+        visibility?: string;
+        target?: string;
+    }) => void;
     handleRoleChange: (group: RoleMetaRole, field: RoleMetaField, value: string) => void;
     handleFieldBlur: (field: AccountFormField) => void;
     handlePublicKeyChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;

@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { clearAccountRoleListCache, fetchAccountRoleAddresses } from '@sponsorcoin/spcoin-feeds/accounts';
 import { clearRoleRecordCache, loadRoleRecord, peekRoleRecord } from '@sponsorcoin/spcoin-exchange-engine';
-export const EMPTY_ROLE_RECORD = { exists: false, data: { name: '', symbol: '', email: '', website: '', description: '' }, hasLogo: false };
+export const EMPTY_ROLE_RECORD = { exists: false, data: { name: '', symbol: '', email: '', website: '', phone: '', websiteAlias: '', emailAlias: '', emailVisibility: '', phoneAlias: '', phoneVisibility: '', websiteTarget: '', description: '' }, hasLogo: false };
 /** The registry a group is kept in ('sponsor' has none). */
 export function registryRoleOf(role) {
     return role === 'recipient' ? 'recipients' : role === 'agent' ? 'agents' : undefined;

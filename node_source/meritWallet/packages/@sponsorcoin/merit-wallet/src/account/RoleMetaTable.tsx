@@ -6,9 +6,12 @@
 
 import React from 'react';
 import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, copyHover, ensureWalletPlaceholderCss } from '@sponsorcoin/spcoin-common/styles';
-import type { RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
+import type { ContactKind, RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
+import { CONTACT_ROWS, defaultWebsiteAlias, defaultWebsiteLink, siteOrigin, valueTone, VALUE_TONE_COLOR } from './form/formHelpers';
 import NoteSplitCell, { type NoteCellState } from './NoteSplitCell';
 import AutoTextarea from './form/AutoTextarea';
+import ContactCell from './form/ContactCell';
+import type { ContactChange } from '../ContactDialog';
 import { shouldOpenLinkFromInputClick, toPreviewHref } from './form/formHelpers';
 import { usePlatform } from '../platform/platform';
 import { useCopyFeedback } from '../platform/useCopyFeedback';
@@ -24,7 +27,11 @@ export interface RoleMetaTableProps {
   /** The account's address: the first row of every group's table (read only: it is the record's key). Name and Symbol follow as editable rows. */
   identity: { address: string; name?: string; symbol?: string };
   data: RoleMetaData;
+  /** 2026-12-28 (owner): what the record has saved; a value that differs is drawn green, a required one still empty red. */
+  savedData?: Partial<Record<string, string>>;
   onChange(field: RoleMetaField, value: string): void;
+  /** 2026-12-27 / 2026-12-28 (owner): takes what the popup of the Email, Phone or Website row confirmed (the row's pencil). */
+  onContactChange?: (kind: ContactKind, change: ContactChange) => void;
   readOnly: boolean;
   /** The placeholder tail: "Recommended". */
   hint: string;
@@ -46,15 +53,21 @@ export interface RoleMetaTableProps {
   phase?: RoleRegistrationPhase;
 }
 
+/** 2026-12-28 (owner): the label of a required Website / Email / Phone row says so. */
+const REQUIRED_LABELS: Partial<Record<RoleMetaField, string>> = { website: 'Website: (Required)', email: 'Email : (Required)', phone: 'Phone: (Required)' };
+
 const ROWS: { field: RoleMetaField; label: string; word: string }[] = [
   { field: 'name', label: 'Name', word: 'Name' },
   { field: 'symbol', label: 'Symbol', word: 'Symbol' },
   { field: 'email', label: 'Email', word: 'Email' },
   { field: 'website', label: 'Website', word: 'Website' },
+  { field: 'phone', label: 'Phone', word: 'Phone' },
   { field: 'description', label: 'Description:', word: 'Description' },
 ];
 
-export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow = false, requiredFields = [], phase = 'Registered' }: RoleMetaTableProps) {
+const contactKindOf = (field: string): ContactKind | null => (field === 'email' || field === 'website' || field === 'phone' ? field : null);
+
+export default function RoleMetaTable({ id, role, visible, identity, data, savedData, onChange, onContactChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow = false, requiredFields = [], phase = 'Registered' }: RoleMetaTableProps) {
   // 2026-12-21 (owner: the website in this table was not clickable): the Email and Website values open as links, like the same rows of the account form (the text is the link; a click beside it edits). Hooks first: nothing above may return early.
   const platform = usePlatform();
   // 2026-12-21 (owner): the copy icon right of the address, as on the Sponsor table
@@ -91,13 +104,21 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
           {ROWS.map(({ field, label, word }, index) => {
             const zebra = (index + 1) % 2 === 0 ? 'a' : 'b';
             const required = requiredFields.includes(field);
-            const placeholder = `${word} ( ${required ? 'Required' : hint} )`;
+            const aliasKey = contactKindOf(field) ? CONTACT_ROWS[contactKindOf(field)!].aliasField : null;
+            const aliasChanged = !!aliasKey && (data[aliasKey] ?? '').trim() !== (savedData?.[aliasKey] ?? '').trim();
+            const tone = aliasChanged && !(required && !(data[field] ?? '').trim()) ? 'changed' : valueTone(required, data[field], savedData?.[field]);
+            const toneColor = VALUE_TONE_COLOR[tone];
+            const placeholder = `${word} ( ${required ? 'Required' : field === 'phone' ? 'Optional' : hint} )`;
             const linkField = field === 'email' || field === 'website' ? field : null;
+            const contactKind = field === 'email' || field === 'website' || field === 'phone' ? field : null;
             const href = linkField ? toPreviewHref(linkField, data[linkField]) : null;
             return (
               <div style={accountTableStyle.contents} key={field}>
-                <div style={accountTableStyle.label(zebra)}>{label}</div>
+                <div style={accountTableStyle.label(zebra)}>{required && REQUIRED_LABELS[field] ? REQUIRED_LABELS[field] : label}</div>
                 <div className={WALLET_CLASS.editCell} style={accountTableStyle.value(zebra)}>
+                  {contactKind && onContactChange ? (
+                    <ContactCell id={`${id}_${field}`} siteRole={role === 'Agent' ? 'agent' : 'recipient'} kind={contactKind} alias={data[CONTACT_ROWS[contactKind].aliasField] ?? ''} value={data[contactKind] ?? ''} visibility={CONTACT_ROWS[contactKind].visibilityField ? data[CONTACT_ROWS[contactKind].visibilityField!] : undefined} target={CONTACT_ROWS[contactKind].targetField ? data[CONTACT_ROWS[contactKind].targetField!] : undefined} placeholder={placeholder} tone={tone} editable={!readOnly} preset={contactKind === 'website' ? { alias: defaultWebsiteAlias(data.symbol || identity.symbol || '', data.name || identity.name || ''), value: defaultWebsiteLink(siteOrigin(), identity.address, role === 'Agent' ? 'agent' : 'recipient') } : undefined} onConfirm={(change) => onContactChange(contactKind, change)} />
+                  ) : (
                   <AutoTextarea
                     id={`${id}_${field}`}
                     name={`${role.toLowerCase()}.${field}`}
@@ -105,8 +126,8 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                     readOnly={readOnly}
                     placeholder={placeholder}
                     title={placeholder}
-                    className={WALLET_PLACEHOLDER_CLASS.pick(required)}
-                    style={accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) })}
+                    className={required && tone === 'required' ? WALLET_PLACEHOLDER_CLASS.required : WALLET_PLACEHOLDER_CLASS.plain}
+                    style={{ ...accountTableStyle.input({ wrap: true, link: !!(href && hoveringLink === field) }), color: toneColor }}
                     onChange={(e) => onChange(field, e.target.value)}
                     onMouseMove={(e) => {
                       const overText = !!href && shouldOpenLinkFromInputClick(e.currentTarget, data[field] ?? '', e);
@@ -121,6 +142,7 @@ export default function RoleMetaTable({ id, role, visible, identity, data, onCha
                       else platform.openUrl(href);
                     }}
                   />
+                  )}
                 </div>
               </div>
             );

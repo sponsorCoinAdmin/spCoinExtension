@@ -1,6 +1,7 @@
 import React from 'react';
-import type { RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
+import type { ContactKind, RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
 import { type NoteCellState } from './NoteSplitCell';
+import type { ContactChange } from '../ContactDialog';
 export interface RoleMetaTableProps {
     id: string;
     /** "Recipient" or "Agent". */
@@ -14,7 +15,11 @@ export interface RoleMetaTableProps {
         symbol?: string;
     };
     data: RoleMetaData;
+    /** 2026-12-28 (owner): what the record has saved; a value that differs is drawn green, a required one still empty red. */
+    savedData?: Partial<Record<string, string>>;
     onChange(field: RoleMetaField, value: string): void;
+    /** 2026-12-27 / 2026-12-28 (owner): takes what the popup of the Email, Phone or Website row confirmed (the row's pencil). */
+    onContactChange?: (kind: ContactKind, change: ContactChange) => void;
     readOnly: boolean;
     /** The placeholder tail: "Recommended". */
     hint: string;
@@ -55,4 +60,4 @@ export interface RoleMetaTableProps {
     /** 2026-12-19 (owner): where the group is (default Registered: everything drawn). While not registered nothing is drawn: the radio button "Register <role>" opens it. The gold bar is never clickable. */
     phase?: RoleRegistrationPhase;
 }
-export default function RoleMetaTable({ id, role, visible, identity, data, onChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow, requiredFields, phase }: RoleMetaTableProps): React.JSX.Element | null;
+export default function RoleMetaTable({ id, role, visible, identity, data, savedData, onChange, onContactChange, readOnly, hint, children, footer, noteRows, actions, unregister, hideActionRow, requiredFields, phase }: RoleMetaTableProps): React.JSX.Element | null;

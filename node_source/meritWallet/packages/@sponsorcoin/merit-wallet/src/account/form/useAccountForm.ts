@@ -25,7 +25,7 @@ import {
   getAccountServiceUrl,
   engineTrace,
 } from '@sponsorcoin/spcoin-exchange-engine';
-import type { AccountFormData, AccountFormErrors, AccountFormField, AccountRoleView, RoleMetaData, RoleMetaField, RoleMetaRole } from './formTypes';
+import { type AccountFormData, type AccountFormErrors, type AccountFormField, type AccountRoleView, type ContactKind, type RoleMetaData, type RoleMetaField, type RoleMetaRole } from './formTypes';
 import {
   DEFAULT_ACCOUNT_LOGO_URL,
   EMPTY_FORM_DATA,
@@ -37,7 +37,12 @@ import {
   isValidEmail,
   isValidWebsite,
   normalizeAddress,
+  CONTACT_EXTRA_FIELDS,
+  CONTACT_ROWS,
   EMPTY_ROLE_META,
+  isValidPhone,
+  nonEmptyExtras,
+  roleMetaFromRecord,
   shouldBlockAdditionalInput,
   trimForm,
   trimRoleMeta,
@@ -89,6 +94,7 @@ function accountFormDataFromRecord(record: AccountRegistryRecord): AccountFormDa
   return {
     name: typeof record.name === 'string' ? record.name : '',
     symbol: typeof record.symbol === 'string' ? record.symbol : '',
+    ...roleMetaFromRecord(record),
     email: typeof record.email === 'string' ? record.email : '',
     website: typeof record.website === 'string' ? record.website : '',
     description: typeof record.description === 'string' ? record.description : '',
@@ -319,6 +325,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     if (field === 'email' && raw.length > 256) return 'Email too large';
     if (field === 'website' && raw.length > 256) return 'Website too large';
     if (field === 'email' && value && !isValidEmail(value)) return 'Invalid email address';
+    if (field === 'phone' && raw.length > 32) return 'Phone too large';
+    if (field === 'phone' && value && !isValidPhone(value)) return 'Invalid phone number';
     if (field === 'website' && value && !isValidWebsite(value)) return 'Invalid website URL';
     return null;
   };
@@ -340,7 +348,9 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
   const roleMetaOfRecord = (group: RoleMetaRole): RoleMetaData => {
     const data = roleRecordOf(group).record.data;
     // 2026-12-21 (owner): a Recipient / Agent shows its own fields only (empty ones show their placeholder); the Sponsor's values are not used for it
-    return { name: data.name ?? '', symbol: data.symbol ?? '', email: data.email ?? '', website: data.website, description: data.description ?? '' };
+    // 2026-12-28 (owner): the Recipient's preset website (alias "$Symbol: $Name", link to its own missing-site page) is not filled in here: the row stays empty until the owner opens its popup, which starts with the preset, and confirms
+    const { name: _n, symbol: _s, email: _e, website: _w, description: _d, phone, ...extras } = data;
+    return { ...extras, name: data.name ?? '', symbol: data.symbol ?? '', email: data.email ?? '', phone: phone ?? '', website: data.website ?? '', description: data.description ?? '' };
   };
   const roleEditsHere = roleEdits.address === initialAccountAddress.toLowerCase() ? roleEdits : { address: '' };
   const roleMeta = (group: RoleMetaRole): RoleMetaData => roleEditsHere[group] ?? roleMetaOfRecord(group);
@@ -348,12 +358,16 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
   // registered = a record OR a place in the role's list (the accounts listed before records existed have no record yet); hasRecord = the record itself
   const shownRoleExists = shownRole ? roleRecordOf(shownRole).registered : false;
   const shownRoleHasRecord = shownRole ? roleRecordOf(shownRole).record.exists : false;
+  // 2026-12-28 (owner): what the shown role's record has saved, for the green "changed" colour of its table
+  const shownRoleSaved = shownRole ? (roleRecordOf(shownRole).record.data as Record<string, string | undefined>) : undefined;
   const shownRoleChanged = (() => {
     if (!shownRole) return false;
     const edited = roleEditsHere[shownRole];
     if (!edited) return false;
-    const saved = roleMetaOfRecord(shownRole);
-    return (['name', 'symbol', 'email', 'website', 'description'] as const).some((k) => (edited[k] ?? '').trim() !== (saved[k] ?? '').trim());
+    // 2026-12-27: the preset website and alias a Recipient shows are not in its file until it saves them, so a confirmed preset counts as a change
+    const rawSaved = roleRecordOf(shownRole).record.data;
+    const saved = { ...roleMetaOfRecord(shownRole), website: rawSaved.website ?? '', websiteAlias: rawSaved.websiteAlias ?? '' };
+    return (['name', 'symbol', 'email', 'phone', 'website', ...CONTACT_EXTRA_FIELDS, 'description'] as const).some((k) => (edited[k] ?? '').trim() !== (saved[k] ?? '').trim());
   })();
   // a Recipient or Agent record needs the account's own name and symbol (copied into it) and the group's website; without them Create / Update stays blocked, and says why
   const shownRoleBlockedReason: string | undefined = (() => {
@@ -641,7 +655,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
           const sentMethod = shownRoleHasRecord ? 'PUT' : 'POST';
           try {
             // 2026-12-21 (owner): the file keeps only the fields the role itself has filled in; an empty one is not sent, so it is not written
-            const sentFields = { website: meta.website, ...(meta.name ? { name: meta.name } : {}), ...(meta.symbol ? { symbol: meta.symbol } : {}), ...(meta.email ? { email: meta.email } : {}), ...(meta.description ? { description: meta.description } : {}) };
+            const sentFields = { website: meta.website, ...nonEmptyExtras(meta), ...(meta.phone ? { phone: meta.phone } : {}), ...(meta.name ? { name: meta.name } : {}), ...(meta.symbol ? { symbol: meta.symbol } : {}), ...(meta.email ? { email: meta.email } : {}), ...(meta.description ? { description: meta.description } : {}) };
             await saveRoleRecord(registry, derived.publicKeyTrimmed, sentFields, authToken, sentMethod);
             engineTrace('accountForm: registry record saved', { registry, method: sentMethod, address: derived.publicKeyTrimmed, website: meta.website, service: getAccountServiceUrl() || '(this page\'s own server)' });
           } catch (saveError) {
@@ -685,6 +699,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
           symbol: normalizedForm.symbol,
           email: normalizedForm.email,
           website: normalizedForm.website,
+          ...nonEmptyExtras(normalizedForm),
+          ...(normalizedForm.phone ? { phone: normalizedForm.phone } : {}),
           description: normalizedForm.description,
         };
         const saveMethod = accountExists ? 'PUT' : 'POST';
@@ -813,6 +829,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     roleBlockedReason: shownRoleBlockedReason,
     /** The shown Recipient / Agent group's own avatar address, when it has one. */
     roleLogoURL: ownRoleLogo,
+    /** 2026-12-28 (owner): a Recipient / Agent needs its own image: one saved for it, or one just picked. */
+    roleHasImage: !!ownRoleLogo || (logoRole === role && !!previewObjectUrl),
     isLoadingAccount,
     isSaving,
     logoFileInputRef,
@@ -821,6 +839,20 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     setFormData,
     setErrors,
     handleChange,
+    // 2026-12-27 (owner: Edit Web Site Link popup): the alias and the link of the group on show, set together
+    handleContactChange: (kind: ContactKind, change: { alias: string; value: string; visibility?: string; target?: string }) => {
+      const row = CONTACT_ROWS[kind];
+      const fields = { [row.valueField]: change.value, [row.aliasField]: change.alias, ...(row.visibilityField && change.visibility ? { [row.visibilityField]: change.visibility } : {}), ...(row.targetField && change.target ? { [row.targetField]: change.target } : {}) };
+      if (shownRole) {
+        setRoleEdits((prev) => {
+          const key = initialAccountAddress.toLowerCase();
+          const base = prev.address === key ? prev : { address: key };
+          return { ...base, [shownRole]: { ...(base[shownRole] ?? roleMetaOfRecord(shownRole)), ...fields } };
+        });
+      } else {
+        setFormData((prev) => ({ ...prev, ...fields }));
+      }
+    },
     handleRoleChange: (group: RoleMetaRole, field: RoleMetaField, value: string) => setRoleEdits((prev) => {
       const key = initialAccountAddress.toLowerCase();
       const base = prev.address === key ? prev : { address: key };
@@ -838,5 +870,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     handleInvalidAddressContinue,
     handleInvalidAddressRevert,
     ...derived,
+    baselineData,
+    shownRoleSaved,
   };
 }

@@ -66,7 +66,7 @@ export interface TradingStationPanelProps extends ExchangeTradingPairProps {
 
 export default function TradingStationPanel({
   onSubmit,
-  submitLabel = 'Enter an Amount',
+  submitLabel = 'Enter Amount',
   affiliateFeeContent,
   ...exchangeTradingPairProps
 }: TradingStationPanelProps) {

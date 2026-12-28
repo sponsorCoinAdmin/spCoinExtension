@@ -50,7 +50,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { panelBoxStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ExchangeTradingPair } from '@sponsorcoin/spcoin-panels';
 import { TradingStationLayout, ConnectButton, useConnectMode } from '@sponsorcoin/spcoin-panels';
-export default function TradingStationPanel({ onSubmit, submitLabel = 'Enter an Amount', affiliateFeeContent, ...exchangeTradingPairProps }) {
+export default function TradingStationPanel({ onSubmit, submitLabel = 'Enter Amount', affiliateFeeContent, ...exchangeTradingPairProps }) {
     // 2026-10-09: no active account -> the placeholder trade button is a Connect button (ConnectContext in spcoin-panels).
     const { connectMode } = useConnectMode();
     // Placeholder for a host with no live trade logic. Handed to the pair, which

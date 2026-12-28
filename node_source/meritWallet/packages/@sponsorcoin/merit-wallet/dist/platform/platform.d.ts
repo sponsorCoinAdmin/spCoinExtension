@@ -21,6 +21,13 @@ export interface MeritPlatform {
     }): void;
     /** 2026-12-21 (owner: a website an account lists opens in the web app's own site page, not in a new browser tab): open the website `url` an account record lists. A host with its own site viewer (the web app's Recipient Site page) shows it there; omitted, it opens in a new window like openUrl. */
     /** `sameTab` (the "App" choice of a website row): show the site in the web app's own Recipient Site page in the window the wallet sits in, instead of a browser tab. */
+    /** the host the app's own pages are on (this page's address); absent where the wallet has none */
+    siteOrigin?(): string;
+    /** calls back once when the site page says it is shown (or never, after 60 s); returns a stop function */
+    onSiteLoaded?(done: (info: {
+        msToLoad?: number;
+        url?: string;
+    }) => void): () => void;
     openSite?(url: string, options?: {
         sameTab?: boolean; /** which site page: Recipient Site, Sponsor Site or Agent Site (default recipient) */
         role?: 'recipient' | 'sponsor' | 'agent';

@@ -190,8 +190,8 @@ export function defaultWebsiteAlias(symbol: string, name: string): string {
   return s && n ? `${s}: ${n}` : s || n;
 }
 /** The host the app's own pages are on: this page's address, or sponsorcoin.org where the wallet has no web address of its own (an extension page). */
-export function siteOrigin(): string {
-  return typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol) ? window.location.origin : 'https://sponsorcoin.org';
+export function siteOrigin(platform: { siteOrigin?(): string }): string {
+  return platform.siteOrigin?.() ?? 'https://sponsorcoin.org';
 }
 /** 2026-12-28 (owner): each kind of account has its own site tab: Recipient Site, Sponsor Site, Agent Site. */
 export type SiteRole = 'recipient' | 'sponsor' | 'agent';

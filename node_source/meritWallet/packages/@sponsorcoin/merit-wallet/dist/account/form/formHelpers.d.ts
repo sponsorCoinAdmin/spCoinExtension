@@ -75,7 +75,9 @@ export declare function isAppSitePath(value: string): boolean;
 /** 2026-12-27 (owner): the words a website link is shown as, and the link a Recipient starts with: its own page on this app (the missing-site page, reached through the Recipient Site tab). `origin` is the host the app runs on. */
 export declare function defaultWebsiteAlias(symbol: string, name: string): string;
 /** The host the app's own pages are on: this page's address, or sponsorcoin.org where the wallet has no web address of its own (an extension page). */
-export declare function siteOrigin(): string;
+export declare function siteOrigin(platform: {
+    siteOrigin?(): string;
+}): string;
 /** 2026-12-28 (owner): each kind of account has its own site tab: Recipient Site, Sponsor Site, Agent Site. */
 export type SiteRole = 'recipient' | 'sponsor' | 'agent';
 export declare const SITE_PATH: Record<SiteRole, string>;

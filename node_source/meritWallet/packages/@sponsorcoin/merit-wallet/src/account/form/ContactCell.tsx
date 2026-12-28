@@ -55,19 +55,7 @@ export default function ContactCell({ id, kind, alias, value, visibility, target
                 // 2026-12-28 (owner: it takes long to open under Recipient Site): a timer in the Ladybug log, from this click until the Recipient Site page says the site is shown
                 const clickedAt = performance.now();
                 engineTrace('website: App requested', { href });
-                let stop = () => {};
-                const onDone = (data: unknown) => {
-                  const d = (data as { detail?: unknown } | null)?.detail ?? data;
-                  if (!d || (d as { type?: string }).type !== 'spcoin:site-loaded') return;
-                  engineTrace('website: App shown', { ms: Math.round(performance.now() - clickedAt), pageMs: (d as { msToLoad?: number }).msToLoad, url: (d as { url?: string }).url });
-                  stop();
-                };
-                const onEvent = (e: Event) => onDone(e);
-                const onMessage = (e: MessageEvent) => onDone(e.data);
-                window.addEventListener('spcoin:site-loaded', onEvent);
-                window.addEventListener('message', onMessage);
-                const timer = window.setTimeout(() => stop(), 60000);
-                stop = () => { window.clearTimeout(timer); window.removeEventListener('spcoin:site-loaded', onEvent); window.removeEventListener('message', onMessage); };
+                platform.onSiteLoaded?.((info) => engineTrace('website: App shown', { ms: Math.round(performance.now() - clickedAt), pageMs: info.msToLoad, url: info.url }));
                 platform.openSite(href, { sameTab: true, role: siteRole });
               }
               else if (platform.openSite) platform.openSite(href, { role: siteRole });

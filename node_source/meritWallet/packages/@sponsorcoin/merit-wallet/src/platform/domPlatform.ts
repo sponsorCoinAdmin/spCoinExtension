@@ -79,6 +79,24 @@ export const domPlatform: MeritPlatform = {
     else window.open(url, '_blank', 'noopener,noreferrer');
   },
   // 2026-12-21 (owner): a path on the app itself (the missing-site page an account points to) opens on whichever host the wallet is on; a wallet with no web origin of its own (an extension page) uses the sponsorcoin.org site
+  siteOrigin() {
+    return /^https?:$/i.test(window.location.protocol) ? window.location.origin : 'https://sponsorcoin.org';
+  },
+  onSiteLoaded(done) {
+    const timer = window.setTimeout(() => stop(), 60000);
+    const onDone = (data: unknown) => {
+      const d = (data as { detail?: unknown } | null)?.detail ?? data;
+      if (!d || (d as { type?: string }).type !== 'spcoin:site-loaded') return;
+      stop();
+      done({ msToLoad: (d as { msToLoad?: number }).msToLoad, url: (d as { url?: string }).url });
+    };
+    const onEvent = (e: Event) => onDone(e);
+    const onMessage = (e: MessageEvent) => onDone(e.data);
+    function stop() { window.clearTimeout(timer); window.removeEventListener('spcoin:site-loaded', onEvent); window.removeEventListener('message', onMessage); }
+    window.addEventListener('spcoin:site-loaded', onEvent);
+    window.addEventListener('message', onMessage);
+    return stop;
+  },
   openSite(url, options) {
     if (options?.sameTab) {
       // 2026-12-28 (owner): "App": the site opens in the web app's own Recipient Site tab (the gray bar), without leaving or reloading the page the wallet is on: the page's state stays. The wallet asks the web app to switch there (an event when the wallet is part of the page, a message when it sits in a frame of it); only when no app answers does the site open in the named tab below.

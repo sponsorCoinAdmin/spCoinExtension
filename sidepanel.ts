@@ -554,7 +554,7 @@ async function renderWallet() {
         const profile = { name: saved.name || undefined, symbol: saved.symbol || undefined, website: saved.website || undefined, description: saved.description || undefined, email: saved.email || undefined };
         await saveLocalProfile(address, profile).catch(() => undefined);
         vaultMeta.set(key, { symbol: profile.symbol, name: profile.name, iconSrc: vaultMeta.get(key)?.iconSrc });
-        accountDetail = { address, avatarSrc: accountDetail?.avatarSrc, ...saved, recipientNetwork: accountDetail?.recipientNetwork };
+        accountDetail = { address, avatarSrc: accountDetail?.avatarSrc, ...saved };
         // the engine reads the active account's profile again on this event: the header shows the saved name and symbol
         emitAccountRegistryUpdated(address);
         render();
@@ -837,7 +837,6 @@ async function renderWallet() {
         email?: string;
         website?: string;
         description?: string;
-        recipientNetwork?: number[];
       }
     | null = null;
   function render() {
@@ -1195,7 +1194,6 @@ async function renderWallet() {
       email: metadata?.email,
       website: metadata?.website,
       description: metadata?.description,
-      recipientNetwork: metadata?.recipientNetwork,
     };
     render();
   }

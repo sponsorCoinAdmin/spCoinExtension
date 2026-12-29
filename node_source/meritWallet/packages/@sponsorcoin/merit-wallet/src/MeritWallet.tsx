@@ -3973,6 +3973,8 @@ let warnedNoAccountSource = false;
  * prop the host passes explicitly, is unchanged.
  */
 function MeritWalletWired(props: MeritWalletProps) {
+  // 2026-12-29 (owner: Theme Colors in every host): the stored colour theme is applied as soon as the wallet is drawn
+  React.useEffect(() => startWalletTheme(), []);
   const platform = props.platform ?? domPlatform;
   // 2026-10-15 (docs/design/spcoinPackagesDesign.txt 8.5.7 item 4): a host must say where its accounts come from (a wallet, its own account groups, or a chain to self-fetch for). A host that says none gets the component's SAMPLE accounts and tokens, which is
   // never what a deployment wants, so it is reported loudly, once, instead of shipping silently.
@@ -4133,8 +4135,6 @@ function PanelCopyBridge({ platform, children }: { platform: MeritPlatform; chil
 }
 
 export default function MeritWallet(props: MeritWalletProps) {
-  // 2026-12-29 (owner: Theme Colors in every host): the stored colour theme is applied as soon as the wallet is drawn
-  React.useEffect(() => startWalletTheme(), []);
   if (props.onboarding) {
     // 2026-11-27 (owner: the recovery phrase page did not scroll in the side panel, the next step was out of reach): the first-run screen is returned bare (the host's window is its card), so it scrolls inside a box that fills that window
     return React.createElement(MeritPlatformContext.Provider, { value: props.platform ?? domPlatform }, React.createElement('div', { style: scrollBoxStyle.fill }, React.createElement(SetupScreen, props.onboarding)));

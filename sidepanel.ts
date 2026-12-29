@@ -17,6 +17,7 @@ import { importVaultWallet, vaultAccountsApi, vaultOnboarding, vaultStatus, vaul
 import { MeritWalletType, ConnectChoiceRequired, connectAccount, type AuthenticatorId, estimateRewardsByMethod, claimAmountsFor, throttleRead, AuthenticationType, MeritWalletHostView, createWalletRefresh, createWalletConfig, createWalletSession, walletName, type AccountProfileHost, type AddAccountHost, type WalletSessionHost, accountDetailHostFromProfile, PasswordRequiredError, type HostTransactionResult, sendOutcomeToHostResult, type RewardsHost, type SponsorStakingHost, meritDebug, registerHostDebug, readChainTimestamp } from '@sponsorcoin/merit-wallet';
 import { persistedTimeoutMs } from '@sponsorcoin/merit-wallet';
 import { APP_TYPE } from '@sponsorcoin/spcoin-common';
+import { startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
 import {
   ExchangeProviderCore,
   DisplayStackProvider,
@@ -288,6 +289,8 @@ const infoIconUrl = chrome.runtime.getURL('assets/info.png');
 async function renderWallet() {
   const walletRoot = document.getElementById('wallet-root');
   if (!walletRoot) return;
+  // the side panel is the wallet, so the colour around it follows the theme
+  startWalletTheme(true);
   const root = createRoot(walletRoot);
 
   const [openTarget, uiState, persistedDisplayStack, panelVisibility, persistedConfig] = await Promise.all([

@@ -298,6 +298,11 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
                 setSetupOpen(true);
                 await core.onboarding.restoreBackup(file, password);
             },
+            credentials: typeof navigator !== 'undefined' ? navigator.credentials : undefined,
+            recoverBackup: async (file, methods, newPassword) => {
+                setSetupOpen(true);
+                await core.onboarding.recoverBackup(file, methods, newPassword);
+            },
             onDone: () => {
                 setSetupOpen(false);
                 void refresh();

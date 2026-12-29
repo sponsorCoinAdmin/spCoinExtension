@@ -38,7 +38,7 @@ import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyO
 import { commitViaReceiver, loadStartupBundle, loadStartupPictures, getShownAccountType, subscribeShownAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { AccountPicture } from './panels/AnonymousAvatar';
-import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
+import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle, startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeritWalletType, configTitle } from './walletType';
 import { requestDisplayStackReveal, PlatformCopyProvider, AccountRoleSourceContext, planSwapDirection, swapArrowAvailable } from '@sponsorcoin/spcoin-panels';
@@ -4133,6 +4133,8 @@ function PanelCopyBridge({ platform, children }: { platform: MeritPlatform; chil
 }
 
 export default function MeritWallet(props: MeritWalletProps) {
+  // 2026-12-29 (owner: Theme Colors in every host): the stored colour theme is applied as soon as the wallet is drawn
+  React.useEffect(() => startWalletTheme(), []);
   if (props.onboarding) {
     // 2026-11-27 (owner: the recovery phrase page did not scroll in the side panel, the next step was out of reach): the first-run screen is returned bare (the host's window is its card), so it scrolls inside a box that fills that window
     return React.createElement(MeritPlatformContext.Provider, { value: props.platform ?? domPlatform }, React.createElement('div', { style: scrollBoxStyle.fill }, React.createElement(SetupScreen, props.onboarding)));

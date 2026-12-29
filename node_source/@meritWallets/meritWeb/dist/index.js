@@ -17,3 +17,4 @@ export { registerBrowserEngineHosts } from './registerBrowserEngineHosts';
 export { registerBrowserData } from './registerBrowserData';
 export { default as BrowserProviders } from './BrowserProviders';
 export { createBrowserSponsorHosts, readSpCoin } from './browserSponsor';
+export { meritWallet } from './hostKit';

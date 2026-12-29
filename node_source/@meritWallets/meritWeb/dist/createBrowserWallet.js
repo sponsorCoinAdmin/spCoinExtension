@@ -90,6 +90,9 @@ export function createBrowserWallet(options) {
             restoreBackup: async (file, password) => {
                 await vault.importBackup(file, { kind: 'password', value: password });
             },
+            recoverBackup: async (file, methods, newPassword) => {
+                await vault.recoverBackup(file, methods, newPassword);
+            },
         },
         restore: () => (restored ?? (restored = parts.session.restore().catch(() => false))),
     };

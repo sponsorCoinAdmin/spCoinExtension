@@ -31,6 +31,7 @@ export interface BrowserOnboarding {
         recoveryCode?: string;
     }>;
     restoreBackup(file: string, password: string): Promise<void>;
+    recoverBackup(file: string, methods: Parameters<NonNullable<VaultCapability['recoverBackup']>>[1], newPassword: string): Promise<void>;
 }
 export interface BrowserWallet {
     chains: readonly BrowserChain[];

@@ -22,3 +22,5 @@ export type { BrowserDataSnapshot } from './registerBrowserData';
 export { default as BrowserProviders } from './BrowserProviders';
 export type { BrowserProvidersProps } from './BrowserProviders';
 export { createBrowserSponsorHosts, readSpCoin } from './browserSponsor';
+export { meritWallet } from './hostKit';
+export type { WalletDataSource, HostTransactionResult } from './hostKit';

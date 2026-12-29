@@ -3,6 +3,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 //
 // 2026-11-25 (owner: the wallet type, like the keystore or the vault, is INJECTED by the parent app; meritWeb needs no knowledge of frames): mounts the Merit Wallet into a page. Everything that differs by host arrives as an option:
 // the wallet type, platform behavior (copy, open links, close), the close handler, and the test sections. Nothing here is test code.
+import { startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import MeritWalletBrowser from './MeritWalletBrowser';
@@ -21,6 +22,8 @@ function ClosableWallet({ close, children }) {
 export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }) {
     // 2026-11-25 (owner): no browser pinch zoom; the wallet's own pinch (Display Size, Meta Table Size) still works
     disableBrowserZoom();
+    // the page is the wallet here, so the colour around it follows the theme
+    startWalletTheme(true);
     // 2026-12-10 (owner: the Trading Engines boxes in Config were not remembered): which panels are open (the engine checkboxes among them) is saved under its own key and read back BEFORE the first render, the way the extension's sidepanel does and the web app's providers do. Nothing wired it for the browser wallet, so every reload started from the defaults.
     bootstrapPanelVisibility();
     // 2026-11-26 (owner: "just do your best estimate and open once, stop the flashing"): a window opened from Config -> Test Sites is NOT resized, hidden or measured. It only tells the opener where it landed (rq = the width the opener asked window.open for), so the opener's estimate for the next window gets better.

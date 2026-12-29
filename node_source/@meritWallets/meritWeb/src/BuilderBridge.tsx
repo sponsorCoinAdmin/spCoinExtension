@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
 import { getEntryParms, getPanelParmsVersion, getStacksByName, subscribePanelParms, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import { PANEL_TREE_PROTECTED, useResetAllPanels } from '@sponsorcoin/spcoin-panels';
-import { offerUserTheme, setDeployerColors } from '@sponsorcoin/spcoin-common/styles';
+import { startWalletTheme, setDeployerColors } from '@sponsorcoin/spcoin-common/styles';
 
 const BUILDER_ORIGINS = ['http://localhost:3000'];
 const SECRET_NAME = /password|passwd|secret|private|mnemonic|seed|phrase|masterkey|recovery|totp|otp|signature|authorization|apikey|jwt|sessionkey/i;
@@ -41,8 +41,8 @@ function Bridge(): null {
   const parent = useRef('');
   const tree = usePanelTree();
   const resetAllPanels = useResetAllPanels();
-  // Config > Theme Colors, for the wallet framed by ExchangeBuilder
-  useEffect(() => offerUserTheme(true), []);
+  // the framed page is the wallet: its body follows the theme
+  useEffect(() => startWalletTheme(true), []);
   const controls = useRef({ tree, visibility, resetAllPanels });
   controls.current = { tree, visibility, resetAllPanels };
 

@@ -10,7 +10,7 @@ import type { Authenticator } from '../auth/authenticator';
 import { ApprovalController } from '../vault/approvals';
 import { createIndexedDbVaultStorage, createWebAttemptsStore, createWebSessionStore } from '../vault/browserStorage';
 import { createLocalVaultParts, type LocalVaultParts, type VaultCapability } from '../vault/vaultCapability';
-import { createRecoveryCode } from '../vault/vaultCrypto';
+import { createRecoveryCode, type RecoveryMethodInput } from '../vault/vaultCrypto';
 import { createVaultAuthenticator } from '../vault/vaultAuthenticator';
 import type { VaultSessionStore, VaultStorage } from '../vault/vaultSession';
 import { createWallet, type Wallet } from '../wallet/wallet';
@@ -44,6 +44,7 @@ export interface StandaloneOnboarding {
   completeSetup(): Promise<void>;
   importWallet(recoveryPhrase: string, password: string): Promise<{ recoveryCode?: string }>;
   restoreBackup(file: string, password: string): Promise<void>;
+  recoverBackup(file: string, methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
 }
 
 export interface StandaloneWallet {
@@ -134,6 +135,9 @@ export function createStandaloneWallet(options: StandaloneWalletOptions): Standa
       },
       restoreBackup: async (file, password) => {
         await vault.importBackup(file, { kind: 'password', value: password });
+      },
+      recoverBackup: async (file, methods, newPassword) => {
+        await vault.recoverBackup!(file, methods, newPassword);
       },
     },
     restore: () => (restored ??= parts.session.restore().catch(() => false)),

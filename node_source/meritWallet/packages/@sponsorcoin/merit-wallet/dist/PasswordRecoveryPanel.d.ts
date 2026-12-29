@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RecoveryMethodInput } from './vault/vaultCrypto';
-export default function PasswordRecoveryPanel({ recover, availableMethods, recoverLegacy, secretProviders, phraseFree, onCancel, onRecovered }: {
+export default function PasswordRecoveryPanel({ recover, availableMethods, recoverLegacy, secretProviders, phraseFree, cancelText, onCancel, onRecovered }: {
+    cancelText?: string;
     recover(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
     availableMethods?: Array<{
         id: string;

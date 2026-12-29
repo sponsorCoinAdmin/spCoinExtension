@@ -2,14 +2,16 @@
 
 import { passwordRecoveryStyle } from '@sponsorcoin/spcoin-common/styles';
 import PasswordField from './PasswordField';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { usePlatform } from './platform/platform';
-import { loadQuestionKit, openQuestionKit, questionText, questionsToAsk, type QuestionKit } from './security/personalQuestions';
+import { loadQuestionKit } from './security/personalQuestions';
+import QuestionsInputs from './QuestionsInputs';
 import { isValidMnemonic, normalizeMnemonic, firstAddressOfMnemonic } from './vault/walletAccounts';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
 import { meritDebug } from './debug/debugStore';
 import type { RecoveryMethodInput } from './vault/vaultCrypto';
 import PhraseFreeRecovery from './PhraseFreeRecovery';
+import { readRecoveryOff } from './security/recoveryOff';
 
 type Mode = 'whole-vault' | 'phrase-only';
 
@@ -21,47 +23,14 @@ const METHOD_LABELS: Record<string, { title: string; placeholder: string; key: b
   'passkey-prf': { title: 'Passkey (fingerprint or face)', placeholder: 'Press Get key and confirm with your passkey', key: true, device: true },
 };
 
-/** 2026-12-05 (owner): the Personal Questions step: 3 of the saved questions are asked. When all 3 are answered the answers are checked on the spot (they open the saved key or they do not), and a right set hands the key up as this step's secret. */
-function QuestionsInputs({ kit, onKey }: { kit: QuestionKit | null; onKey(key: string): void }) {
-  const asked = useMemo(() => (kit ? questionsToAsk(kit) : []), [kit]);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [state, setState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle');
-  const had = useRef(false);
-  useEffect(() => {
-    if (!kit) return undefined;
-    if (asked.some((id) => !(answers[id] ?? '').trim())) {
-      setState('idle');
-      if (had.current) { had.current = false; onKey(''); }
-      return undefined;
-    }
-    let live = true;
-    setState('checking');
-    void openQuestionKit(kit, asked.map((id) => ({ id, answer: answers[id] ?? '' }))).then((key) => {
-      if (!live) return;
-      setState(key ? 'ok' : 'bad');
-      had.current = !!key;
-      onKey(key ?? '');
-    });
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answers]);
-  if (!kit) return <p style={passwordRecoveryStyle.problem}>The saved answers are not on this device, so this item cannot be used here.</p>;
-  return <>
-    {asked.map((id) => <React.Fragment key={id}>
-      <p style={passwordRecoveryStyle.detail}>{questionText(id)}</p>
-      <input aria-label={questionText(id)} autoComplete="off" value={answers[id] ?? ''} onChange={(event) => setAnswers((cur) => ({ ...cur, [id]: event.target.value }))} style={passwordRecoveryStyle.input} />
-    </React.Fragment>)}
-    {state === 'checking' ? <p style={passwordRecoveryStyle.detail}>Checking...</p> : null}
-    {state === 'bad' ? <p style={passwordRecoveryStyle.problem}>Those answers do not match. Check them and try again.</p> : null}
-    {state === 'ok' ? <p style={passwordRecoveryStyle.detail}>Answers accepted.</p> : null}
-  </>;
-}
+/** 2026-12-28 (owner: "add these recovery options to the recovery wallet page"): every option is listed: green when this wallet has it, red with where to set it up when it does not. */
+const SETUP_PAGES: Array<[type: string, page: string]> = [['recovery-code', 'One-Time Recovery Code'], ['recovery-file', 'Recovery File or Paper Key'], ['personal-questions', 'Personal Questions'], ['passkey-prf', 'Recovery Passkey']];
 
 /** 2026-12-05 (owner): each step is a dropdown. Its title is red until the step is filled in (and checked, where it can be), then green. */
-function StepDropdown({ id, n, title, ok, open, onToggle, children }: { id: string; n: number; title: string; ok: boolean; open: boolean; onToggle(): void; children: React.ReactNode }) {
+function StepDropdown({ id, n, title, ok, saved, open, onToggle, children }: { id: string; n: number; title: string; ok: boolean; /** 2026-12-28 (owner): an option this wallet has saved shows green before it is filled in. */ saved?: boolean; open: boolean; onToggle(): void; children: React.ReactNode }) {
   return <div id={id} style={passwordRecoveryStyle.stepBox}>
     <button type="button" aria-expanded={open} style={passwordRecoveryStyle.stepHead(open)} onClick={onToggle}>
-      <span style={passwordRecoveryStyle.stepIcon(ok)} aria-hidden="true">{ok ? '✓' : n}</span>
+      <span style={passwordRecoveryStyle.stepIcon(ok || !!saved)} aria-hidden="true">{ok ? '✓' : n}</span>
       <span style={passwordRecoveryStyle.stepName}>{title}</span>
       <span style={passwordRecoveryStyle.stepChevron(open)} aria-hidden="true">{'▼'}</span>
     </button>
@@ -81,7 +50,8 @@ function SectionDropdown({ id, icon, title, open, onToggle, children }: { id: st
   </div>;
 }
 
-export default function PasswordRecoveryPanel({ recover, availableMethods = [], recoverLegacy, secretProviders, phraseFree, onCancel, onRecovered }: {
+export default function PasswordRecoveryPanel({ recover, availableMethods = [], recoverLegacy, secretProviders, phraseFree, cancelText = 'Back to login', onCancel, onRecovered }: {
+  cancelText?: string;
   recover(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
   availableMethods?: Array<{ id: string; type: string }>;
   recoverLegacy?: (phrase: string, newPassword: string) => Promise<void>;
@@ -95,6 +65,9 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
   const platform = usePlatform();
   const questionKit = useMemo(() => loadQuestionKit(platform.storage), [platform]);
   const [noPhrase, setNoPhrase] = useState(false);
+  // 2026-12-28 (owner): options switched off in Config are not offered
+  const off = useMemo(() => readRecoveryOff(platform.storage), [platform]);
+  const methods = availableMethods.filter((method) => !off.includes(method.type));
   // which of the two sections is open ('' = none), and whether the Rebuild warning is showing
   const [section, setSection] = useState<'' | 'recover' | 'rebuild'>('');
   const [rebuildAsk, setRebuildAsk] = useState(false);
@@ -113,11 +86,11 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
   const [error, setError] = useState('');
   const [mode, setMode] = useState<Mode>('whole-vault');
   // the seed phrase plus any ONE extra method the wallet holds
-  const secondOptions = availableMethods.filter((method) => method.id !== 'phrase' && method.type !== 'phrase');
+  const secondOptions = methods.filter((method) => method.id !== 'phrase' && method.type !== 'phrase');
   const second = secondOptions.find((m) => (codes[m.id] ?? '').trim()) ?? secondOptions.find((m) => m.type === 'recovery-code') ?? secondOptions[0];
   const recoveryCode = second ? codes[second.id] ?? '' : '';
   const labelOf = (type: string) => METHOD_LABELS[type] ?? { title: 'Recovery method', placeholder: 'Recovery secret', key: false, device: false };
-  const wholeVaultAvailable = availableMethods.some((method) => method.id === 'phrase' && method.type === 'phrase') && !!second;
+  const wholeVaultAvailable = methods.some((method) => method.id === 'phrase' && method.type === 'phrase') && !!second;
   const getKey = async (m: { id: string; type: string }) => {
     setError('');
     try {
@@ -188,32 +161,31 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
   };
 
   const twoStep = section === 'recover' && wholeVaultAvailable;
-  // 2026-12-05 (owner): the passkey (fingerprint or face) is always listed; greyed out with a note when this wallet has none set up
-  const passkeyMissing = !availableMethods.some((m) => m.type === 'passkey-prf');
+  const notSetUp = SETUP_PAGES.filter(([type]) => !methods.some((m) => m.type === type));
   const passwordOk = password.length >= MIN_WALLET_PASSWORD_LENGTH && password === confirm;
   // the security request is met: a valid phrase and the saved item (Recover), or a valid phrase and the checked warning (Rebuild); only then is the new password asked for
   const securityMet = !!address && (mode === 'whole-vault' ? !!recoveryCode.trim() : acknowledged);
   const steps = <>
-    <StepDropdown id="WALLET_RECOVERY_STEP_1" n={1} title="Secret Recovery Phrase" ok={!!address} open={!!stepOpen['1']} onToggle={() => toggleStep('1')}>
+    <StepDropdown id="WALLET_RECOVERY_STEP_1" n={1} title="Secret Recovery Phrase" ok={!!address} saved open={!!stepOpen['1']} onToggle={() => toggleStep('1')}>
       <textarea aria-label="Secret Recovery Phrase" autoComplete="off" placeholder="Type your 12 or 24 words, separated by spaces" value={phrase} onChange={(event) => setPhrase(event.target.value)} rows={3} style={passwordRecoveryStyle.textarea} />
       {address ? (mode === 'phrase-only' ? <p style={passwordRecoveryStyle.address}>Check that this is the first address of your wallet: {address}</p> : null) : phrase.trim() ? <p style={passwordRecoveryStyle.problem}>That recovery phrase is not valid.</p> : null}
     </StepDropdown>
     {twoStep ? secondOptions.map((m, index) => {
       const label = labelOf(m.type);
       const value = codes[m.id] ?? '';
-      return <StepDropdown key={m.id} id={`WALLET_RECOVERY_STEP_${index + 2}`} n={index + 2} title={label.title} ok={!!value.trim()} open={!!stepOpen[`m:${m.id}`]} onToggle={() => toggleStep(`m:${m.id}`)}>
+      return <StepDropdown key={m.id} id={`WALLET_RECOVERY_STEP_${index + 2}`} n={index + 2} title={label.title} ok={!!value.trim()} saved open={!!stepOpen[`m:${m.id}`]} onToggle={() => toggleStep(`m:${m.id}`)}>
         {m.type === 'personal-questions' ? <QuestionsInputs kit={questionKit} onKey={(key) => setCodeFor(m.id, key)} /> : <input aria-label={label.title} autoComplete="off" placeholder={label.placeholder} value={value} onChange={(event) => setCodeFor(m.id, event.target.value)} style={passwordRecoveryStyle.input} />}
         {label.device ? <button type="button" id="WALLET_RECOVERY_GET_KEY" onClick={() => void getKey(m)} style={passwordRecoveryStyle.link}>Get key</button> : null}
         {label.key && !label.device ? <input type="file" id="WALLET_RECOVERY_KEY_FILE" aria-label="Recovery key file" accept=".txt,.json,text/plain,application/json" onChange={(event) => readKeyFile(m, event.target.files?.[0])} style={passwordRecoveryStyle.input} /> : null}
       </StepDropdown>;
     }) : null}
-    {twoStep && passkeyMissing ? <div id="WALLET_RECOVERY_STEP_PASSKEY_OFF" style={passwordRecoveryStyle.stepBoxOff}>
+    {twoStep ? notSetUp.map(([type, page], index) => <div key={type} id={type === 'passkey-prf' ? 'WALLET_RECOVERY_STEP_PASSKEY_OFF' : `WALLET_RECOVERY_STEP_OFF_${type}`} style={passwordRecoveryStyle.stepBox}>
       <div style={passwordRecoveryStyle.stepHeadOff}>
-        <span style={passwordRecoveryStyle.stepIconOff} aria-hidden="true">{secondOptions.length + 2}</span>
-        <span style={passwordRecoveryStyle.stepName}>{METHOD_LABELS['passkey-prf'].title}</span>
+        <span style={passwordRecoveryStyle.stepIcon(false)} aria-hidden="true">{secondOptions.length + 2 + index}</span>
+        <span style={passwordRecoveryStyle.stepName}>{METHOD_LABELS[type].title}</span>
       </div>
-      <p style={passwordRecoveryStyle.stepNote}>Not set up on this wallet. Set one up in Config, Wallet Security, Manage Security Options, Recovery Passkey, to use it here.</p>
-    </div> : null}
+      <p style={passwordRecoveryStyle.stepNote}>{availableMethods.some((m) => m.type === type) ? 'Turned off. Turn it on in Config, Wallet Security, Wallet Recovery Security.' : `Not set up on this wallet. Set one up in Config, Wallet Security, Manage Security Options, ${page}, to use it here.`}</p>
+    </div>) : null}
   </>;
   if (noPhrase && phraseFree) return <PhraseFreeRecovery methods={phraseFree.methods} recover={phraseFree.recover} secretProviders={secretProviders} onBack={() => setNoPhrase(false)} onRecovered={onRecovered} />;
   return <form id="WALLET_PASSWORD_RECOVERY" onSubmit={submit} style={passwordRecoveryStyle.form}>
@@ -234,6 +206,7 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
         <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} style={passwordRecoveryStyle.ackBox} />
         I understand imported accounts and settings may be lost.
       </label>
+      {section === 'rebuild' && !securityMet ? <p id="WALLET_REBUILD_HINT" style={passwordRecoveryStyle.detail}>{!address ? 'Enter your recovery phrase in step 1 above to continue.' : 'Tick the box above to continue.'}</p> : null}
     </SectionDropdown> : null}
 
     {rebuildAsk ? <div id="WALLET_REBUILD_WARNING" role="alertdialog" style={passwordRecoveryStyle.confirmBox}>
@@ -260,7 +233,7 @@ export default function PasswordRecoveryPanel({ recover, availableMethods = [], 
     </button>
       </div>
     </div> : null}
-    {phraseFree && phraseFree.methods.length === 2 ? <button type="button" id="WALLET_RECOVERY_NO_PHRASE" onClick={() => setNoPhrase(true)} style={passwordRecoveryStyle.link}>I do not have my seed phrase</button> : null}
-    <button type="button" onClick={onCancel} disabled={busy} style={passwordRecoveryStyle.cancel}>Back to login</button>
+    {phraseFree && phraseFree.methods.length === 2 && !off.includes('phrase-free') && phraseFree.methods.every((m) => !off.includes(m.type)) ? <button type="button" id="WALLET_RECOVERY_NO_PHRASE" onClick={() => setNoPhrase(true)} style={passwordRecoveryStyle.link}>I do not have my seed phrase</button> : null}
+    <button type="button" onClick={onCancel} disabled={busy} style={passwordRecoveryStyle.cancel}>{cancelText}</button>
   </form>;
 }

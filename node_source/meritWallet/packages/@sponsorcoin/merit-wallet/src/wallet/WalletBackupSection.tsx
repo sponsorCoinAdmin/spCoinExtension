@@ -4,6 +4,8 @@
 // a file encrypted with it (a format name and a version, no plain key). Restoring is the first screen's job (WalletOnboardingPanel): a wallet that exists is never overwritten. A backend that cannot make one (the dev server, a phone) gets no section.
 'use client';
 
+import { withQuestionKit } from '../vault/backupFile';
+import { loadQuestionKit } from '../security/personalQuestions';
 import { configSectionStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useCallback, useEffect, useState } from 'react';
 import { usePlatform } from '../platform/platform';
@@ -48,7 +50,7 @@ export default function WalletBackupSection({ wallet }: { wallet: Wallet }) {
           confirmLabel="Download backup"
           onConfirm={async (password) => {
             const text = await vault.exportBackup({ kind: 'password', value: password }).catch((e: unknown) => { throw new Error(e instanceof Error ? e.message : 'The backup could not be made.'); });
-            platform.saveFile(BACKUP_FILE_NAME, text, 'application/json');
+            platform.saveFile(BACKUP_FILE_NAME, withQuestionKit(text, loadQuestionKit(platform.storage)), 'application/json');
             setDialog('none');
             setMessage({ text: `Saved ${BACKUP_FILE_NAME}.`, good: true });
           }}

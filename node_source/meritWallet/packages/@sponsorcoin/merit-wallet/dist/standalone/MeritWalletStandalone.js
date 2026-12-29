@@ -118,6 +118,10 @@ export default function MeritWalletStandalone({ chains, core: given, onClose, do
                 setSetupOpen(true);
                 await core.onboarding.restoreBackup(file, password);
             },
+            recoverBackup: async (file, methods, newPassword) => {
+                setSetupOpen(true);
+                await core.onboarding.recoverBackup(file, methods, newPassword);
+            },
             onDone: () => {
                 setSetupOpen(false);
                 void refresh();

@@ -11,7 +11,8 @@
 // eye icon toggles the field between masked and plain text.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { dialogStyle, popupStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dialogStyle, popupStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { Eye, EyeOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import DialogPortal from './DialogPortal';
@@ -32,6 +33,9 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
     const [busy, setBusy] = useState(false);
     // only the server knows whether the password is right: green appears here, and only here, once confirmDelete actually resolves.
     const [success, setSuccess] = useState(false);
+    // 2026-12-28 (owner): follows the Message Panels slider, pinch and Ctrl+scroll like the Config pages, and scrolls when it is taller than the view
+    const scale = useMessagePanelsScale();
+    const pinch = usePinchMessagePanels();
     // one failed submit runs the flash, then the solid error, then clears itself -- a SECOND failure (even with the identical message) must restart the
     // whole sequence, which is why this keys off a nonce rather than the error text (two equal strings would not re-trigger a dependent effect).
     useEffect(() => {
@@ -59,7 +63,7 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
     }, [errorNonce]);
     const variant = success ? 'success' : error ? (errorSettled ? 'error' : 'flash') : password ? 'typed' : 'empty';
     const label = success ? 'Deleted' : busy ? 'Deleting…' : error ? error : password ? confirmLabel : 'Password Required';
-    return (_jsx(DialogPortal, { children: _jsx("div", { id: "DELETE_WALLET_DIALOG", role: "dialog", "aria-modal": "true", style: dialogStyle.backdrop, children: _jsxs("form", { style: popupStyle.card, onSubmit: (e) => {
+    return (_jsx(DialogPortal, { children: _jsx("div", { id: "DELETE_WALLET_DIALOG", role: "dialog", "aria-modal": "true", ref: pinch.ref, style: mergeStyle(mergeStyle(dialogStyle.backdrop, dialogStyle.scrollBackdrop), pinch.style), children: _jsxs("form", { style: mergeStyle(mergeStyle(popupStyle.card, dialogStyle.scrollCard), tableDataScaleZoomStyle(scale)), onSubmit: (e) => {
                     e.preventDefault();
                     setBusy(true);
                     setError('');

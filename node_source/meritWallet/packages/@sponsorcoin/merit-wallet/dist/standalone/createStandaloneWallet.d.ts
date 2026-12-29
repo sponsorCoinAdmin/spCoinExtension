@@ -1,6 +1,7 @@
 import type { Authenticator } from '../auth/authenticator';
 import { ApprovalController } from '../vault/approvals';
 import { type LocalVaultParts, type VaultCapability } from '../vault/vaultCapability';
+import { type RecoveryMethodInput } from '../vault/vaultCrypto';
 import type { VaultSessionStore, VaultStorage } from '../vault/vaultSession';
 import { type Wallet } from '../wallet/wallet';
 export interface StandaloneChain {
@@ -34,6 +35,7 @@ export interface StandaloneOnboarding {
         recoveryCode?: string;
     }>;
     restoreBackup(file: string, password: string): Promise<void>;
+    recoverBackup(file: string, methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
 }
 export interface StandaloneWallet {
     chains: readonly StandaloneChain[];

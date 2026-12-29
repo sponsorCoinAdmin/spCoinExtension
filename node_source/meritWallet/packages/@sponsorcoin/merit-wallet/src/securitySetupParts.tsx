@@ -4,7 +4,8 @@
 // SECURITY_PASSKEY_PANEL / SECURITY_AUTHENTICATOR_PANEL, so Back returns to Wallet Security). First-run setup (no panels) shows the same bodies inline under their rows. State lives in the body, so closing the page drops the new key.
 'use client';
 
-import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { configSectionStyle, formKitStyle, recoveryPhraseStyle, statusCheckBox, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -39,7 +40,7 @@ export function AccessRequiredCheckbox({ accessKey = 'manage' }: { accessKey?: S
       <input
         type="checkbox"
         checked={on}
-        style={configSectionStyle.accessRequiredBox}
+        style={statusCheckBox(on)}
         onChange={(event) => {
           setOn(event.target.checked);
           platform.storage.set(securityAccessStorageKey(accessKey), String(event.target.checked));
@@ -96,7 +97,7 @@ export function OptionTitle({ id, title, info, details, expanded, onToggle, onOp
             </button>
           ) : null}
         </div>
-        {active && <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} onChange={(e) => active.onChange(e.target.checked)} />}
+        {active && <input type="checkbox" id={`${id}_CHECK`} aria-label={`${title}: active`} title={active.checked ? 'Active' : 'Not active'} checked={active.checked} disabled={active.disabled} style={statusCheckBox(active.checked)} onChange={(e) => active.onChange(e.target.checked)} />}
       </div>
       {shown && <p id={`${id}_TEXT`} style={muted}>{info}</p>}
       {shown && details}
@@ -129,15 +130,17 @@ export const totpSteps = (
   </>
 );
 
-export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret = generateTotpSecret }: { host: SecuritySetupHost; /** the authenticator was verified and kept */ onEnrolled?(): void; /** Cancel on a setup that was never finished: leave. Omitted: a new key is made and the body stays. */ onClose?(): void; makeSecret?: () => string }) {
+export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret = generateTotpSecret, mode }: { host: SecuritySetupHost; /** 2026-12-28: under the two dropdowns: 'test' checks a code and never offers a new key, 'new' starts one even when one is already set up. Omitted: a setup starts when none is kept. */ mode?: 'test' | 'new'; /** the authenticator was verified and kept */ onEnrolled?(): void; /** Cancel on a setup that was never finished: leave. Omitted: a new key is made and the body stays. */ onClose?(): void; makeSecret?: () => string }) {
   const { enrollTotp, accountLabel = 'Merit Wallet', signIn } = host;
   const platform = usePlatform();
   const [, setTick] = useState(0);
   const [done, setDone] = useState(false);
   const enrolled = signIn ? signIn.enrolled().totp : done;
   // "Set up again" starts a new key even though the authenticator is already set up
-  const [again, setAgain] = useState(false);
-  const [secret, setSecret] = useState(() => (enrolled ? '' : makeSecret()));
+  const [again, setAgain] = useState(() => mode === 'new' && enrolled);
+  const [secret, setSecret] = useState(() => (mode === 'test' || (enrolled && mode !== 'new') ? '' : makeSecret()));
+  const [testCode, setTestCode] = useState('');
+  const [testResult, setTestResult] = useState<'' | 'ok' | 'bad'>('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -165,7 +168,8 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
     setError('');
     setCode('');
     setAgain(false);
-    if (enrolled) setSecret('');
+    if (mode === 'new' && onClose) onClose();
+    else if (enrolled) setSecret('');
     else if (onClose) onClose();
     else setSecret(makeSecret());
   };
@@ -195,6 +199,8 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
       setTick((n) => n + 1);
     }
   };
+  const test = async () => { setTestResult((await signIn?.verifyTotp?.(testCode)) ? 'ok' : 'bad'); };
+  const testReady = testCode.replace(/\s/g, '').length === 6;
   const makeCodes = async () => {
     setBusy(true);
     setError('');
@@ -257,14 +263,37 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
       ) : (
         <>
           <p id="WALLET_SECURITY_TOTP_DONE" style={muted}>Authenticator app is set up. The wallet asks for its code when you unlock.</p>
+          {mode === 'test' && <>
+            <p style={muted}>Type the 6 digit code your app shows now:</p>
+            <input id="WALLET_SECURITY_TOTP_TEST_CODE" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="6 digit code" value={testCode} onChange={(e) => { setTestCode(e.target.value); setTestResult(''); }} style={formKitStyle.input} />
+            <button type="button" id="WALLET_SECURITY_TOTP_TEST" disabled={!testReady} style={formKitStyle.primaryDim(!testReady)} onClick={() => void test()}>Test code</button>
+            {testResult === 'ok' && <p style={muted}>That code is correct.</p>}
+            {testResult === 'bad' && <p style={formKitStyle.error}>That code did not match.</p>}
+          </>}
           {signIn?.createBackupCodes && <p id="WALLET_SECURITY_BACKUP_LEFT" style={muted}>{signIn.backupCodesLeft?.() ?? 0} backup codes left.</p>}
           {signIn?.createBackupCodes && <a href="#" id="WALLET_SECURITY_BACKUP_MAKE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) void makeCodes(); }}>Generate 10 one-time Authentication codes</a>}
-          <a href="#" id="WALLET_SECURITY_TOTP_ADD" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) startAgain(); }}>Set up new Authentication</a>
+          {mode !== 'test' && <a href="#" id="WALLET_SECURITY_TOTP_ADD" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (!busy) startAgain(); }}>Set up new Authentication</a>}
           {signIn?.removeTotp && <a href="#" id="WALLET_SECURITY_TOTP_REMOVE" role="button" style={configSectionStyle.linkAction} onClick={(e) => { e.preventDefault(); if (platform.confirm?.('Remove the authenticator authorization and its backup codes? The wallet will stop asking for an authenticator code when you unlock. Your authenticator app itself is not changed.') ?? true) { signIn.removeTotp?.(); setDone(false); setSecret(''); setTick((n) => n + 1); onEnrolled?.(); } }}>Remove Authorization</a>}
         </>
       )}
       {error && <p style={formKitStyle.error}>{error}</p>}
     </div>
+  );
+}
+
+/** 2026-12-28 (owner: "it should not assume I want to set up a new authentication"): the Authenticator Settings page is two dropdowns, both closed. A new key and QR code are made only when the second one is opened. */
+function AuthenticatorChoices({ host, onEnrolled, makeSecret }: { host: SecuritySetupHost; onEnrolled(): void; makeSecret?: () => string }) {
+  const [open, setOpen] = useState<'' | 'test' | 'new'>('');
+  const [added, setAdded] = useState(false);
+  const enrolled = host.signIn ? host.signIn.enrolled().totp : added;
+  const changed = () => { setAdded(true); onEnrolled(); };
+  return (
+    <>
+      <HeadingWithInfo id="WALLET_TOTP_TEST_SECTION" title="Test authentication" info="Check a code from the authenticator app already saved for this wallet in this browser." open={open === 'test'} onToggle={() => setOpen(open === 'test' ? '' : 'test')} />
+      {open === 'test' && (enrolled ? <AuthenticatorSetupBody host={host} makeSecret={makeSecret} mode="test" onEnrolled={onEnrolled} /> : <p id="WALLET_TOTP_TEST_NONE" style={muted}>No authenticator is saved for this wallet in this browser. It is saved only after you press Verify and add.</p>)}
+      <HeadingWithInfo id="WALLET_TOTP_NEW_SECTION" title="Set up new authentication" info="Makes a new key and QR code. It replaces the current authenticator once you press Verify and add." open={open === 'new'} onToggle={() => setOpen(open === 'new' ? '' : 'new')} />
+      {open === 'new' && <AuthenticatorSetupBody host={host} makeSecret={makeSecret} mode="new" onEnrolled={changed} onClose={() => setOpen('')} />}
+    </>
   );
 }
 
@@ -334,15 +363,18 @@ export function PasskeySetupBody({ host, onEnrolled }: { host: SecuritySetupHost
 /** The page a Config row opens: the option's title row (its info icon and an "active" check box that works once it is set up) over its setup body. */
 export function SecuritySetupPage(props: Parameters<typeof SecuritySetupPageBody>[0]) {
   // 2026-12-04 (owner): an X in the top right corner of every security page closes it, the same as the back arrow
+  // 2026-12-28 (owner): the pages opened from Config follow the Message Panels slider, pinch and Ctrl+scroll, like the Config tab itself
+  const scale = useMessagePanelsScale();
+  const pinch = usePinchMessagePanels();
   return (
-    <div style={configSectionStyle.securityPageFrame}>
+    <div ref={pinch.ref} style={mergeStyle(mergeStyle(configSectionStyle.securityPageFrame, tableDataScaleZoomStyle(scale)), pinch.style)}>
       <button type="button" id="WALLET_SECURITY_PAGE_CLOSE" aria-label="Close" title="Close" onClick={props.onClose} style={configSectionStyle.securityPageClose}><X size={16} /></button>
       <SecuritySetupPageBody {...props} />
     </div>
   );
 }
 
-function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }: { kind: SecuritySetupKind; /** the Personal Questions page (kind 'questions') */ questionsContent?: ReactNode; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string; /** the Password Protection settings (kind 'password') */ passwordContent?: ReactNode; /** the reveal and update rows (kind 'recovery') */ recoveryContent?: ReactNode; /** the One-Time Recovery Code page: set it up or replace it (kind 'code') */ codeContent?: ReactNode; /** the Recovery File or Paper Key page (kind 'file') */ fileContent?: ReactNode; /** the Recovery Passkey page (kind 'passkeyRecovery') */ passkeyRecoveryContent?: ReactNode }) {
+function SecuritySetupPageBody({ kind, host, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }: { kind: SecuritySetupKind; /** the Personal Questions page (kind 'questions') */ questionsContent?: ReactNode; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string; /** the Password Protection settings (kind 'password') */ passwordContent?: ReactNode; /** the reveal and update rows (kind 'recovery') */ recoveryContent?: ReactNode; /** the One-Time Recovery Code page: set it up or replace it (kind 'code') */ codeContent?: ReactNode; /** the Recovery File or Paper Key page (kind 'file') */ fileContent?: ReactNode; /** the Recovery Passkey page (kind 'passkeyRecovery') */ passkeyRecoveryContent?: ReactNode }) {
   if (kind === 'questions') {
     return (
       <div id="RECOVERY_QUESTIONS_SETTINGS" data-panel="RECOVERY_QUESTIONS_SETTINGS" style={box}>
@@ -386,10 +418,10 @@ function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordConten
       </div>
     );
   }
-  return <SecurityOptionPage kind={kind} host={host} onClose={onClose} makeSecret={makeSecret} />;
+  return <SecurityOptionPage kind={kind} host={host} makeSecret={makeSecret} />;
 }
 
-function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passkey' | 'totp'; host: SecuritySetupHost; onClose(): void; makeSecret?: () => string }) {
+function SecurityOptionPage({ kind, host, makeSecret }: { kind: 'passkey' | 'totp'; host: SecuritySetupHost; makeSecret?: () => string }) {
   const [, setTick] = useState(0);
   const [, setLocalOn] = useState(false);
   const totp = kind === 'totp';
@@ -403,7 +435,7 @@ function SecurityOptionPage({ kind, host, onClose, makeSecret }: { kind: 'passke
         info={totp ? TOTP_INFO : PASSKEY_INFO}
         details={totp ? totpSteps : undefined}
       />
-      {totp ? <AuthenticatorSetupBody host={host} makeSecret={makeSecret} onEnrolled={() => { setLocalOn(true); refresh(); }} onClose={onClose} /> : <PasskeySetupBody host={host} onEnrolled={() => { setLocalOn(true); refresh(); }} />}
+      {totp ? <AuthenticatorChoices host={host} makeSecret={makeSecret} onEnrolled={() => { setLocalOn(true); refresh(); }} /> : <PasskeySetupBody host={host} onEnrolled={() => { setLocalOn(true); refresh(); }} />}
     </div>
   );
 }

@@ -230,6 +230,15 @@ await test('no password while unlocked (owner: no password box on the recovery p
   assert.equal(vault.isUnlocked(), true);
 });
 
+await test('recovery without the seed phrase accepts personal questions as one of the two methods', async () => {
+  const k = bytes(); const m = methods();
+  const questions = { id: 'personal-questions', type: 'personal-questions', secret: C.createRecoveryKeyText() };
+  const on = await C.enablePhraseFree(await C.createRecoveryRecord(k, phraseMethod, [m.code, questions]), phraseMethod, m.code, questions);
+  assert.equal(C.recoveryRecordProblem(on), '');
+  assert.ok(same(await C.recoverKeyWithoutPhrase(on, questions, m.code), k));
+  await rejects(C.recoverKeyWithoutPhrase(on, m.code, { ...questions, secret: C.createRecoveryKeyText() }), /Incorrect password/);
+});
+
 await test('recovery WITHOUT the seed phrase (owner): off by default; turned on with two methods it recovers K from those two alone (either order); one method, a wrong secret, or a third method gets nothing; replacing or removing one of the two drops it', async () => {
   const k = bytes(); const m = methods();
   const base = await C.createRecoveryRecord(k, phraseMethod, [m.code, m.file, m.prf]);

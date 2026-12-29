@@ -5,8 +5,11 @@
 'use client';
 
 import { passwordRecoveryStyle } from '@sponsorcoin/spcoin-common/styles';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import PasswordField from './PasswordField';
+import QuestionsInputs from './QuestionsInputs';
+import { usePlatform } from './platform/platform';
+import { loadQuestionKit } from './security/personalQuestions';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
 import type { RecoveryMethodInput } from './vault/vaultCrypto';
 
@@ -14,6 +17,7 @@ const LABELS: Record<string, { title: string; placeholder: string; typed: boolea
   'recovery-code': { title: 'One-time recovery code', placeholder: 'One-time recovery code', typed: true, device: false },
   'recovery-file': { title: 'Recovery file or paper key', placeholder: 'Recovery key (64 characters), or choose the file', typed: false, device: false },
   'passkey-prf': { title: 'Recovery passkey', placeholder: 'Press Use my passkey and confirm on your device', typed: false, device: true },
+  'personal-questions': { title: 'Personal questions', placeholder: '', typed: true, device: false },
 };
 
 export default function PhraseFreeRecovery({ methods, recover, secretProviders, onBack, onRecovered }: {
@@ -25,6 +29,8 @@ export default function PhraseFreeRecovery({ methods, recover, secretProviders, 
   onBack(): void;
   onRecovered(): void;
 }) {
+  const platform = usePlatform();
+  const questionKit = useMemo(() => loadQuestionKit(platform.storage), [platform]);
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -74,7 +80,7 @@ export default function PhraseFreeRecovery({ methods, recover, secretProviders, 
         return (
           <div key={method.id} style={passwordRecoveryStyle.card}>
             <span style={passwordRecoveryStyle.labelRow}>{method.type === 'passkey-prf' && method.id !== 'passkey' ? `${label.title} 2` : label.title}</span>
-            <input aria-label={label.title} autoComplete="off" placeholder={label.placeholder} value={secrets[method.id] ?? ''} onChange={(event) => setSecret(method.id, event.target.value)} readOnly={label.device} style={passwordRecoveryStyle.input} />
+            {method.type === 'personal-questions' ? <QuestionsInputs kit={questionKit} onKey={(key) => setSecret(method.id, key)} /> : <input aria-label={label.title} autoComplete="off" placeholder={label.placeholder} value={secrets[method.id] ?? ''} onChange={(event) => setSecret(method.id, event.target.value)} readOnly={label.device} style={passwordRecoveryStyle.input} />}
             {label.device ? <button type="button" id={`WALLET_PHRASE_FREE_GET_${method.id}`} onClick={() => void readFromDevice(method)} style={passwordRecoveryStyle.link}>Use my passkey</button> : null}
             {!label.typed && !label.device ? <input type="file" aria-label="Recovery key file" accept=".txt,.json,text/plain,application/json" onChange={(event) => readKeyFile(method, event.target.files?.[0])} style={passwordRecoveryStyle.input} /> : null}
           </div>

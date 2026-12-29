@@ -36,6 +36,8 @@ export interface MeritPlatform {
     clearClipboard?(text: string, replacement?: string): Promise<void>;
     /** Hand the person a file to keep (the wallet backup): a download in a browser, a share sheet on a phone. */
     saveFile(name: string, content: string, mimeType: string): void;
+    /** 2026-12-28: the computer's Save As window. 'unsupported' when this browser has none. Omitted: the screen offers only the download. */
+    saveFileAs?(name: string, content: string, mimeType: string): Promise<'saved' | 'cancelled' | 'unsupported'>;
     /** Small UI preferences that survive a restart. */
     storage: PlatformStorage;
     /** Is the wallet's page hidden (the tab was switched away, the window minimised)? A shown secret is cleared when it is. */

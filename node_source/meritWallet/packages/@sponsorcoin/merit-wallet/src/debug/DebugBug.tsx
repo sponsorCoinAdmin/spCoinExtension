@@ -4,7 +4,7 @@
 // the ladybug button for the header, its dump panel, the Config check box and the one hook that wires the hotkey and the error capture. The text itself comes from debugStore.ts, the same in every app.
 'use client';
 
-import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle } from '@sponsorcoin/spcoin-common/styles';
+import { debugBugStyle, tableDataScaleZoomStyle, mergeStyle, statusCheckBox } from '@sponsorcoin/spcoin-common/styles';
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { rpcGateReport } from '../chain/rpcGate';
 import { installRpcGate } from '../platform/rpcGateDevice';
@@ -178,23 +178,18 @@ export function DebugConfigSection() {
           <Ladybug />
         </span>
         <span style={debugBugStyle.sectionName}>Debug (Ctrl+Alt+B)</span>
-        <span style={debugBugStyle.sectionCheckBox(enabled)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke={debugBugStyle.sectionCheckInk} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" style={debugBugStyle.sectionCheckMark} aria-hidden="true">
-            {enabled ? <polyline points="4,12.5 9.5,18 20,6" /> : <path d="M5 5L19 19M19 5L5 19" />}
-          </svg>
-          <input
-            type="checkbox"
-            id="MERIT_DEBUG_CHECK"
-            title="Show the red ladybug in the header"
-            style={debugBugStyle.sectionCheckInput}
-            checked={enabled}
-            onChange={(event) => {
-              meritDebug.setEnabled(event.target.checked);
-              platform.storage.set(ENABLED_KEY, String(event.target.checked));
-            }}
-          />
-        </span>
-      </label>
+        <input
+          type="checkbox"
+          id="MERIT_DEBUG_CHECK"
+          title="Show the red ladybug in the header"
+          style={statusCheckBox(enabled)}
+          checked={enabled}
+          onChange={(event) => {
+            meritDebug.setEnabled(event.target.checked);
+            platform.storage.set(ENABLED_KEY, String(event.target.checked));
+          }}
+        />
+    </label>
     </div>
   );
 }

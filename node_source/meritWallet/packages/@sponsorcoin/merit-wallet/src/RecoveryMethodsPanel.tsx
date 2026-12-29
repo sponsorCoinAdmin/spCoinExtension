@@ -51,6 +51,8 @@ export default function RecoveryMethodsPanel({ which, api, credentials, accountL
   const [, setLabel] = useState('');
   const [shown, setShown] = useState<{ key: string; kind: RecoveryKeyKind; label: string } | null>(null);
   const [message, setMessage] = useState('');
+  // 2026-12-28 (owner: "it does not tell me where the Recovery File is to be stored"): the name of the file just saved, with the key it holds
+  const [savedFile, setSavedFile] = useState<{ key: string; note: string } | null>(null);
   // 2026-12-04 (owner: replace the browser's confirm box): making a new key when one exists first shows a yellow warning in the message spot, with Continue and Cancel
   const [replaceAsk, setReplaceAsk] = useState(false);
   // 2026-12-04 (owner: the passkey step should be our page, in the panel): pressing Passkey opens this step first; the browser's own confirmation only opens when Continue is pressed
@@ -128,6 +130,20 @@ export default function RecoveryMethodsPanel({ which, api, credentials, accountL
       finish(`${methodTitle(m)} removed.`);
     });
   };
+  const fileOf = (s: { key: string; kind: RecoveryKeyKind; label: string }) => [recoveryFileName(s.kind), recoveryFileText(s.key, s.kind, s.label || TITLES[s.kind]), 'application/json'] as const;
+  const download = (s: { key: string; kind: RecoveryKeyKind; label: string }) => {
+    const [name, content, type] = fileOf(s);
+    platform.saveFile(name, content, type);
+    setSavedFile({ key: s.key, note: `Downloaded ${name}. Look in your Downloads folder.` });
+  };
+  const saveAs = (s: { key: string; kind: RecoveryKeyKind; label: string }) => {
+    const note = (text: string) => setSavedFile({ key: s.key, note: text });
+    setSavedFile(null);
+    platform.saveFileAs!(...fileOf(s)).then(
+      (result) => note(result === 'saved' ? 'Recovery file saved.' : result === 'cancelled' ? 'Not saved.' : 'This browser cannot open a save window. Use Download.'),
+      () => note('The file could not be saved. Use Download.'),
+    );
+  };
   const button = (id: string, text: string, onClick: () => void, off = false) => <button type="button" id={id} disabled={off} style={formKitStyle.primaryDim(off)} onClick={onClick}>{text}</button>;
 
   return (
@@ -142,11 +158,16 @@ export default function RecoveryMethodsPanel({ which, api, credentials, accountL
         <div id="WALLET_RECOVERY_KEY_SHOWN" style={formKitStyle.box(0)}>
           <p style={formKitStyle.heading}>{shown.label || TITLES[shown.kind]}</p>
           <p style={formKitStyle.muted}>Save this key now. It is shown only once and cannot recover the wallet without your phrase.</p>
+          <p style={formKitStyle.muted}>Keep it somewhere safe and private, apart from your Secret Recovery Phrase: a USB stick or your password manager. Or write the key on paper. Save recovery file lets you choose the folder; Download puts it in your browser's Downloads folder.</p>
           <div style={configSectionStyle.qrBox}><KeyQr text={shown.key} /><p id="WALLET_RECOVERY_KEY_TEXT" style={configSectionStyle.totpKeyText}>{groupRecoveryKey(shown.key)}</p></div>
           <div style={configSectionStyle.totpActionRow}>
-            <div style={configSectionStyle.totpActionCell}>{button('WALLET_RECOVERY_KEY_DOWNLOAD', 'Download', () => platform.saveFile(recoveryFileName(shown.kind), recoveryFileText(shown.key, shown.kind, shown.label || TITLES[shown.kind]), 'application/json'))}</div>
             <div style={configSectionStyle.totpActionCell}>{button('WALLET_RECOVERY_KEY_COPY', 'Copy key', () => void platform.copyText(shown.key).catch(() => undefined))}</div>
           </div>
+          <div style={configSectionStyle.totpActionRow}>
+            {platform.saveFileAs && <div style={configSectionStyle.totpActionCell}>{button('WALLET_RECOVERY_KEY_SAVE', 'Save recovery file', () => saveAs(shown))}</div>}
+            <div style={configSectionStyle.totpActionCell}>{button('WALLET_RECOVERY_KEY_DOWNLOAD', 'Download', () => download(shown))}</div>
+          </div>
+          {savedFile?.key === shown.key && <p id="WALLET_RECOVERY_FILE_SAVED" style={formKitStyle.muted}>{savedFile.note}</p>}
         </div>
       )}
       {mine.length === 0 && <p style={formKitStyle.muted}>Not set up yet.</p>}

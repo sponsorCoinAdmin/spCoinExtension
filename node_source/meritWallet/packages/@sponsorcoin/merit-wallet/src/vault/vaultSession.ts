@@ -599,6 +599,19 @@ export class VaultSession<T = unknown> {
     });
   }
 
+  /** 2026-12-28 (owner: the wallet is restored completely, imported accounts included): restore a backup whose password is forgotten. Its own recovery methods open it and set a new password; a wrong one leaves no wallet behind. */
+  async recoverBackup(vault: EncryptedVault, methods: RecoveryMethodInput[], newPassword: string): Promise<void> {
+    if (await this.isInitialized()) throw new Error('A vault already exists; wipe it first to restore a backup.');
+    await this.storage.write(vault);
+    try {
+      if (methods.some((m) => m.type === 'phrase')) await this.recoverWithMethods(methods, newPassword);
+      else await this.recoverWithoutPhrase(methods, newPassword);
+    } catch (error) {
+      await this.storage.clear();
+      throw error;
+    }
+  }
+
   /** Forgot the password: delete the vault (MetaMask: reset the wallet, then import again). Irreversible. */
   async wipe(): Promise<void> {
     return this.serialize(async () => {

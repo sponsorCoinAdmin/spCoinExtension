@@ -17,6 +17,8 @@ export declare const armSecurityResume: () => void;
 export declare const securityResumeActive: () => boolean;
 export declare function registerRecoveryOpener(next: () => void): () => void;
 export declare const openRecoverySettings: () => void;
+export declare function registerPhraseFreeOpener(next: () => void): () => void;
+export declare const openPhraseFreeSettings: () => void;
 export declare function registerRecoveryFileOpener(next: () => void): () => void;
 export declare const openRecoveryFile: () => void;
 export declare function registerRecoveryPasskeyOpener(next: () => void): () => void;

@@ -220,6 +220,12 @@ export function createWorkerVault(transport, options = {}) {
             notify();
             return accountList;
         },
+        async recoverBackup(file, methods, newPassword) {
+            await call({ type: 'merit/vault/recoverBackup', vault: parseBackupFile(file), methods, password: newPassword });
+            await call({ type: 'merit/accounts/list' });
+            notify();
+            return accountList;
+        },
         async removeAccount(credential, address) {
             await call({ type: 'merit/vault/verifyPassword', password: password(credential) });
             await call({ type: 'merit/accounts/remove', address });

@@ -11,7 +11,8 @@
 // eye icon toggles the field between masked and plain text.
 'use client';
 
-import { dialogStyle, popupStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dialogStyle, popupStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { Eye, EyeOff } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import DialogPortal from './DialogPortal';
@@ -34,6 +35,9 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
   const [busy, setBusy] = useState(false);
   // only the server knows whether the password is right: green appears here, and only here, once confirmDelete actually resolves.
   const [success, setSuccess] = useState(false);
+  // 2026-12-28 (owner): follows the Message Panels slider, pinch and Ctrl+scroll like the Config pages, and scrolls when it is taller than the view
+  const scale = useMessagePanelsScale();
+  const pinch = usePinchMessagePanels();
 
   // one failed submit runs the flash, then the solid error, then clears itself -- a SECOND failure (even with the identical message) must restart the
   // whole sequence, which is why this keys off a nonce rather than the error text (two equal strings would not re-trigger a dependent effect).
@@ -69,10 +73,11 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
       id="DELETE_WALLET_DIALOG"
       role="dialog"
       aria-modal="true"
-      style={dialogStyle.backdrop}
+      ref={pinch.ref}
+      style={mergeStyle(mergeStyle(dialogStyle.backdrop, dialogStyle.scrollBackdrop), pinch.style)}
     >
       <form
-        style={popupStyle.card}
+        style={mergeStyle(mergeStyle(popupStyle.card, dialogStyle.scrollCard), tableDataScaleZoomStyle(scale))}
         onSubmit={(e) => {
           e.preventDefault();
           setBusy(true);

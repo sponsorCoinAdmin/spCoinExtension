@@ -5,13 +5,17 @@
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import PasswordField from './PasswordField';
-import { dialogStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dialogStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { useState } from 'react';
 import DialogPortal from './DialogPortal';
 export default function PasswordPromptDialog({ title, message, confirmLabel, onConfirm, onClose, }) {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    // 2026-12-28 (owner): follows the Message Panels slider, pinch and Ctrl+scroll like the Config pages, and scrolls when it is taller than the view
+    const scale = useMessagePanelsScale();
+    const pinch = usePinchMessagePanels();
     // No form element: the dialog is mounted inside other forms (the account detail's), and a native submit from a nested form reloaded the extension's page and could run that form's own save. A button click and the Enter key do the work.
     const submit = () => {
         if (busy || !password)
@@ -25,7 +29,7 @@ export default function PasswordPromptDialog({ title, message, confirmLabel, onC
         })
             .finally(() => setBusy(false));
     };
-    return (_jsx(DialogPortal, { children: _jsx("div", { role: "dialog", "aria-modal": "true", style: dialogStyle.backdrop, children: _jsxs("div", { style: dialogStyle.formCard, children: [_jsx("p", { style: dialogStyle.title, children: title }), _jsx("p", { style: dialogStyle.message, children: message }), _jsx(PasswordField, { autoFocus: true, autoComplete: "current-password", placeholder: "Wallet password", value: password, onChange: setPassword, onKeyDown: (e) => {
+    return (_jsx(DialogPortal, { children: _jsx("div", { role: "dialog", "aria-modal": "true", ref: pinch.ref, style: mergeStyle(mergeStyle(dialogStyle.backdrop, dialogStyle.scrollBackdrop), pinch.style), children: _jsxs("div", { style: mergeStyle(mergeStyle(dialogStyle.formCard, dialogStyle.scrollCard), tableDataScaleZoomStyle(scale)), children: [_jsx("p", { style: dialogStyle.title, children: title }), _jsx("p", { style: dialogStyle.message, children: message }), _jsx(PasswordField, { autoFocus: true, autoComplete: "current-password", placeholder: "Wallet password", value: password, onChange: setPassword, onKeyDown: (e) => {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
                                 submit();

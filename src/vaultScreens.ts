@@ -80,6 +80,10 @@ export const vaultOnboarding = {
   async restoreBackup(file: string, password: string): Promise<void> {
     await extensionVault.importBackup(file, { kind: 'password', value: password });
   },
+  credentials: typeof navigator !== 'undefined' ? navigator.credentials : undefined,
+  async recoverBackup(file: string, methods: Parameters<NonNullable<typeof extensionVault.recoverBackup>>[1], newPassword: string): Promise<void> {
+    await extensionVault.recoverBackup!(file, methods, newPassword);
+  },
 };
 
 /** Is there a vault yet, and is it unlocked? */

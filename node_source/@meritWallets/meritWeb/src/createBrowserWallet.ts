@@ -38,6 +38,7 @@ export interface BrowserOnboarding {
   completeSetup(): Promise<void>;
   importWallet(recoveryPhrase: string, password: string): Promise<{ recoveryCode?: string }>;
   restoreBackup(file: string, password: string): Promise<void>;
+  recoverBackup(file: string, methods: Parameters<NonNullable<VaultCapability['recoverBackup']>>[1], newPassword: string): Promise<void>;
 }
 
 export interface BrowserWallet {
@@ -134,6 +135,9 @@ export function createBrowserWallet(options: BrowserWalletOptions): BrowserWalle
       },
       restoreBackup: async (file, password) => {
         await vault.importBackup(file, { kind: 'password', value: password });
+      },
+      recoverBackup: async (file, methods, newPassword) => {
+        await vault.recoverBackup!(file, methods, newPassword);
       },
     },
     restore: () => (restored ??= parts.session.restore().catch(() => false)),

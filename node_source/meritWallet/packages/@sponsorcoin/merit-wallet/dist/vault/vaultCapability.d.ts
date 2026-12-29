@@ -66,6 +66,8 @@ export interface VaultCapability {
     recoverFromPhrase(phrase: string, credential: VaultCredential): Promise<VaultAccount[]>;
     /** Recover the existing v2 vault with any two enrolled methods; preserves all vault data. */
     recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    /** 2026-12-28: restore a backup file with its recovery methods instead of its password, under a new password. Omitted by a vault without it. */
+    recoverBackup?(file: string, methods: RecoveryMethodInput[], newPassword: string): Promise<VaultAccount[]>;
     /** Public method IDs/types only. */
     recoveryMethods(): Promise<Array<{
         id: string;

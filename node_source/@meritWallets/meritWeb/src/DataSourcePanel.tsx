@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { invalidateTokenListCache, useExchangeContext, usePanelTree } from '@sponsorcoin/spcoin-exchange-engine';
-import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSitesStyle } from '@sponsorcoin/spcoin-common/styles';
+import { configSectionStyle, smallYellowButton, smallYellowButtonStyle, testSitesStyle, statusCheckBox } from '@sponsorcoin/spcoin-common/styles';
 import { activeSiteId, dataSourceChoices, dataSourceUrl, readDataSourceId, subscribeDataSource, updateSites, writeDataSourceId, type DataSourceId } from './accountServer';
 import { progressMessage, readTopTokensProgress, readTopTokensStatus, startTopTokensUpdate } from './topTokensUpdate';
 import { shareTopTokens } from './topTokensShare';
@@ -93,7 +93,7 @@ function TopTokensUpdate({ signIn }: DataSourcePanelProps) {
       <div style={{ ...configSectionStyle.column(4), paddingLeft: 8 }} role="group" aria-label="Sites to update">
         {updateSites().map((site) => (
           <label key={site.id} style={testSitesStyle.check}>
-            <input type="checkbox" name="topTokensSite" value={site.id} checked={ticked.includes(site.id)} onChange={() => toggle(site.id)} />
+            <input type="checkbox" name="topTokensSite" value={site.id} checked={ticked.includes(site.id)} onChange={() => toggle(site.id)} style={statusCheckBox(ticked.includes(site.id))} />
             {siteLabel(site.id)}{site.id === active ? ' - open site' : ''}
           </label>
         ))}

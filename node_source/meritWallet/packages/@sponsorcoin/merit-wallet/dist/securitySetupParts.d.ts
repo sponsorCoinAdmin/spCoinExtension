@@ -44,8 +44,9 @@ export declare function OptionTitle({ id, title, info, details, expanded, onTogg
 }): import("react").JSX.Element;
 /** The steps behind the authenticator's info icon. */
 export declare const totpSteps: import("react").JSX.Element;
-export declare function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret }: {
-    host: SecuritySetupHost; /** the authenticator was verified and kept */
+export declare function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret, mode }: {
+    host: SecuritySetupHost; /** 2026-12-28: under the two dropdowns: 'test' checks a code and never offers a new key, 'new' starts one even when one is already set up. Omitted: a setup starts when none is kept. */
+    mode?: 'test' | 'new'; /** the authenticator was verified and kept */
     onEnrolled?(): void; /** Cancel on a setup that was never finished: leave. Omitted: a new key is made and the body stays. */
     onClose?(): void;
     makeSecret?: () => string;
@@ -56,7 +57,7 @@ export declare function PasskeySetupBody({ host, onEnrolled }: {
 }): import("react").JSX.Element;
 /** The page a Config row opens: the option's title row (its info icon and an "active" check box that works once it is set up) over its setup body. */
 export declare function SecuritySetupPage(props: Parameters<typeof SecuritySetupPageBody>[0]): import("react").JSX.Element;
-declare function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }: {
+declare function SecuritySetupPageBody({ kind, host, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }: {
     kind: SecuritySetupKind; /** the Personal Questions page (kind 'questions') */
     questionsContent?: ReactNode;
     host: SecuritySetupHost;

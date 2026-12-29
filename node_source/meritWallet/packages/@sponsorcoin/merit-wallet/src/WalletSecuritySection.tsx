@@ -6,12 +6,13 @@
 // the active account's private key, and (as in MetaMask) the Secret Recovery Phrase. No host imports: the host passes the two reveal calls.
 'use client';
 
-import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { configSectionStyle, formKitStyle, recoveryPhraseStyle, statusCheckBox } from '@sponsorcoin/spcoin-common/styles';
 import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import PasswordField from './PasswordField';
-import { onSecuritySectionOpened, openRecoveryFile, openRecoveryPasskey, openRecoveryQuestions, openRecoverySettings, openWhenAllowed, registerSecurityGate, SECURITY_ACCESS_LABELS, securityAccessStorageKey, type SecurityAccessKey } from './security/securityGate';
+import { openPhraseFreeSettings, onSecuritySectionOpened, openRecoveryFile, openRecoveryPasskey, openRecoveryQuestions, openRecoverySettings, openWhenAllowed, registerSecurityGate, SECURITY_ACCESS_LABELS, securityAccessStorageKey, type SecurityAccessKey } from './security/securityGate';
+import { readRecoveryOff, writeRecoveryOff } from './security/recoveryOff';
 import { createRecoveryCode, recoveryCodeProblem } from './vault/vaultCrypto';
 import { useCopyFeedback } from './platform/useCopyFeedback';
 import { SmallYellowButton } from '@sponsorcoin/spcoin-panels';
@@ -141,9 +142,9 @@ function RevealRow({
 
 const RECOVERY_PHRASE_INFO = 'Your Secret Recovery Phrase is always required to recover this wallet and cannot be switched off. With it, any ONE of the methods below recovers the wallet if you forget your password.';
 const RECOVERY_CODE_INFO = 'A one-time recovery code you keep. With your Secret Recovery Phrase it recovers the wallet if you forget your password. Tick it to set one up under Update One-Time Recovery Code.';
-const RECOVERY_PHRASE_FREE_INFO = 'Optional, off by default. With it on, any TWO of your one-time recovery code, recovery file or paper key and recovery passkey recover the wallet if you forget your password, with no seed phrase needed. Tick it to turn it on under Seed Phrase Recovery Settings; turn it off there too.';
+const RECOVERY_PHRASE_FREE_INFO = 'Optional, off by default. With it on, any TWO of your one-time recovery code, recovery file or paper key, recovery passkey and personal questions recover the wallet if you forget your password, with no seed phrase needed. Tick it to turn it on under Seed Phrase Recovery Settings; turn it off there too.';
 const RECOVERY_FILE_INFO = 'A random recovery key you keep, as a file or on paper. With your Secret Recovery Phrase it recovers the wallet if you forget your password. Tick it to make one under Recovery File or Paper Key.';
-const RECOVERY_QUESTIONS_INFO = 'Answer at least 6 personal questions. To recover, you are asked 3 of them. With your Secret Recovery Phrase they recover the wallet if you forget your password. Answers can be guessed, so this is weaker than a code or file.';
+const RECOVERY_QUESTIONS_INFO = 'Answer at least 3 personal questions. To recover, you are asked 3 of them. With your Secret Recovery Phrase they recover the wallet if you forget your password. Answers can be guessed, so this is weaker than a code or file.';
 const RECOVERY_PASSKEY_INFO = 'A passkey on your device or in your password manager that gives a recovery key. With your Secret Recovery Phrase it recovers the wallet if you forget your password. Tick it to add one under Recovery Passkey.';
 
 /** The Seed Phrase Recovery Settings page: reveal the seed phrase. */
@@ -359,8 +360,8 @@ function RecoverySetupPanel({ api }: { api: WalletSecurityApi }) {
             <button type="button" id="WALLET_RECOVERY_SETUP_GENERATE" style={formKitStyle.generateButton} onClick={() => setCode(createRecoveryCode())}>Generate<br />Recovery</button>
           </div>
           {problem && <p style={formKitStyle.error}>{problem}</p>}
-          <label style={configSectionStyle.accessRequiredRow}><input id="WALLET_RECOVERY_SETUP_PHRASE_SAVED" type="checkbox" checked={phraseSaved} style={configSectionStyle.accessRequiredBox} onChange={(e) => setPhraseSaved(e.target.checked)} /> I saved the phrase securely.</label>
-          <label style={configSectionStyle.accessRequiredRow}><input id="WALLET_RECOVERY_SETUP_CODE_SAVED" type="checkbox" checked={codeSaved} style={configSectionStyle.accessRequiredBox} onChange={(e) => setCodeSaved(e.target.checked)} /> I saved the recovery code separately.</label>
+          <label style={configSectionStyle.accessRequiredRow}><input id="WALLET_RECOVERY_SETUP_PHRASE_SAVED" type="checkbox" checked={phraseSaved} style={statusCheckBox(phraseSaved)} onChange={(e) => setPhraseSaved(e.target.checked)} /> I saved the phrase securely.</label>
+          <label style={configSectionStyle.accessRequiredRow}><input id="WALLET_RECOVERY_SETUP_CODE_SAVED" type="checkbox" checked={codeSaved} style={statusCheckBox(codeSaved)} onChange={(e) => setCodeSaved(e.target.checked)} /> I saved the recovery code separately.</label>
           <button type="button" id="WALLET_RECOVERY_SETUP_FINISH" disabled={busy || !phraseSaved || !codeSaved || !!problem} style={formKitStyle.primaryDim(busy || !phraseSaved || !codeSaved || !!problem)} onClick={() => void finish()}>{busy ? 'Saving…' : 'Finish recovery setup'}</button>
           <button type="button" id="WALLET_RECOVERY_SETUP_HIDE" disabled={busy} style={formKitStyle.ghost} onClick={clear}>Hide these materials</button>
         </div>
@@ -379,8 +380,30 @@ export default function WalletSecuritySection({ api, view = 'status', host }: { 
   const [status, setStatus] = useState<{ code: boolean; file: boolean; passkey: boolean; questions?: boolean }>({ code: false, file: false, passkey: false, questions: false });
   // 2026-12-05 (owner: "yes"): whether recovery without the seed phrase is on, shown as the last row of the list
   const [phraseFreeOn, setPhraseFreeOn] = useState(false);
+  // 2026-12-28 (owner): a set-up option's box switches it off and on; one that is not set up opens its page
+  const [off, setOff] = useState<string[]>(() => readRecoveryOff(platform.storage));
+  const [switchNotice, setSwitchNotice] = useState('');
+  // how many saved methods can open the wallet without the phrase (2026-12-28, owner: personal questions count too, with 3 right answers); it takes two
+  const [phraseFreeReady, setPhraseFreeReady] = useState(0);
+  const saveOff = (next: string[]) => { setOff(next); writeRecoveryOff(platform.storage, next); };
+  const flip = (key: string, configured: boolean, on: boolean, open: () => void) => {
+    setSwitchNotice('');
+    if (!configured) { if (on) open(); return; }
+    if (on) return saveOff(off.filter((item) => item !== key));
+    const set = [status.code && 'recovery-code', status.file && 'recovery-file', status.passkey && 'passkey-prf', status.questions && 'personal-questions'];
+    if (key !== 'phrase-free' && !set.some((item) => item && item !== key && !off.includes(item))) return setSwitchNotice('Keep at least one recovery option on, or a forgotten password cannot be recovered.');
+    saveOff([...off.filter((item) => item !== key), key]);
+  };
   const readStatus = () => {
-    void api.recoveryStatus?.().then(setStatus).catch(() => undefined);
+    void api.methods?.list().then((list) => setPhraseFreeReady(list.filter((m) => ['recovery-code', 'recovery-file', 'passkey-prf', 'personal-questions'].includes(m.type)).length)).catch(() => undefined);
+    void api.recoveryStatus?.().then((next) => {
+      setStatus(next);
+      // an option that is no longer set up starts switched on the next time it is
+      const gone = [!next.code && 'recovery-code', !next.file && 'recovery-file', !next.passkey && 'passkey-prf', !next.questions && 'personal-questions'];
+      const current = readRecoveryOff(platform.storage);
+      const kept = current.filter((item) => !gone.includes(item));
+      if (kept.length !== current.length) saveOff(kept); else setOff(current);
+    }).catch(() => undefined);
     void api.phraseFree?.methods().then((methods) => setPhraseFreeOn(methods.length > 0)).catch(() => undefined);
   };
   useEffect(() => {
@@ -420,7 +443,7 @@ export default function WalletSecuritySection({ api, view = 'status', host }: { 
             <img src={STATIC_INFO_ICON_URL} alt="Info" style={recoveryPhraseStyle.optionInfoImage} />
           </button>
         </span>
-        <button type="button" aria-label={bodyShown ? 'Hide the recovery options' : 'Show the recovery options'} aria-expanded={bodyShown} onClick={() => (bodyShown ? setBodyShown(false) : openWhenAllowed('recovery', () => setBodyShown(true)))} style={recoveryPhraseStyle.chevronButton}>
+        <button type="button" aria-label={bodyShown ? 'Hide the recovery options' : 'Show the recovery options'} aria-expanded={bodyShown} onClick={() => (bodyShown ? setBodyShown(false) : openWhenAllowed('recovery', () => { readStatus(); setBodyShown(true); }))} style={recoveryPhraseStyle.chevronButton}>
           {bodyShown ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </button>
       </div>
@@ -429,13 +452,14 @@ export default function WalletSecuritySection({ api, view = 'status', host }: { 
         <div id="WALLET_RECOVERY_OPTIONS" style={configSectionStyle.manageGroup}>
           {api.recoveryStatus && (
             <>
-              <OptionTitle id="WALLET_RECOVERY_CODE" title="Use one-time recovery code" info={RECOVERY_CODE_INFO} active={{ checked: status.code, disabled: status.code, onChange: (on) => { if (on) openRecoverySettings(); } }} />
-              <OptionTitle id="WALLET_RECOVERY_FILE" title="Use recovery file or paper key" info={RECOVERY_FILE_INFO} active={{ checked: status.file, disabled: status.file, onChange: (on) => { if (on) openRecoveryFile(); } }} />
-              <OptionTitle id="WALLET_RECOVERY_PASSKEY" title="Use recovery passkey" info={RECOVERY_PASSKEY_INFO} active={{ checked: status.passkey, disabled: status.passkey, onChange: (on) => { if (on) openRecoveryPasskey(); } }} />
-              {api.methods && <OptionTitle id="WALLET_RECOVERY_QUESTIONS" title="Use personal questions" info={RECOVERY_QUESTIONS_INFO} active={{ checked: !!status.questions, disabled: !!status.questions, onChange: (on) => { if (on) openRecoveryQuestions(); } }} />}
-              {api.phraseFree && api.methods && <OptionTitle id="WALLET_RECOVERY_PHRASE_FREE" title="Use recovery without seed phrase" info={RECOVERY_PHRASE_FREE_INFO} active={{ checked: phraseFreeOn, disabled: phraseFreeOn, onChange: (on) => { if (on) openRecoverySettings(); } }} />}
+              <OptionTitle id="WALLET_RECOVERY_CODE" title="Use one-time recovery code" info={RECOVERY_CODE_INFO} active={{ checked: status.code && !off.includes('recovery-code'), onChange: (on) => flip('recovery-code', status.code, on, openRecoverySettings) }} />
+              <OptionTitle id="WALLET_RECOVERY_FILE" title="Use recovery file or paper key" info={RECOVERY_FILE_INFO} active={{ checked: status.file && !off.includes('recovery-file'), onChange: (on) => flip('recovery-file', status.file, on, openRecoveryFile) }} />
+              <OptionTitle id="WALLET_RECOVERY_PASSKEY" title="Use recovery passkey" info={RECOVERY_PASSKEY_INFO} active={{ checked: status.passkey && !off.includes('passkey-prf'), onChange: (on) => flip('passkey-prf', status.passkey, on, openRecoveryPasskey) }} />
+              {api.methods && <OptionTitle id="WALLET_RECOVERY_QUESTIONS" title="Use personal questions" info={RECOVERY_QUESTIONS_INFO} active={{ checked: !!status.questions && !off.includes('personal-questions'), onChange: (on) => flip('personal-questions', !!status.questions, on, openRecoveryQuestions) }} />}
+              {api.phraseFree && api.methods && <OptionTitle id="WALLET_RECOVERY_PHRASE_FREE" title="Use recovery without seed phrase" info={RECOVERY_PHRASE_FREE_INFO} active={{ checked: phraseFreeOn && !off.includes('phrase-free'), onChange: (on) => { if (on && !phraseFreeOn && phraseFreeReady < 2) return setSwitchNotice('Recovery without the seed phrase needs two of: one-time recovery code, recovery file or paper key, recovery passkey, personal questions. Set up a second one first.'); flip('phrase-free', phraseFreeOn, on, openPhraseFreeSettings); } }} />}
             </>
           )}
+          {switchNotice && <p id="WALLET_RECOVERY_SWITCH_NOTICE" style={formKitStyle.error}>{switchNotice}</p>}
         </div>
       )}
     </div>

@@ -257,6 +257,24 @@ await test('backup: export needs the credential; the file hides the phrase; impo
   assert.deepEqual(restored.map((x) => x.address), created.map((x) => x.address));
   assert.equal(b.vault.isUnlocked(), true);
 });
+await test('backup: a forgotten password is replaced with the recovery methods, and imported accounts come back', async () => {
+  const a = make();
+  await a.vault.importPhraseWithRecovery(ABANDON, pw('password-1'), 'CODE-1234-ABCD');
+  await a.vault.importKey('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
+  const before = a.vault.accounts().map((x) => x.address);
+  assert.equal(before.length, 2);
+  const file = await a.vault.exportBackup(pw('password-1'));
+  const methods = [{ id: 'phrase', type: 'phrase', secret: ABANDON }, { id: 'recovery-code', type: 'recovery-code', secret: 'CODE-1234-ABCD' }];
+  const wrong = make();
+  assert.notEqual(await code(wrong.vault.recoverBackup(file, [methods[0], { ...methods[1], secret: 'CODE-0000-WXYZ' }], 'password-2')), undefined);
+  assert.equal(await wrong.vault.hasWallet(), false);
+  const b = make();
+  const restored = await b.vault.recoverBackup(file, methods, 'password-2');
+  assert.deepEqual(restored.map((x) => x.address), before);
+  b.vault.lock();
+  await b.vault.unlock(pw('password-2'));
+  assert.equal(await code(b.vault.recoverBackup(file, methods, 'password-3')), 'already_set_up');
+});
 await test('backup: a file that is not a backup is invalid_backup; importing into a store that already has a wallet is refused', async () => {
   const a = make();
   await a.vault.importPhrase(ABANDON, pw('password-1'));

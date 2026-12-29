@@ -87,6 +87,8 @@ export interface VaultCapability {
   recoverFromPhrase(phrase: string, credential: VaultCredential): Promise<VaultAccount[]>;
   /** Recover the existing v2 vault with any two enrolled methods; preserves all vault data. */
   recoverWithMethods(methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+  /** 2026-12-28: restore a backup file with its recovery methods instead of its password, under a new password. Omitted by a vault without it. */
+  recoverBackup?(file: string, methods: RecoveryMethodInput[], newPassword: string): Promise<VaultAccount[]>;
   /** Public method IDs/types only. */
   recoveryMethods(): Promise<Array<{ id: string; type: string }>>;
   /** 2026-12-04 (owner): the OPTIONAL way to recover with TWO of the extra methods and NO seed phrase. The two methods it needs (empty when off; readable while locked), recovering with them, and turning it on or off (the credential is optional while unlocked). Omitted by a vault without it. */
@@ -374,6 +376,11 @@ export function createLocalVaultParts(options: LocalVaultOptions): LocalVaultPar
       guard(async () => {
         const backupVault = parseBackupFile(file);
         await session.importBackup(backupVault, secretOf(credential, false));
+        return list();
+      }),
+    recoverBackup: (file, methods, newPassword) =>
+      guard(async () => {
+        await session.recoverBackup(parseBackupFile(file), methods, secretOf({ kind: 'password', value: newPassword }, true));
         return list();
       }),
     removeAccount: (credential, address) =>

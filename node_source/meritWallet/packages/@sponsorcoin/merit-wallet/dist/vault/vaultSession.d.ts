@@ -174,6 +174,8 @@ export declare class VaultSession<T = unknown> {
     }>;
     /** Restore a backup made by exportBackup. The password must open it; an existing vault must be wiped first. Leaves the session unlocked. */
     importBackup(vault: EncryptedVault, password: string): Promise<void>;
+    /** 2026-12-28 (owner: the wallet is restored completely, imported accounts included): restore a backup whose password is forgotten. Its own recovery methods open it and set a new password; a wrong one leaves no wallet behind. */
+    recoverBackup(vault: EncryptedVault, methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
     /** Forgot the password: delete the vault (MetaMask: reset the wallet, then import again). Irreversible. */
     wipe(): Promise<void>;
     /** Activity: restart the auto-lock countdown. */

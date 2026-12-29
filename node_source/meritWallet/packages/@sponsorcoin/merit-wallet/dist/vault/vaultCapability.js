@@ -257,6 +257,10 @@ export function createLocalVaultParts(options) {
             await session.importBackup(backupVault, secretOf(credential, false));
             return list();
         }),
+        recoverBackup: (file, methods, newPassword) => guard(async () => {
+            await session.recoverBackup(parseBackupFile(file), methods, secretOf({ kind: 'password', value: newPassword }, true));
+            return list();
+        }),
         removeAccount: (credential, address) => guard(async () => {
             await session.verifyPassword(secretOf(credential, false));
             await wallet.removeAccount(address);

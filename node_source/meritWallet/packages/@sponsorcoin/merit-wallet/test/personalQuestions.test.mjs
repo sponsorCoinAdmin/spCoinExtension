@@ -25,7 +25,7 @@ const answers = Object.fromEntries(six.map((id, i) => [id, ['Tremblay', 'Montrea
 const given = (ids, overrides = {}) => ids.map((id) => ({ id, answer: overrides[id] ?? answers[id] }));
 
 await test('fewer than 6 answers, a repeat, or a blank answer is refused', async () => {
-  await assert.rejects(Q.createQuestionKit(given(six.slice(0, 5))), /at least 6/);
+  await assert.rejects(Q.createQuestionKit(given(six.slice(0, 2))), /at least 3/);
   await assert.rejects(Q.createQuestionKit([...given(six.slice(0, 5)), { id: 'mother-maiden', answer: 'x1' }]), /once/);
   await assert.rejects(Q.createQuestionKit(given(six, { 'first-pet': ' ' })), /at least 2/);
 });

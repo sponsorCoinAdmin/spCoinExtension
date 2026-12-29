@@ -5,7 +5,8 @@
 'use client';
 
 import PasswordField from './PasswordField';
-import { dialogStyle } from '@sponsorcoin/spcoin-common/styles';
+import { dialogStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { useState } from 'react';
 import DialogPortal from './DialogPortal';
 
@@ -26,6 +27,9 @@ export default function PasswordPromptDialog({
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // 2026-12-28 (owner): follows the Message Panels slider, pinch and Ctrl+scroll like the Config pages, and scrolls when it is taller than the view
+  const scale = useMessagePanelsScale();
+  const pinch = usePinchMessagePanels();
   // No form element: the dialog is mounted inside other forms (the account detail's), and a native submit from a nested form reloaded the extension's page and could run that form's own save. A button click and the Enter key do the work.
   const submit = () => {
     if (busy || !password) return;
@@ -43,10 +47,11 @@ export default function PasswordPromptDialog({
     <div
       role="dialog"
       aria-modal="true"
-      style={dialogStyle.backdrop}
+      ref={pinch.ref}
+      style={mergeStyle(mergeStyle(dialogStyle.backdrop, dialogStyle.scrollBackdrop), pinch.style)}
     >
       <div
-        style={dialogStyle.formCard}
+        style={mergeStyle(mergeStyle(dialogStyle.formCard, dialogStyle.scrollCard), tableDataScaleZoomStyle(scale))}
       >
         <p style={dialogStyle.title}>{title}</p>
         <p style={dialogStyle.message}>{message}</p>

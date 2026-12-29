@@ -80,6 +80,7 @@ type VaultRequest =
   | { type: 'merit/vault/verifyPassword'; password: string }
   | { type: 'merit/vault/exportBackup' }
   | { type: 'merit/vault/importBackup'; vault: EncryptedVault; password: string }
+  | { type: 'merit/vault/recoverBackup'; vault: EncryptedVault; methods: RecoveryMethodInput[]; password: string }
   | { type: 'merit/accounts/list' }
   | { type: 'merit/accounts/addDerived'; name?: string }
   | { type: 'merit/accounts/importPrivateKey'; privateKey: string; name?: string }
@@ -246,6 +247,9 @@ async function handle(request: VaultRequest): Promise<VaultResponse> {
         return snapshot({ backup: await session.exportBackup() });
       case 'merit/vault/importBackup':
         await session.importBackup(request.vault, request.password);
+        return snapshot();
+      case 'merit/vault/recoverBackup':
+        await session.recoverBackup(request.vault, request.methods, request.password);
         return snapshot();
       case 'merit/accounts/testAccountsStatus':
         return snapshot({ testAccounts: accounts.hardhatTestAccountStatus() });

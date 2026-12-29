@@ -66,6 +66,16 @@ export function registerRecoveryOpener(next: () => void): () => void {
 }
 export const openRecoverySettings = (): void => recoveryOpener?.();
 
+// 2026-12-28: recovery without the seed phrase is turned on in Seed Phrase Recovery Settings, not on the one-time code page
+let phraseFreeOpener: (() => void) | undefined;
+export function registerPhraseFreeOpener(next: () => void): () => void {
+  phraseFreeOpener = next;
+  return () => {
+    if (phraseFreeOpener === next) phraseFreeOpener = undefined;
+  };
+}
+export const openPhraseFreeSettings = (): void => phraseFreeOpener?.();
+
 // 2026-12-04 (owner): each recovery method has its own page; the recovery file and recovery passkey check boxes open them.
 let fileOpener: (() => void) | undefined;
 export function registerRecoveryFileOpener(next: () => void): () => void {

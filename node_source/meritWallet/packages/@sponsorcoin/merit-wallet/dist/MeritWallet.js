@@ -33,7 +33,7 @@
 // Whether/when to render this component at all stays the host's call.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
+import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyOpener, registerRecoveryQuestionsOpener, registerRecoveryOpener, registerPhraseFreeOpener, requestSecurityOpen, securityResumeActive } from './security/securityGate';
 import { commitViaReceiver, loadStartupBundle, loadStartupPictures, getShownAccountType, subscribeShownAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { AccountPicture } from './panels/AnonymousAvatar';
@@ -1139,6 +1139,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
     useEffect(() => registerRecoveryQuestionsOpener(() => openSecuritySetup('questions')), 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+    useEffect(() => registerPhraseFreeOpener(() => openSecuritySetup('recovery')), 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
     // the recovery check boxes in Wallet Security open the Recovery Settings page

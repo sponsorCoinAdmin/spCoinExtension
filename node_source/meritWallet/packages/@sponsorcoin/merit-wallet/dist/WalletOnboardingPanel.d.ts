@@ -1,3 +1,4 @@
+import type { RecoveryMethodInput } from './vault/vaultCrypto';
 export interface WalletOnboardingPanelProps {
     /** Create a new wallet under `password`; resolves with the Secret Recovery Phrase to show once. */
     /** `recoveryCode`: the one-time code the person chose (blank: the vault makes one). */
@@ -15,7 +16,11 @@ export interface WalletOnboardingPanelProps {
     } | void>;
     /** 2026-10-12 (accountAuthDesign V8): restore the wallet from an encrypted backup file (its text) and the password it was made with. Omitted: the option is not shown. */
     restoreBackup?(file: string, password: string): Promise<void>;
+    /** 2026-12-28: restore a backup file whose password is forgotten, with its recovery methods, under a new password. Omitted: the link is not shown. */
+    recoverBackup?(file: string, methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+    /** The device's passkey store, injected so this shared component never touches the device; used by recoverBackup for a recovery passkey. */
+    credentials?: CredentialsContainer;
     /** Setup is finished and the wallet is unlocked. */
     onDone(): void;
 }
-export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps): import("react").JSX.Element;
+export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, recoverBackup, credentials, onDone }: WalletOnboardingPanelProps): import("react").JSX.Element;

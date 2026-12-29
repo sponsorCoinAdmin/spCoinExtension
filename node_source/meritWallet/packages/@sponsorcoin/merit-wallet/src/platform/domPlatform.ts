@@ -2,6 +2,7 @@
 //
 // 2026-10-15 -- the DOM implementation of the platform interface (./platform.ts): what every browser host (the web app, the Chrome extension, an Android or phone WebView) uses unless it injects its own. This folder is the ONE place in the component package that
 // touches window, document, navigator and localStorage for the platform's jobs (test/platformBoundary.test.mjs allows them here and nowhere else).
+import { saveFileAs } from './saveFileAs';
 import { IMAGE_CACHE_UPDATED_EVENT } from '@sponsorcoin/spcoin-feeds/shared';
 import { ACCOUNT_REGISTRY_UPDATED_EVENT } from '@sponsorcoin/spcoin-exchange-engine';
 import type { MeritPlatform } from './platform';
@@ -167,6 +168,7 @@ export const domPlatform: MeritPlatform = {
       }
     }
   },
+  saveFileAs,
   saveFile(name, content, mimeType) {
     const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
     const link = document.createElement('a');

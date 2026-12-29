@@ -7,14 +7,20 @@
 
 import { formKitStyle, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import PasswordField from './PasswordField';
-import { usePlatform } from './platform/platform';
+import { usePlatform, withPasskeyRoom } from './platform/platform';
+import PasswordRecoveryPanel from './PasswordRecoveryPanel';
+import { derivePrfSecret } from './security/passkey';
+import { saveQuestionKit } from './security/personalQuestions';
+import { backupRecovery } from './vault/backupFile';
+import type { RecoveryMethodInput } from './vault/vaultCrypto';
 import { isValidMnemonic, normalizeMnemonic } from './vault/walletAccounts';
 import { MIN_WALLET_PASSWORD_LENGTH } from './session/walletSession';
 import { createRecoveryCode, recoveryCodeProblem } from './vault/vaultCrypto';
 import RecoveryPhraseScreen from './RecoveryPhraseScreen';
 import PanelTitle from './panels/PanelTitle';
+import { walletPalette } from '@sponsorcoin/spcoin-common';
 
 export interface WalletOnboardingPanelProps {
   /** Create a new wallet under `password`; resolves with the Secret Recovery Phrase to show once. */
@@ -28,17 +34,21 @@ export interface WalletOnboardingPanelProps {
   importWallet(recoveryPhrase: string, password: string): Promise<{ recoveryCode?: string } | void>;
   /** 2026-10-12 (accountAuthDesign V8): restore the wallet from an encrypted backup file (its text) and the password it was made with. Omitted: the option is not shown. */
   restoreBackup?(file: string, password: string): Promise<void>;
+  /** 2026-12-28: restore a backup file whose password is forgotten, with its recovery methods, under a new password. Omitted: the link is not shown. */
+  recoverBackup?(file: string, methods: RecoveryMethodInput[], newPassword: string): Promise<void>;
+  /** The device's passkey store, injected so this shared component never touches the device; used by recoverBackup for a recovery passkey. */
+  credentials?: CredentialsContainer;
   /** Setup is finished and the wallet is unlocked. */
   onDone(): void;
 }
 
-type Step = 'choose' | 'create' | 'phrase' | 'import' | 'restore';
+type Step = 'choose' | 'create' | 'phrase' | 'import' | 'restore' | 'restoreRecover';
 
 const box = formKitStyle.box('12px');
 // 2026-12-03 (owner): no white or light-blue fields. Chrome paints a saved login or email over a filled field (:-webkit-autofill); this keeps the dark field and white text. The placeholders are one pixel smaller so each fits its box.
 const SETUP_CSS = [
   '#WALLET_ONBOARDING_CREATE input::placeholder, #WALLET_ONBOARDING_IMPORT input::placeholder, #WALLET_ONBOARDING_IMPORT textarea::placeholder { font-size: calc(1em - 1px); }',
-  '#WALLET_ONBOARDING_CREATE input:-webkit-autofill, #WALLET_ONBOARDING_IMPORT input:-webkit-autofill, #WALLET_ONBOARDING_RESTORE input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #0b0e17 inset !important; box-shadow: 0 0 0 1000px #0b0e17 inset !important; -webkit-text-fill-color: #ffffff !important; caret-color: #ffffff; transition: background-color 9999s ease-out 0s; }',
+  `#WALLET_ONBOARDING_CREATE input:-webkit-autofill, #WALLET_ONBOARDING_IMPORT input:-webkit-autofill, #WALLET_ONBOARDING_RESTORE input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px ${walletPalette.background} inset !important; box-shadow: 0 0 0 1000px ${walletPalette.background} inset !important; -webkit-text-fill-color: ${walletPalette.text} !important; caret-color: ${walletPalette.text}; transition: background-color 9999s ease-out 0s; }`,
 ].join(' ');
 const primary = formKitStyle.primary;
 const ghost = formKitStyle.ghost;
@@ -46,7 +56,7 @@ const field = formKitStyle.input;
 const muted = formKitStyle.muted;
 const err = formKitStyle.error;
 
-export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, onDone }: WalletOnboardingPanelProps) {
+export default function WalletOnboardingPanel({ createWallet, discardWallet, completeSetup, importWallet, restoreBackup, recoverBackup, credentials, onDone }: WalletOnboardingPanelProps) {
   const platform = usePlatform();
   const [step, setStep] = useState<Step>('choose');
   const [password, setPassword] = useState('');
@@ -58,6 +68,15 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
   const [phraseInput, setPhraseInput] = useState('');
   const [backupText, setBackupText] = useState('');
   const [backupName, setBackupName] = useState('');
+  // what the chosen file can be recovered with (null: not a readable backup)
+  const backup = useMemo(() => {
+    if (!backupText) return null;
+    try {
+      return backupRecovery(backupText);
+    } catch {
+      return null;
+    }
+  }, [backupText]);
   const [phrase, setPhrase] = useState('');
   const [recoveryCode, setRecoveryCode] = useState('');
   const [error, setError] = useState('');
@@ -149,6 +168,23 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
     }} />;
   }
 
+  if (step === 'restoreRecover' && recoverBackup && backup) {
+    const recover = (methods: RecoveryMethodInput[], newPassword: string) => recoverBackup(backupText, methods, newPassword);
+    return (
+      <div id="WALLET_ONBOARDING_RESTORE_RECOVER" ref={pinch.ref} style={zoomBox}>
+        <PasswordRecoveryPanel
+          recover={recover}
+          availableMethods={backup.methods}
+          phraseFree={backup.phraseFree.length === 2 ? { methods: backup.phraseFree, recover } : undefined}
+          secretProviders={credentials ? { 'passkey-prf': () => withPasskeyRoom(platform, () => derivePrfSecret(credentials)) } : undefined}
+          cancelText="Back"
+          onCancel={() => setStep('restore')}
+          onRecovered={() => { setBackupText(''); onDone(); }}
+        />
+      </div>
+    );
+  }
+
   if (step === 'restore' && restoreBackup) {
     return (
       <form
@@ -181,13 +217,23 @@ export default function WalletOnboardingPanel({ createWallet, discardWallet, com
             const file = event.target.files?.[0];
             if (!file) return;
             setBackupName(file.name);
-            void file.text().then(setBackupText);
+            void file.text().then((text) => {
+              setBackupText(text);
+              // personal questions travel with the backup: keep them here so they can be asked
+              try {
+                const { questionKit } = backupRecovery(text);
+                if (questionKit) saveQuestionKit(platform.storage, questionKit);
+              } catch {
+                // not a backup file: Restore says so
+              }
+            });
           }}
         />
         {backupName && <p style={muted}>{backupName}</p>}
         <PasswordField autoComplete="current-password" placeholder="Backup password" value={password} onChange={setPassword} />
         {error && <p style={err}>{error}</p>}
         <button type="submit" disabled={busy || !backupText || !password} style={formKitStyle.primaryDim(busy || !backupText || !password)}>{busy ? 'Restoring…' : 'Restore wallet'}</button>
+        {recoverBackup && !!backup?.methods.length && <button type="button" id="WALLET_RESTORE_FORGOT" style={ghost} onClick={() => { setError(''); setPassword(''); setStep('restoreRecover'); }}>Forgot the backup password? Use your recovery items</button>}
       </form>
     );
   }

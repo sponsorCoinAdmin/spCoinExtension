@@ -1,4 +1,4 @@
-export declare const MIN_QUESTIONS = 6;
+export declare const MIN_QUESTIONS = 3;
 export declare const MAX_QUESTIONS = 10;
 /** How many saved questions are asked when recovering or testing. */
 export declare const QUESTIONS_ASKED = 3;

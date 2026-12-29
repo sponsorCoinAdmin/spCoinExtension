@@ -1,6 +1,6 @@
 // File: src/PersonalQuestionsPanel.tsx
 //
-// 2026-12-05 (owner: "Personal Questions" as a security and recovery method): the page under Manage Security Options. The person answers at least 6 personal questions; recovering (or Test) asks 3 of the saved ones. The answers are never kept:
+// 2026-12-05 (owner: "Personal Questions" as a security and recovery method): the page under Manage Security Options. The person answers at least 3 personal questions; recovering (or Test) asks 3 of the saved ones. The answers are never kept:
 // they only lock a random recovery key (src/security/personalQuestions.ts), and that key is the vault's 'personal-questions' recovery method. The Secret Recovery Phrase is always needed as well.
 'use client';
 

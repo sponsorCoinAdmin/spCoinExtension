@@ -1,12 +1,12 @@
 // File: src/security/personalQuestions.ts
 //
-// 2026-12-05 (owner: "Personal Questions", a recovery method): the person answers at least 6 questions when setting it up, and when recovering is asked 3 of them. Any 3 correct answers (out of the saved ones) give back ONE random 256-bit key,
+// 2026-12-05 (owner: "Personal Questions", a recovery method): the person answers at least 3 questions when setting it up (2026-12-28, owner: was 6), and when recovering is asked 3 of them. Any 3 correct answers (out of the saved ones) give back ONE random 256-bit key,
 // and that key is what the vault holds as the recovery method 'personal-questions' (the same kind of key as a recovery file). So the vault never sees the answers; this module turns answers into the key and back.
 //
 // How: each answer is stretched with PBKDF2 (200,000 rounds, its own salt) into a 32 byte value. For EVERY set of 3 saved questions, the key is encrypted (AES-GCM) under a key made from those 3 values, so any 3 right answers open one copy.
 // The copies are kept in this device's small preference storage (readable before unlock, like the second-step lockout), because the recovery screen runs while the wallet is locked.
-// A weak spot, said plainly in the setup page: answers can be guessed, so a wrong-answer wait is not possible offline. These are used together with the phrase, never alone (they are not offered for the recovery without a seed phrase).
-export const MIN_QUESTIONS = 6;
+// A weak spot, said plainly in the setup page: answers can be guessed, so a wrong-answer wait is not possible offline. 2026-12-28 (owner, risk accepted): they may also be one of the two methods of recovery without a seed phrase; three right answers are still needed.
+export const MIN_QUESTIONS = 3;
 export const MAX_QUESTIONS = 10;
 /** How many saved questions are asked when recovering or testing. */
 export const QUESTIONS_ASKED = 3;

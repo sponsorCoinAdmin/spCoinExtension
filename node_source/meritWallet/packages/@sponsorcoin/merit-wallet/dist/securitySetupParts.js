@@ -4,7 +4,8 @@
 // SECURITY_PASSKEY_PANEL / SECURITY_AUTHENTICATOR_PANEL, so Back returns to Wallet Security). First-run setup (no panels) shows the same bodies inline under their rows. State lives in the body, so closing the page drops the new key.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { configSectionStyle, formKitStyle, recoveryPhraseStyle } from '@sponsorcoin/spcoin-common/styles';
+import { configSectionStyle, formKitStyle, recoveryPhraseStyle, statusCheckBox, mergeStyle, tableDataScaleZoomStyle } from '@sponsorcoin/spcoin-common/styles';
+import { useMessagePanelsScale, usePinchMessagePanels } from '@sponsorcoin/spcoin-panels';
 import { STATIC_INFO_ICON_URL } from '@sponsorcoin/spcoin-feeds/shared';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -25,7 +26,7 @@ const passwordCard = formKitStyle.box('12px 0 12px 12px');
 export function AccessRequiredCheckbox({ accessKey = 'manage' }) {
     const platform = usePlatform();
     const [on, setOn] = useState(() => platform.storage.get(securityAccessStorageKey(accessKey)) !== 'false');
-    return (_jsxs("label", { id: `WALLET_ACCESS_REQUIRED_${accessKey}`, style: configSectionStyle.accessRequiredRowEnd, children: ["Require password to open this", _jsx("input", { type: "checkbox", checked: on, style: configSectionStyle.accessRequiredBox, onChange: (event) => {
+    return (_jsxs("label", { id: `WALLET_ACCESS_REQUIRED_${accessKey}`, style: configSectionStyle.accessRequiredRowEnd, children: ["Require password to open this", _jsx("input", { type: "checkbox", checked: on, style: statusCheckBox(on), onChange: (event) => {
                     setOn(event.target.checked);
                     platform.storage.set(securityAccessStorageKey(accessKey), String(event.target.checked));
                 } })] }));
@@ -41,7 +42,7 @@ export function HeadingWithInfo({ id, title, info, open, onToggle }) {
  */
 export function OptionTitle({ id, title, info, details, expanded, onToggle, onOpen, active, collapse }) {
     const [shown, setShown] = useState(false);
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: recoveryPhraseStyle.titleRow, children: [_jsxs("div", { style: recoveryPhraseStyle.saveLabel, children: [expanded === undefined && !onOpen ? (_jsx("span", { style: formKitStyle.heading, children: title })) : (_jsx("button", { type: "button", id: `${id}_HEADER`, "aria-expanded": onOpen ? undefined : expanded, onClick: onOpen ?? onToggle, style: recoveryPhraseStyle.iconButton('inherit'), children: _jsx("span", { style: formKitStyle.heading, children: onOpen ? `${title} ›` : `${expanded ? '▾' : '▸'} ${title}` }) })), _jsx("button", { type: "button", id: id, "aria-label": `About ${title}`, title: info, onClick: () => setShown((open) => !open), style: recoveryPhraseStyle.optionInfo, children: _jsx("img", { src: STATIC_INFO_ICON_URL, alt: "Info", style: recoveryPhraseStyle.optionInfoImage }) }), collapse ? (_jsx("button", { type: "button", id: `${id}_COLLAPSE`, "aria-label": collapse.open ? 'Hide the options above' : 'Show the options above', "aria-expanded": collapse.open, onClick: collapse.onToggle, style: recoveryPhraseStyle.chevronButton, children: collapse.open ? _jsx(ChevronUp, { size: 18 }) : _jsx(ChevronDown, { size: 18 }) })) : null] }), active && _jsx("input", { type: "checkbox", id: `${id}_CHECK`, "aria-label": `${title}: active`, title: active.checked ? 'Active' : 'Not active', checked: active.checked, disabled: active.disabled, onChange: (e) => active.onChange(e.target.checked) })] }), shown && _jsx("p", { id: `${id}_TEXT`, style: muted, children: info }), shown && details] }));
+    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: recoveryPhraseStyle.titleRow, children: [_jsxs("div", { style: recoveryPhraseStyle.saveLabel, children: [expanded === undefined && !onOpen ? (_jsx("span", { style: formKitStyle.heading, children: title })) : (_jsx("button", { type: "button", id: `${id}_HEADER`, "aria-expanded": onOpen ? undefined : expanded, onClick: onOpen ?? onToggle, style: recoveryPhraseStyle.iconButton('inherit'), children: _jsx("span", { style: formKitStyle.heading, children: onOpen ? `${title} ›` : `${expanded ? '▾' : '▸'} ${title}` }) })), _jsx("button", { type: "button", id: id, "aria-label": `About ${title}`, title: info, onClick: () => setShown((open) => !open), style: recoveryPhraseStyle.optionInfo, children: _jsx("img", { src: STATIC_INFO_ICON_URL, alt: "Info", style: recoveryPhraseStyle.optionInfoImage }) }), collapse ? (_jsx("button", { type: "button", id: `${id}_COLLAPSE`, "aria-label": collapse.open ? 'Hide the options above' : 'Show the options above', "aria-expanded": collapse.open, onClick: collapse.onToggle, style: recoveryPhraseStyle.chevronButton, children: collapse.open ? _jsx(ChevronUp, { size: 18 }) : _jsx(ChevronDown, { size: 18 }) })) : null] }), active && _jsx("input", { type: "checkbox", id: `${id}_CHECK`, "aria-label": `${title}: active`, title: active.checked ? 'Active' : 'Not active', checked: active.checked, disabled: active.disabled, style: statusCheckBox(active.checked), onChange: (e) => active.onChange(e.target.checked) })] }), shown && _jsx("p", { id: `${id}_TEXT`, style: muted, children: info }), shown && details] }));
 }
 /** 2026-12-04 (owner): the setup link as a QR code an authenticator app scans (it carries the name "Merit Wallet" too). */
 function TotpQr({ text }) {
@@ -55,15 +56,17 @@ function TotpQr({ text }) {
 }
 /** The steps behind the authenticator's info icon. */
 export const totpSteps = (_jsxs(_Fragment, { children: [_jsx("p", { style: muted, children: "A free app on your phone (Google Authenticator, Microsoft Authenticator, 1Password or Authy) that shows a new 6 digit code every 30 seconds." }), _jsx("p", { style: muted, children: "1. Open your authenticator app and choose \"Add account\" then \"Enter a setup key\", or scan the QR code." }), _jsx("p", { style: muted, children: "2. Name the entry \"Merit Wallet\" and type or copy the key into it." })] }));
-export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret = generateTotpSecret }) {
+export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret = generateTotpSecret, mode }) {
     const { enrollTotp, accountLabel = 'Merit Wallet', signIn } = host;
     const platform = usePlatform();
     const [, setTick] = useState(0);
     const [done, setDone] = useState(false);
     const enrolled = signIn ? signIn.enrolled().totp : done;
     // "Set up again" starts a new key even though the authenticator is already set up
-    const [again, setAgain] = useState(false);
-    const [secret, setSecret] = useState(() => (enrolled ? '' : makeSecret()));
+    const [again, setAgain] = useState(() => mode === 'new' && enrolled);
+    const [secret, setSecret] = useState(() => (mode === 'test' || (enrolled && mode !== 'new') ? '' : makeSecret()));
+    const [testCode, setTestCode] = useState('');
+    const [testResult, setTestResult] = useState('');
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -98,7 +101,9 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
         setError('');
         setCode('');
         setAgain(false);
-        if (enrolled)
+        if (mode === 'new' && onClose)
+            onClose();
+        else if (enrolled)
             setSecret('');
         else if (onClose)
             onClose();
@@ -135,6 +140,8 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
             setTick((n) => n + 1);
         }
     };
+    const test = async () => { setTestResult((await signIn?.verifyTotp?.(testCode)) ? 'ok' : 'bad'); };
+    const testReady = testCode.replace(/\s/g, '').length === 6;
     const makeCodes = async () => {
         setBusy(true);
         setError('');
@@ -162,8 +169,8 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
         }
     };
     const codeReady = code.replace(/\s/g, '').length === 6;
-    return (_jsxs("div", { id: "WALLET_SECURITY_TOTP_CARD", style: box, children: [codes ? (_jsxs("div", { id: "WALLET_SECURITY_BACKUP_CODES", style: box, children: [_jsx("p", { style: formKitStyle.heading, children: "Backup codes" }), _jsx("p", { style: muted, children: "If you lose your phone, each of these codes works once in place of the authenticator's 6 digit code. They are shown only now: save them somewhere safe, away from this device." }), _jsx("div", { style: configSectionStyle.backupCodeGrid, children: codes.map((c) => _jsx("p", { style: configSectionStyle.backupCode, children: c }, c)) }), _jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_BACKUP_COPY", style: formKitStyle.primaryDim(false), onClick: () => void copyCodes(), children: codesCopied ? 'Copied' : 'Copy codes' }) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_BACKUP_SAVED", style: formKitStyle.primaryDim(false), onClick: () => setCodes(null), children: "I saved them" }) })] })] })) : settingUp ? (_jsxs("div", { id: "WALLET_SECURITY_TOTP", style: box, children: [_jsx("p", { style: formKitStyle.heading, children: "Set up Authentication" }), _jsxs("div", { style: configSectionStyle.qrBox, children: [_jsx("p", { style: muted, children: "Scan with Your Authenticator" }), _jsx(TotpQr, { text: link }), _jsx("p", { id: "WALLET_SECURITY_TOTP_SECRET", style: configSectionStyle.totpKeyText, children: secret })] }), _jsx("a", { href: link, id: "WALLET_SECURITY_TOTP_OPEN", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); platform.openUrl(link, { sameTab: true }); setOpenTried(true); }, children: "Open in an authenticator app on this device" }), openTried && _jsx("p", { style: muted, children: "If nothing opened, this device has no authenticator app that takes the link. Scan the QR code or type the key from another device." }), _jsx("p", { style: muted, children: "Type the 6 digit code the app now shows:" }), _jsx("input", { id: "WALLET_SECURITY_TOTP_CODE", inputMode: "numeric", autoComplete: "one-time-code", maxLength: 7, placeholder: "6 digit code", value: code, onChange: (e) => setCode(e.target.value), style: formKitStyle.input }), _jsxs("div", { style: configSectionStyle.totpActionStack, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", disabled: busy || !codeReady, style: formKitStyle.primaryDim(busy || !codeReady), onClick: () => void confirm(), children: busy ? 'Checking…' : 'Verify and add' }) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_TOTP_COPY_QR", style: formKitStyle.primaryDim(false), onClick: () => void copyQr(), children: qrCopied ? 'Copied' : 'Copy QR Code' }) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_TOTP_CANCEL", style: formKitStyle.primaryDim(false), onClick: cancel, children: "Cancel" }) })] })] })) : (_jsxs(_Fragment, { children: [_jsx("p", { id: "WALLET_SECURITY_TOTP_DONE", style: muted, children: "Authenticator app is set up. The wallet asks for its code when you unlock." }), signIn?.createBackupCodes && _jsxs("p", { id: "WALLET_SECURITY_BACKUP_LEFT", style: muted, children: [signIn.backupCodesLeft?.() ?? 0, " backup codes left."] }), signIn?.createBackupCodes && _jsx("a", { href: "#", id: "WALLET_SECURITY_BACKUP_MAKE", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); if (!busy)
-                            void makeCodes(); }, children: "Generate 10 one-time Authentication codes" }), _jsx("a", { href: "#", id: "WALLET_SECURITY_TOTP_ADD", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); if (!busy)
+    return (_jsxs("div", { id: "WALLET_SECURITY_TOTP_CARD", style: box, children: [codes ? (_jsxs("div", { id: "WALLET_SECURITY_BACKUP_CODES", style: box, children: [_jsx("p", { style: formKitStyle.heading, children: "Backup codes" }), _jsx("p", { style: muted, children: "If you lose your phone, each of these codes works once in place of the authenticator's 6 digit code. They are shown only now: save them somewhere safe, away from this device." }), _jsx("div", { style: configSectionStyle.backupCodeGrid, children: codes.map((c) => _jsx("p", { style: configSectionStyle.backupCode, children: c }, c)) }), _jsxs("div", { style: configSectionStyle.totpActionRow, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_BACKUP_COPY", style: formKitStyle.primaryDim(false), onClick: () => void copyCodes(), children: codesCopied ? 'Copied' : 'Copy codes' }) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_BACKUP_SAVED", style: formKitStyle.primaryDim(false), onClick: () => setCodes(null), children: "I saved them" }) })] })] })) : settingUp ? (_jsxs("div", { id: "WALLET_SECURITY_TOTP", style: box, children: [_jsx("p", { style: formKitStyle.heading, children: "Set up Authentication" }), _jsxs("div", { style: configSectionStyle.qrBox, children: [_jsx("p", { style: muted, children: "Scan with Your Authenticator" }), _jsx(TotpQr, { text: link }), _jsx("p", { id: "WALLET_SECURITY_TOTP_SECRET", style: configSectionStyle.totpKeyText, children: secret })] }), _jsx("a", { href: link, id: "WALLET_SECURITY_TOTP_OPEN", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); platform.openUrl(link, { sameTab: true }); setOpenTried(true); }, children: "Open in an authenticator app on this device" }), openTried && _jsx("p", { style: muted, children: "If nothing opened, this device has no authenticator app that takes the link. Scan the QR code or type the key from another device." }), _jsx("p", { style: muted, children: "Type the 6 digit code the app now shows:" }), _jsx("input", { id: "WALLET_SECURITY_TOTP_CODE", inputMode: "numeric", autoComplete: "one-time-code", maxLength: 7, placeholder: "6 digit code", value: code, onChange: (e) => setCode(e.target.value), style: formKitStyle.input }), _jsxs("div", { style: configSectionStyle.totpActionStack, children: [_jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", disabled: busy || !codeReady, style: formKitStyle.primaryDim(busy || !codeReady), onClick: () => void confirm(), children: busy ? 'Checking…' : 'Verify and add' }) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_TOTP_COPY_QR", style: formKitStyle.primaryDim(false), onClick: () => void copyQr(), children: qrCopied ? 'Copied' : 'Copy QR Code' }) }), _jsx("div", { style: configSectionStyle.totpActionCell, children: _jsx("button", { type: "button", id: "WALLET_SECURITY_TOTP_CANCEL", style: formKitStyle.primaryDim(false), onClick: cancel, children: "Cancel" }) })] })] })) : (_jsxs(_Fragment, { children: [_jsx("p", { id: "WALLET_SECURITY_TOTP_DONE", style: muted, children: "Authenticator app is set up. The wallet asks for its code when you unlock." }), mode === 'test' && _jsxs(_Fragment, { children: [_jsx("p", { style: muted, children: "Type the 6 digit code your app shows now:" }), _jsx("input", { id: "WALLET_SECURITY_TOTP_TEST_CODE", inputMode: "numeric", autoComplete: "one-time-code", maxLength: 7, placeholder: "6 digit code", value: testCode, onChange: (e) => { setTestCode(e.target.value); setTestResult(''); }, style: formKitStyle.input }), _jsx("button", { type: "button", id: "WALLET_SECURITY_TOTP_TEST", disabled: !testReady, style: formKitStyle.primaryDim(!testReady), onClick: () => void test(), children: "Test code" }), testResult === 'ok' && _jsx("p", { style: muted, children: "That code is correct." }), testResult === 'bad' && _jsx("p", { style: formKitStyle.error, children: "That code did not match." })] }), signIn?.createBackupCodes && _jsxs("p", { id: "WALLET_SECURITY_BACKUP_LEFT", style: muted, children: [signIn.backupCodesLeft?.() ?? 0, " backup codes left."] }), signIn?.createBackupCodes && _jsx("a", { href: "#", id: "WALLET_SECURITY_BACKUP_MAKE", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); if (!busy)
+                            void makeCodes(); }, children: "Generate 10 one-time Authentication codes" }), mode !== 'test' && _jsx("a", { href: "#", id: "WALLET_SECURITY_TOTP_ADD", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); if (!busy)
                             startAgain(); }, children: "Set up new Authentication" }), signIn?.removeTotp && _jsx("a", { href: "#", id: "WALLET_SECURITY_TOTP_REMOVE", role: "button", style: configSectionStyle.linkAction, onClick: (e) => { e.preventDefault(); if (platform.confirm?.('Remove the authenticator authorization and its backup codes? The wallet will stop asking for an authenticator code when you unlock. Your authenticator app itself is not changed.') ?? true) {
                             signIn.removeTotp?.();
                             setDone(false);
@@ -171,6 +178,14 @@ export function AuthenticatorSetupBody({ host, onEnrolled, onClose, makeSecret =
                             setTick((n) => n + 1);
                             onEnrolled?.();
                         } }, children: "Remove Authorization" })] })), error && _jsx("p", { style: formKitStyle.error, children: error })] }));
+}
+/** 2026-12-28 (owner: "it should not assume I want to set up a new authentication"): the Authenticator Settings page is two dropdowns, both closed. A new key and QR code are made only when the second one is opened. */
+function AuthenticatorChoices({ host, onEnrolled, makeSecret }) {
+    const [open, setOpen] = useState('');
+    const [added, setAdded] = useState(false);
+    const enrolled = host.signIn ? host.signIn.enrolled().totp : added;
+    const changed = () => { setAdded(true); onEnrolled(); };
+    return (_jsxs(_Fragment, { children: [_jsx(HeadingWithInfo, { id: "WALLET_TOTP_TEST_SECTION", title: "Test authentication", info: "Check a code from the authenticator app already saved for this wallet in this browser.", open: open === 'test', onToggle: () => setOpen(open === 'test' ? '' : 'test') }), open === 'test' && (enrolled ? _jsx(AuthenticatorSetupBody, { host: host, makeSecret: makeSecret, mode: "test", onEnrolled: onEnrolled }) : _jsx("p", { id: "WALLET_TOTP_TEST_NONE", style: muted, children: "No authenticator is saved for this wallet in this browser. It is saved only after you press Verify and add." })), _jsx(HeadingWithInfo, { id: "WALLET_TOTP_NEW_SECTION", title: "Set up new authentication", info: "Makes a new key and QR code. It replaces the current authenticator once you press Verify and add.", open: open === 'new', onToggle: () => setOpen(open === 'new' ? '' : 'new') }), open === 'new' && _jsx(AuthenticatorSetupBody, { host: host, makeSecret: makeSecret, mode: "new", onEnrolled: changed, onClose: () => setOpen('') })] }));
 }
 export function PasskeySetupBody({ host, onEnrolled }) {
     const { enrollPasskey, credentials, accountLabel = 'Merit Wallet', signIn } = host;
@@ -210,9 +225,12 @@ export function PasskeySetupBody({ host, onEnrolled }) {
 /** The page a Config row opens: the option's title row (its info icon and an "active" check box that works once it is set up) over its setup body. */
 export function SecuritySetupPage(props) {
     // 2026-12-04 (owner): an X in the top right corner of every security page closes it, the same as the back arrow
-    return (_jsxs("div", { style: configSectionStyle.securityPageFrame, children: [_jsx("button", { type: "button", id: "WALLET_SECURITY_PAGE_CLOSE", "aria-label": "Close", title: "Close", onClick: props.onClose, style: configSectionStyle.securityPageClose, children: _jsx(X, { size: 16 }) }), _jsx(SecuritySetupPageBody, { ...props })] }));
+    // 2026-12-28 (owner): the pages opened from Config follow the Message Panels slider, pinch and Ctrl+scroll, like the Config tab itself
+    const scale = useMessagePanelsScale();
+    const pinch = usePinchMessagePanels();
+    return (_jsxs("div", { ref: pinch.ref, style: mergeStyle(mergeStyle(configSectionStyle.securityPageFrame, tableDataScaleZoomStyle(scale)), pinch.style), children: [_jsx("button", { type: "button", id: "WALLET_SECURITY_PAGE_CLOSE", "aria-label": "Close", title: "Close", onClick: props.onClose, style: configSectionStyle.securityPageClose, children: _jsx(X, { size: 16 }) }), _jsx(SecuritySetupPageBody, { ...props })] }));
 }
-function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }) {
+function SecuritySetupPageBody({ kind, host, makeSecret, passwordContent, recoveryContent, codeContent, fileContent, passkeyRecoveryContent, questionsContent }) {
     if (kind === 'questions') {
         return (_jsx("div", { id: "RECOVERY_QUESTIONS_SETTINGS", "data-panel": "RECOVERY_QUESTIONS_SETTINGS", style: box, children: questionsContent }));
     }
@@ -231,15 +249,15 @@ function SecuritySetupPageBody({ kind, host, onClose, makeSecret, passwordConten
     if (kind === 'password') {
         return (_jsxs("div", { id: "PASSWORD_SETTINGS", "data-panel": "PASSWORD_SETTINGS", style: box, children: [_jsx(OptionTitle, { id: "WALLET_SIGN_IN_PASSWORD", title: "Use password", info: PASSWORD_INFO, active: { checked: true, disabled: true, onChange: () => undefined } }), _jsx("div", { id: "WALLET_SIGN_IN_PASSWORD_CARD", style: passwordCard, children: passwordContent })] }));
     }
-    return _jsx(SecurityOptionPage, { kind: kind, host: host, onClose: onClose, makeSecret: makeSecret });
+    return _jsx(SecurityOptionPage, { kind: kind, host: host, makeSecret: makeSecret });
 }
-function SecurityOptionPage({ kind, host, onClose, makeSecret }) {
+function SecurityOptionPage({ kind, host, makeSecret }) {
     const [, setTick] = useState(0);
     const [, setLocalOn] = useState(false);
     const totp = kind === 'totp';
     const supported = totp || (!!host.credentials && passkeysSupported(host.credentials));
     const refresh = () => setTick((n) => n + 1);
-    return (_jsxs("div", { id: totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL', "data-panel": totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL', style: box, children: [_jsx(OptionTitle, { id: totp ? 'WALLET_SIGN_IN_TOTP' : 'WALLET_SIGN_IN_PASSKEY', title: totp ? 'Use authenticator app' : supported ? 'Use passkey (fingerprint or face unlock)' : 'Use passkey (not available in this browser)', info: totp ? TOTP_INFO : PASSKEY_INFO, details: totp ? totpSteps : undefined }), totp ? _jsx(AuthenticatorSetupBody, { host: host, makeSecret: makeSecret, onEnrolled: () => { setLocalOn(true); refresh(); }, onClose: onClose }) : _jsx(PasskeySetupBody, { host: host, onEnrolled: () => { setLocalOn(true); refresh(); } })] }));
+    return (_jsxs("div", { id: totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL', "data-panel": totp ? 'SECURITY_AUTHENTICATOR_PANEL' : 'SECURITY_PASSKEY_PANEL', style: box, children: [_jsx(OptionTitle, { id: totp ? 'WALLET_SIGN_IN_TOTP' : 'WALLET_SIGN_IN_PASSKEY', title: totp ? 'Use authenticator app' : supported ? 'Use passkey (fingerprint or face unlock)' : 'Use passkey (not available in this browser)', info: totp ? TOTP_INFO : PASSKEY_INFO, details: totp ? totpSteps : undefined }), totp ? _jsx(AuthenticatorChoices, { host: host, makeSecret: makeSecret, onEnrolled: () => { setLocalOn(true); refresh(); } }) : _jsx(PasskeySetupBody, { host: host, onEnrolled: () => { setLocalOn(true); refresh(); } })] }));
 }
 /**
  * 2026-12-04 (owner): the LAST entry of Wallet Security: Manage Security Options, a heading with a chevron over Password Settings, Sign-In Passkeys and Authenticator Settings, each opening its own page (a pushed panel). Collapsed on every open of Wallet Security;

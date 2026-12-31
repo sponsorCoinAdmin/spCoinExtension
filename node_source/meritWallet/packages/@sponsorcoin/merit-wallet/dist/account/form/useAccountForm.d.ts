@@ -63,7 +63,6 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
         emailVisibility?: string;
         phoneAlias?: string;
         phoneVisibility?: string;
-        websiteTarget?: string;
         description: string;
     };
     errors: Partial<Record<AccountFormField | "publicKey", string>>;
@@ -91,7 +90,6 @@ export declare function useAccountForm({ connected, activeAddress, targetAddress
         alias: string;
         value: string;
         visibility?: string;
-        target?: string;
     }) => void;
     handleRoleChange: (group: RoleMetaRole, field: RoleMetaField, value: string) => void;
     handleFieldBlur: (field: AccountFormField) => void;

@@ -1,5 +1,9 @@
+// File: src/account/form/formHelpers.ts
+//
+// 2026-10-09 (docs/nodeSourceMigrationPlan.txt row 18) -- constants and pure helpers of the account editor form. Moved from the web app's CreateAccount folder so the web app and the extension share one account editor.
+import { getAddress } from 'viem';
 /** 2026-12-28 (owner): the extra fields of the contact rows (alias, and for the email and phone a public / private choice), kept next to the row's own value. */
-export const CONTACT_EXTRA_FIELDS = ['websiteAlias', 'emailAlias', 'emailVisibility', 'phoneAlias', 'phoneVisibility', 'websiteTarget'];
+export const CONTACT_EXTRA_FIELDS = ['websiteAlias', 'emailAlias', 'emailVisibility', 'phoneAlias', 'phoneVisibility'];
 import { ANONYMOUS_ACCOUNT_AVATAR_URL } from '@sponsorcoin/spcoin-feeds/accounts';
 export const DEFAULT_ACCOUNT_LOGO_URL = ANONYMOUS_ACCOUNT_AVATAR_URL; // single source: spcoin-feeds
 export const LOGO_TARGET_WIDTH_PX = 400;
@@ -35,7 +39,7 @@ export function nonEmptyExtras(p) {
 export { VALUE_TONE_COLOR } from '@sponsorcoin/spcoin-common/styles';
 export const valueTone = (required, value, saved) => (required && !(value ?? '').trim() ? 'required' : (value ?? '').trim() !== (saved ?? '').trim() ? 'changed' : 'plain');
 export const CONTACT_ROWS = {
-    website: { valueField: 'website', aliasField: 'websiteAlias', targetField: 'websiteTarget', title: 'Edit Web Site Link', aliasLabel: 'Website Alias', valueLabel: 'WebSite Link', invalid: 'Invalid website URL' },
+    website: { valueField: 'website', aliasField: 'websiteAlias', title: 'Edit Web Site Link', aliasLabel: 'Website Alias', valueLabel: 'WebSite Link', invalid: 'Invalid website URL' },
     email: { valueField: 'email', aliasField: 'emailAlias', visibilityField: 'emailVisibility', title: 'Edit Email', aliasLabel: 'Email Alias', valueLabel: 'Email Address', invalid: 'Invalid email address' },
     phone: { valueField: 'phone', aliasField: 'phoneAlias', visibilityField: 'phoneVisibility', title: 'Edit Phone', aliasLabel: 'Phone Alias', valueLabel: 'Phone Number', invalid: 'Invalid phone number' },
 };
@@ -163,19 +167,15 @@ export function isValidEmail(value) {
 export function isAppSitePath(value) {
     return value.startsWith('/websites/');
 }
-/** 2026-12-27 (owner): the words a website link is shown as, and the link a Recipient starts with: its own page on this app (the missing-site page, reached through the Recipient Site tab). `origin` is the host the app runs on. */
-export function defaultWebsiteAlias(symbol, name) {
-    const s = String(symbol ?? '').trim();
-    const n = String(name ?? '').trim();
-    return s && n ? `${s}: ${n}` : s || n;
+/** 2026-12-27 / 2026-12-30 (owner): the words a website link is shown as, "<type>: <symbol>: <name>". */
+export function defaultWebsiteAlias(role, symbol, name) {
+    const words = [symbol, name].map((word) => String(word ?? '').trim()).filter(Boolean).join(': ');
+    return words ? `${role.charAt(0).toUpperCase()}${role.slice(1)}: ${words}` : '';
 }
-/** The host the app's own pages are on: this page's address, or sponsorcoin.org where the wallet has no web address of its own (an extension page). */
-export function siteOrigin(platform) {
-    return platform.siteOrigin?.() ?? 'https://sponsorcoin.org';
-}
-export const SITE_PATH = { recipient: '/RecipientSite', sponsor: '/SponsorSite', agent: '/AgentSite' };
-export function defaultWebsiteLink(origin, address, role = 'recipient') {
-    return `${String(origin ?? '').replace(/\/+$/, '')}${SITE_PATH[role]}?url=/websites/missing/index.html?siteKey=${String(address ?? '').trim()}`;
+/** 2026-12-30 (owner): each kind of account keeps its own page, where ExchangeBuilder saves it: /websites/accounts/<role>s/<address> (2026-12-31: the folder; index.html goes without saying). "Set default" fills it in; until the page is built the web app answers it with the "Not Found" page. */
+export function ownPagePath(address, role) {
+    const a = String(address ?? '').trim();
+    return `/websites/accounts/${role}s/${/^0x[0-9a-f]{40}$/i.test(a) ? getAddress(a.toLowerCase()) : a}`;
 }
 export function isValidWebsite(value) {
     if (!value)

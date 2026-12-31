@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { usePlatform } from '../platform/platform';
-import { useAccountForType } from '@sponsorcoin/spcoin-exchange-engine';
+import { useAccountForType, useHeldRecipientType } from '@sponsorcoin/spcoin-exchange-engine';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { AccountAvatarWithOpen, AccountSelectDropDownHosted, SponsorPanelController, type SponsorPanelSlots } from '@sponsorcoin/spcoin-panels';
 import { recipientAvatarStyle } from '@sponsorcoin/spcoin-common/styles';
@@ -20,7 +20,8 @@ export type { StakeConfirmHostState };
 
 // 2026-12-25 (owner: "You are Sponsoring" takes the same account and type as the Sponsor Recipient dropdown, so the tiger shows, not Anonymous): the avatar reads the account by address, as a recipient, exactly as the dropdown does
 function SponsoringAvatar({ account }: { account: spCoinAccount }) {
-  const shown = useAccountForType(account?.address, account?.pickedAs ?? 'recipient', account) ?? account;
+  const type = useHeldRecipientType(account);
+  const shown = useAccountForType(account?.address, type, account) ?? account;
   return <AccountAvatarWithOpen account={shown} mode={'RECIPIENT_ACCOUNT'} size="SM" style={recipientAvatarStyle} />; // 2026-12-26: 22 px slot, the small file the lists already hold
 }
 

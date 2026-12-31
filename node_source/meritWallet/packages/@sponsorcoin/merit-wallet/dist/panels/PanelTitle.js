@@ -27,12 +27,12 @@ import { useState } from 'react';
 import { ArrowLeft, Menu } from 'lucide-react';
 // IconButton's own width (see IconButton below) — the spacer must match it or
 // hiding one side would shift the centered title.
-function IconButton({ onClick, ariaLabel, active, children, }) {
+function IconButton({ onClick, ariaLabel, hint, active, children, }) {
     const [hovered, setHovered] = useState(false);
-    return (_jsx("button", { type: "button", onClick: onClick, "aria-label": ariaLabel, title: ariaLabel, onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false), style: panelTitleStyle.iconButton({ active: !!active, hovered, clickable: !!onClick }), children: children }));
+    return (_jsxs("button", { type: "button", onClick: onClick, "aria-label": ariaLabel, title: hint ? undefined : ariaLabel, onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false), style: panelTitleStyle.iconButton({ active: !!active, hovered, clickable: !!onClick }), children: [children, hint && hovered ? _jsx("span", { role: "tooltip", style: panelTitleStyle.warnTip, children: hint }) : null] }));
 }
-export default function PanelTitle({ title = 'Trading Station', onBackClick, onMenuClick, menuOpen, hideBackButton = false, backAtTop = false, hideMenuButton = false, }) {
+export default function PanelTitle({ title = 'Trading Station', onBackClick, onMenuClick, menuOpen, hideBackButton = false, backTitle, backAtTop = false, hideMenuButton = false, }) {
     // 2026-11-24 (owner): a two-finger pinch on the title bar changes the Display Size
     const pinch = usePinchDisplay();
-    return (_jsxs("div", { ref: pinch.ref, style: mergeStyle(panelTitleStyle.row, pinch.style), children: [_jsx("div", { style: panelTitleStyle.side(hideBackButton), children: !hideBackButton && (_jsx(IconButton, { onClick: onBackClick, ariaLabel: "Go back", children: _jsx(ArrowLeft, { ...(backAtTop ? panelTitleStyle.iconAtTop : panelTitleStyle.icon) }) })) }), _jsx("h2", { style: panelTitleStyle.title, children: title }), _jsx("div", { style: panelTitleStyle.side(hideMenuButton), children: !hideMenuButton && (_jsx(IconButton, { onClick: onMenuClick, ariaLabel: "Open wallet menu", active: menuOpen, children: _jsx(Menu, { ...panelTitleStyle.icon }) })) })] }));
+    return (_jsxs("div", { ref: pinch.ref, style: mergeStyle(panelTitleStyle.row, pinch.style), children: [_jsx("div", { style: panelTitleStyle.side(hideBackButton), children: !hideBackButton && (_jsx(IconButton, { onClick: onBackClick, ariaLabel: "Go back", hint: backTitle, children: _jsx(ArrowLeft, { ...(backAtTop ? panelTitleStyle.iconAtTop : panelTitleStyle.icon) }) })) }), _jsx("h2", { style: panelTitleStyle.title, children: title }), _jsx("div", { style: panelTitleStyle.side(hideMenuButton), children: !hideMenuButton && (_jsx(IconButton, { onClick: onMenuClick, ariaLabel: "Open wallet menu", active: menuOpen, children: _jsx(Menu, { ...panelTitleStyle.icon }) })) })] }));
 }

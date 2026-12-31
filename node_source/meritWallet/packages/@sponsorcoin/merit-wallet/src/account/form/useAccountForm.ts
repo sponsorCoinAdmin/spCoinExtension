@@ -7,6 +7,7 @@
 
 
 import { signInForToken } from '../signIn';
+import { panelPopupStore } from '../../panelPopupStore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import {
@@ -609,7 +610,16 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     }
   };
 
+  // 2026-12-31 (owner: after a popup's Save the popup comes back): the approval leaves the message panel open with nothing in it; closing it brings the account screen back, and the popup with it
+  const { closePanel } = usePanelTree();
+  const leaveEmptyPanel = () => { if (!panelPopupStore.getSnapshot()) closePanel('MESSAGE_PANEL', 'useAccountForm:popupSaved'); };
+
+  // however the save leaves (done, refused, an invalid field), a popup waiting on it is told
   const handleSubmit = async (e: React.FormEvent) => {
+    try { await submitForm(e); } finally { panelPopupStore.saveEnded(); }
+  };
+
+  const submitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!derived.isEditMode) return;
     if (!isAuthSessionAvailable) return;
@@ -685,7 +695,8 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
               ...(roleLogoFile ? ['Image: updated'] : []),
             ].join('\n')
           : `${word} image updated successfully`;
-        showStatusMessage(receipt, STATUS.SUCCESS, 'useAccountForm:save');
+        if (panelPopupStore.saveSucceeded()) leaveEmptyPanel();
+        else showStatusMessage(receipt, STATUS.SUCCESS, 'useAccountForm:save');
         return;
       }
 
@@ -737,13 +748,15 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
       engineTrace('accountForm: saved, host told', { address: derived.publicKeyTrimmed, hasHostHandler: !!host.onSaved });
       host.onSaved?.(derived.publicKeyTrimmed, normalizedForm, shouldSaveLogo);
 
+      const quiet = panelPopupStore.saveSucceeded();
       if (shouldSaveAccount && shouldSaveLogo) {
-        showStatusMessage('Account metadata and image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
+        if (!quiet) showStatusMessage('Account metadata and image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
       } else if (shouldSaveAccount) {
-        showStatusMessage('Account metadata updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
+        if (!quiet) showStatusMessage('Account metadata updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
       } else if (shouldSaveLogo) {
-        showStatusMessage('Account image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
+        if (!quiet) showStatusMessage('Account image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
       }
+      if (quiet) leaveEmptyPanel();
     } catch (err) {
       engineTrace('accountForm: save failed', { address: derived.publicKeyTrimmed, error: err instanceof Error ? err.message : String(err) });
       // a browser fetch that never reached a server says only "Failed to fetch": say what was being reached and why it may not answer
@@ -840,9 +853,9 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
     setErrors,
     handleChange,
     // 2026-12-27 (owner: Edit Web Site Link popup): the alias and the link of the group on show, set together
-    handleContactChange: (kind: ContactKind, change: { alias: string; value: string; visibility?: string; target?: string }) => {
+    handleContactChange: (kind: ContactKind, change: { alias: string; value: string; visibility?: string }) => {
       const row = CONTACT_ROWS[kind];
-      const fields = { [row.valueField]: change.value, [row.aliasField]: change.alias, ...(row.visibilityField && change.visibility ? { [row.visibilityField]: change.visibility } : {}), ...(row.targetField && change.target ? { [row.targetField]: change.target } : {}) };
+      const fields = { [row.valueField]: change.value, [row.aliasField]: change.alias, ...(row.visibilityField && change.visibility ? { [row.visibilityField]: change.visibility } : {}) };
       if (shownRole) {
         setRoleEdits((prev) => {
           const key = initialAccountAddress.toLowerCase();

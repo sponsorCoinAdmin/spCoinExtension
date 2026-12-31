@@ -16,7 +16,8 @@ export default function WalletSelectDropDown(props: ActiveAccountSelectDropDownP
   const openSponsor = (address?: string) => {
     const own = String(address || props.address || '').trim();
     engineTrace('headerPicture:open', { fromPill: address ?? '(none)', propsAddress: props.address ?? '(none)', opens: own || '(nothing)' });
-    if (own) setEntryData('SPONSOR_PANEL', { address: own });
+    // 2026-12-31 (owner): opened from the header, the screen is titled "Wallet Account"
+    setEntryData('SPONSOR_PANEL', { ...(own ? { address: own } : {}), walletAccount: true });
     openPanel('SPONSOR_PANEL', 'WalletSelectDropDown:open');
   };
   return (

@@ -6,7 +6,12 @@ export const DATA_SOURCES = [
 ];
 const KEY = 'merit.dataSource.v1';
 const listeners = new Set();
-const onLocalhost = () => typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+const onLocalhost = () => typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+// 2026-12-30: ExchangeBuilder frames the wallet from [::1] and saves websites on this machine, so that frame reads this machine's data unless another source was chosen
+const builderFrame = () => typeof window !== 'undefined' && window.location.hostname === '[::1]' && window.parent !== window;
+// 2026-12-30: the dev popup (localhost:3101) reads this machine's account records too, so a website saved here shows in it, unless another source was chosen
+export const devPopup = () => typeof window !== 'undefined' && window.location.hostname === 'localhost' && window.location.port === '3101';
+const unchosen = () => (builderFrame() ? 'local' : devPopup() ? 'popup' : 'prod');
 // 2026-12-16 (owner): Local and Popup are this machine's own servers, so only a page on localhost may use them (a saved choice of either is ignored anywhere else)
 const isId = (v) => v === 'test' || v === 'prod' || ((v === 'local' || v === 'popup') && onLocalhost());
 /** The sources this page may choose from, in the order the Config lists them: Local and Popup only on a localhost page. */
@@ -15,7 +20,7 @@ export function availableDataSources() {
 }
 /** This machine's own server as this page reaches it: the page's own address on the popup, localhost:3000 on the web app's page. */
 export function localMachineId() {
-    return typeof window !== 'undefined' && window.location.port === '3000' ? 'local' : 'popup';
+    return typeof window !== 'undefined' && (window.location.port === '3000' || window.location.hostname === '[::1]') ? 'local' : 'popup';
 }
 /** What the Config's Data Source control offers (2026-12-16, owner): sponsorcoin.org, and on a localhost page also this machine. Any other page is offered nothing: its data always comes from sponsorcoin.org. */
 export function dataSourceChoices() {
@@ -33,10 +38,10 @@ export function readDataSourceId() {
         const saved = window.localStorage.getItem(KEY);
         if (isId(saved))
             return saved;
-        return 'prod';
+        return unchosen();
     }
     catch {
-        return 'prod';
+        return unchosen();
     }
 }
 export function writeDataSourceId(id) {
@@ -58,6 +63,11 @@ export function dataSourceUrl(id) {
 /** The address of the account service in use (the chosen data source). */
 export function accountServiceUrl() {
     return dataSourceUrl(readDataSourceId());
+}
+/** Where the dev popup reads account records: the chosen source; for this machine, the web app itself (the popup's own address answers the accounts path from its bundle). */
+export function popupRecordUrl() {
+    const id = readDataSourceId();
+    return id === 'popup' || id === 'local' ? dataSourceUrl('local') : dataSourceUrl(id);
 }
 /** The site this wallet is open on: the Popup on a localhost page, Prod (sponsorcoin.org) anywhere else. */
 export function activeSiteId() {

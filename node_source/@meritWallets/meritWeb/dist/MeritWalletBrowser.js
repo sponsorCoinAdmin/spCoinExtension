@@ -18,6 +18,7 @@ import { claimBrowserStorage } from './claimBrowserStorage';
 import { useBackButtonSync } from './useBackButtonSync';
 import { publicClientFor } from './chainClients';
 import BrowserProviders from './BrowserProviders';
+import { setSiteSigner } from './BuilderBridge';
 import { getNetworkConfiguration, listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
 import { describeRecents, engineTrace, loadAccountRecord, peekAccountProfile, resolveAccountProfile, subscribeProfileEpoch, triggerCacheRefresh, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { createBrowserSponsorHosts } from './browserSponsor';
@@ -202,6 +203,21 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
         }
     }, [send]);
     const approvalPage = useBrowserApproval(core.approvals, nativeSymbol, chain.rpcUrl);
+    // the framing ExchangeBuilder page (development) asks for a signature before an account's website is saved or removed
+    useEffect(() => {
+        setSiteSigner(async (account, words, action) => {
+            // the wallet locks itself after a while without use, and may still be showing the account: show the sign-in screen then
+            await core.restore().catch(() => false);
+            if (!core.vault.isUnlocked()) {
+                await core.vault.lock?.();
+                throw new Error('The wallet is locked. Sign in to the wallet, then press the button again.');
+            }
+            if (!core.vault.accounts().some((row) => row.address.toLowerCase() === account))
+                throw new Error(`This wallet does not hold the key of ${account}. Add that account to the wallet first.`);
+            return core.authenticator.signMessage(account, words, { title: action === 'remove' ? 'Remove website' : 'Save website', message: `Sign to ${action} this account's website. This does not move any funds.` });
+        });
+        return () => setSiteSigner(null);
+    }, [core]);
     // the Swap tab's trade button: a recipient's site opens in a new tab; the confirm popup shows this wallet's chain; no hosted trading provider and no affiliate fee
     const tradeHost = useMemo(() => {
         const confirmHostState = { chainId: chain.chainId };
@@ -213,7 +229,9 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     const [profilesVersion, setProfilesVersion] = useState(0);
     const profilesAsked = useRef(new Set());
     const profileRetries = useRef(new Map());
-    useEffect(() => subscribeProfileEpoch(() => { profilesAsked.current.clear(); setProfilesVersion((n) => n + 1); }), []);
+    // 2026-12-30 (owner: after a reload the header read "N/A | Account 1"): a read profile is kept here too; the engine's caches can be emptied after the read, and an address already asked for is not asked again
+    const profilesRead = useRef(new Map());
+    useEffect(() => subscribeProfileEpoch(() => { profilesAsked.current.clear(); profilesRead.current.clear(); setProfilesVersion((n) => n + 1); }), []);
     const describeAccount = useCallback((address) => {
         const held = peekAccountProfile(address);
         const key = address.toLowerCase();
@@ -229,12 +247,14 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
                 profileRetries.current.set(key, tries + 1);
                 setTimeout(() => { profilesAsked.current.delete(key); setProfilesVersion((n) => n + 1); }, 4000);
             };
-            void resolveAccountProfile(address).then((profile) => { if (profile?.name || profile?.symbol)
+            void resolveAccountProfile(address).then((profile) => { if (profile?.name || profile?.symbol) {
+                profilesRead.current.set(key, { name: profile.name, symbol: profile.symbol });
                 setProfilesVersion((n) => n + 1);
+            }
             else
                 forget(); }).catch(forget);
         }
-        return held && (held.name || held.symbol) ? { name: held.name, symbol: held.symbol } : undefined;
+        return held && (held.name || held.symbol) ? { name: held.name, symbol: held.symbol } : profilesRead.current.get(key);
     }, []);
     const approverHost = useMemo(() => ({
         nativeWalletId: 'browserVault',
@@ -262,7 +282,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
             const url = String((await loadAccountRecord(a).catch(() => undefined))?.logoURL ?? '');
             return url ? ensureAbsoluteAssetURL(url) : undefined;
         },
-        signMessage: (a, message) => core.authenticator.signMessage(a, message, { title: 'Save account profile', message: `Sign in to the account service to publish this account profile. This does not send a transaction.\n\nCORS operation\nTo site: ${accountServiceUrl()}\nFrom site: ${window.location.origin}` }),
+        signMessage: (a, message) => core.authenticator.signMessage(a, message, { title: 'Save account profile', message: `Sign in to the account service to publish this account profile. This does not send a transaction.${accountServiceUrl() === window.location.origin ? '' : `\n\nCORS operation\nTo site: ${accountServiceUrl()}\nFrom site: ${window.location.origin}`}` }),
     }), [core]);
     // 2026-11-24 (owner: the Accounts drop-down (Add Account / Import Account / Import Wallet) did nothing here while the extension opened its screens): the wallet draws those screens only when the host supplies this. It adds to THIS browser's vault: the next account of its recovery phrase, or one imported by private key.
     const addAccountHost = useMemo(() => ({

@@ -80,7 +80,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
             buyAddress: buyTokenContract?.address,
             sellAmount: tradeData?.sellTokenContract?.amount ?? 0n,
         });
-        const sponsorQuote = sponsorQuoteData ? { amountOut: sponsorQuoteData.amountOut, isMultiHop: sponsorQuoteData.isMultiHop } : undefined;
+        const sponsorQuote = sponsorQuoteData ? { amountOut: sponsorQuoteData.amountOut, isMultiHop: sponsorQuoteData.isMultiHop, fee: sponsorQuoteData.fee, feeIn: sponsorQuoteData.feeIn, feeOut: sponsorQuoteData.feeOut } : undefined;
         const params = {
             buildTradeExecutorContext: async (_display, chainId, rpcUrl) => {
                 const from = String(exchangeContext?.apiCoreSyncedMembers?.accounts?.activeAccount?.address ?? '').trim() || hostActiveAddress;
@@ -124,7 +124,7 @@ export function registerTradeEngineHosts(authenticator, rpcOf, io = viemTradeCha
             executeOneInch: (p) => runSwap({ ...p, amountOutMinimum: p.minOut ?? 0n }, '1inch Swap', (context) => executeOneInchPortable({ chainId: p.chainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, slippageBps: p.slippageBps, recipient: p.recipient, context, rpcUrl: p.rpcUrl, io: p.io, display: p.display }), { approveLabel: '1inch Approve', method: 'swap' }),
             // 2026-12-08 (Zero X): exact in or exact out through the 0x AllowanceHolder; the approval screen names the least received / most paid, as for the other swaps
             executeZeroX: (p) => runSwap({ ...p, amountOutMinimum: p.minOut }, 'Zero X Swap', (context) => executeZeroXPortable({ chainId: p.chainId, quoteChainId: p.quoteChainId, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOut: p.amountOut, slippageBps: p.slippageBps, taker: p.recipient, context, rpcUrl: p.rpcUrl, io: p.io }), { approveLabel: 'Zero X Approve', method: 'exec' }),
-            executeMultiHop: (p) => runSwap(p, 'Uniswap V3 Multi-hop Swap', (context) => executeMultiHopPortable({ chainId: p.chainId, tokenIn: p.tokenIn, through: p.through, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, feeIn: p.feeIn, context, rpcUrl: p.rpcUrl })),
+            executeMultiHop: (p) => runSwap(p, 'Uniswap V3 Multi-hop Swap', (context) => executeMultiHopPortable({ chainId: p.chainId, tokenIn: p.tokenIn, through: p.through, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOutMinimum: p.amountOutMinimum, recipient: p.recipient, feeIn: p.feeIn, feeOut: p.feeOut, context, rpcUrl: p.rpcUrl })),
             invalidateBalanceQueries: () => undefined,
         };
     }

@@ -20,16 +20,16 @@
 'use client';
 
 import { plainPanelStyle } from '@sponsorcoin/spcoin-common/styles';
-import { walletColors, walletTints } from '@sponsorcoin/spcoin-common/styles';
+import { walletTints, walletPalette } from '@sponsorcoin/spcoin-common/styles';
 
 export type MessageKind = 'error' | 'warning' | 'success' | 'info' | 'trace';
 
 const STATUS_STYLES: Record<MessageKind, { border: string; bg: string; text: string }> = {
-  error: { border: walletTints.oneOffErrorTint40, bg: walletTints.oneOffMaroonTint20, text: walletColors.oneOffErrorBg },
-  warning: { border: walletColors.warning, bg: walletColors.oneOffWarningSoft, text: walletColors.oneOffBrown },
-  success: { border: walletTints.oneOffGreenTint40, bg: walletTints.oneOffGreenForestTint20, text: walletColors.oneOffSuccessBg },
-  info: { border: walletTints.oneOffBlueTint40, bg: walletTints.oneOffNavyTint20, text: walletColors.oneOffInfoBg },
-  trace: { border: walletTints.oneOffSlateGrayTint40, bg: walletTints.oneOffSlateInkTint40, text: walletColors.textLight },
+  error: { border: walletTints.oneOffErrorTint40, bg: walletTints.oneOffMaroonTint20, text: walletPalette.textSoft },
+  warning: { border: walletPalette.warning, bg: walletPalette.warningSoft, text: walletPalette.background },
+  success: { border: walletTints.oneOffGreenTint40, bg: walletTints.oneOffGreenForestTint20, text: walletPalette.textSoft },
+  info: { border: walletTints.oneOffBlueTint40, bg: walletTints.oneOffNavyTint20, text: walletPalette.textSoft },
+  trace: { border: walletTints.oneOffSlateGrayTint40, bg: walletTints.oneOffSlateInkTint40, text: walletPalette.textSoft },
 };
 
 const DEFAULT_TITLES: Record<MessageKind, string> = {

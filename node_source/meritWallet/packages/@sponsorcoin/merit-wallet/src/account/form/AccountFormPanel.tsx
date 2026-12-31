@@ -20,7 +20,7 @@ import type {
   AccountFormField,
   ContactKind,
 } from './formTypes';
-import { CONTACT_ROWS, defaultWebsiteAlias, defaultWebsiteLink, siteOrigin, FIELD_PLACEHOLDERS, FIELD_TITLES, valueTone, VALUE_TONE_COLOR,
+import { CONTACT_ROWS, defaultWebsiteAlias, ownPagePath, FIELD_PLACEHOLDERS, FIELD_TITLES, valueTone, VALUE_TONE_COLOR,
   getAbsoluteFieldError,
   isCreateLabel,
   shouldOpenLinkFromInputClick,
@@ -88,6 +88,8 @@ interface Props {
   baselineData?: Partial<Record<string, unknown>>;
   /** 2026-12-27 / 2026-12-28 (owner): the Email, Phone and Website rows show their value as its alias with a pencil that opens the row's popup; this takes what the popup confirmed. Omitted: the rows are plain text boxes. */
   onContactChange?: (kind: ContactKind, change: ContactChange) => void;
+  /** The account is saved and editable: the Website popup opens the link, or saves. */
+  savesFromPopup?: boolean;
   /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
   belowButtons?: React.ReactNode;
   /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
@@ -146,6 +148,7 @@ export default function CreateAccountFormPanel({
   optionalPlaceholders,
   baselineData,
   onContactChange,
+  savesFromPopup,
   belowButtons,
   footerInTable = false,
   lastRow,
@@ -295,7 +298,7 @@ export default function CreateAccountFormPanel({
                     <>
                       <div style={accountTableStyle.inputLine}>
                         {(key === 'website' || key === 'email' || key === 'phone') && onContactChange ? (
-                          <ContactCell id={fieldId(name)} siteRole="sponsor" kind={key} alias={String(formData[CONTACT_ROWS[key].aliasField] ?? '')} value={connected ? String(formData[key] ?? '') : ''} visibility={CONTACT_ROWS[key].visibilityField ? formData[CONTACT_ROWS[key].visibilityField!] : undefined} target={CONTACT_ROWS[key].targetField ? formData[CONTACT_ROWS[key].targetField!] : undefined} placeholder={optionalPlaceholders?.[key] ?? 'Optional'} preset={key === 'website' ? { alias: defaultWebsiteAlias(String(formData.symbol ?? ''), String(formData.name ?? '')), value: defaultWebsiteLink(siteOrigin(platform), publicKey, 'sponsor') } : undefined} tone={valueTone(false, String(formData[key] ?? ''), String(baselineData?.[key] ?? '')) === 'changed' || valueTone(false, String(formData[CONTACT_ROWS[key].aliasField] ?? ''), String(baselineData?.[CONTACT_ROWS[key].aliasField] ?? '')) === 'changed' ? 'changed' : 'plain'} editable={connected && !inputLocked} onConfirm={(change) => onContactChange(key, change)} />
+                          <ContactCell account={publicKey} id={fieldId(name)} siteRole="sponsor" kind={key} alias={String(formData[CONTACT_ROWS[key].aliasField] ?? '')} value={connected ? String(formData[key] ?? '') : ''} visibility={CONTACT_ROWS[key].visibilityField ? formData[CONTACT_ROWS[key].visibilityField!] : undefined} placeholder={optionalPlaceholders?.[key] ?? 'Optional'} preset={key === 'website' ? { alias: defaultWebsiteAlias('sponsor', String(formData.symbol ?? ''), String(formData.name ?? '')), value: ownPagePath(publicKey, 'sponsor') } : undefined} tone={valueTone(false, String(formData[key] ?? ''), String(baselineData?.[key] ?? '')) === 'changed' || valueTone(false, String(formData[CONTACT_ROWS[key].aliasField] ?? ''), String(baselineData?.[CONTACT_ROWS[key].aliasField] ?? '')) === 'changed' ? 'changed' : 'plain'} editable={connected && !inputLocked} saved={savesFromPopup ? { alias: String(baselineData?.[CONTACT_ROWS[key].aliasField] ?? ''), value: String(baselineData?.[key] ?? ''), visibility: CONTACT_ROWS[key].visibilityField ? String(baselineData?.[CONTACT_ROWS[key].visibilityField!] ?? '') : undefined } : undefined} onConfirm={(change) => onContactChange(key, change)} />
                         ) : (
                         <AutoTextarea
                           id={fieldId(name)}
@@ -327,7 +330,7 @@ export default function CreateAccountFormPanel({
                               return;
                             }
                             // a website opens where the host shows sites (the web app's own page; the browser platform's new window otherwise, an app path resolved on its own host)
-                            if (key === 'website' && platform.openSite) platform.openSite(href);
+                            if (key === 'website' && platform.openSite) platform.openSite(href, { role: 'sponsor' });
                             else platform.openUrl(href);
                           }}
                           onMouseEnter={() => setHoveredInput(name)}

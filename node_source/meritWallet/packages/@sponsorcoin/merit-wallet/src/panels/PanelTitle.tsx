@@ -45,6 +45,8 @@ export interface PanelTitleProps {
    *  the password panel is active: there is nothing to go back to before the
    *  wallet is unlocked. */
   hideBackButton?: boolean;
+  /** The Back arrow's words under the mouse, when "Go back" is not enough. */
+  backTitle?: string;
   /** 2026-12-16 (owner): true when Back has nowhere to go (the top of the list): the arrow is drawn red. It still shows and still presses. */
   backAtTop?: boolean;
   /** Same, for the hamburger menu button on the right. */
@@ -57,11 +59,13 @@ export interface PanelTitleProps {
 function IconButton({
   onClick,
   ariaLabel,
+  hint,
   active,
   children,
 }: {
   onClick?: () => void;
   ariaLabel: string;
+  hint?: string;
   active?: boolean;
   children: React.ReactNode;
 }) {
@@ -71,12 +75,14 @@ function IconButton({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      title={ariaLabel}
+      title={hint ? undefined : ariaLabel}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={panelTitleStyle.iconButton({ active: !!active, hovered, clickable: !!onClick })}
     >
       {children}
+      {/* 2026-12-31 (owner): a warning is drawn by the page, so it shows at once and in colour, which the browser's own tooltip cannot */}
+      {hint && hovered ? <span role="tooltip" style={panelTitleStyle.warnTip}>{hint}</span> : null}
     </button>
   );
 }
@@ -87,6 +93,7 @@ export default function PanelTitle({
   onMenuClick,
   menuOpen,
   hideBackButton = false,
+  backTitle,
   backAtTop = false,
   hideMenuButton = false,
 }: PanelTitleProps) {
@@ -99,7 +106,7 @@ export default function PanelTitle({
     >
       <div style={panelTitleStyle.side(hideBackButton)}>
         {!hideBackButton && (
-          <IconButton onClick={onBackClick} ariaLabel="Go back">
+          <IconButton onClick={onBackClick} ariaLabel="Go back" hint={backTitle}>
             <ArrowLeft {...(backAtTop ? panelTitleStyle.iconAtTop : panelTitleStyle.icon)} />
           </IconButton>
         )}

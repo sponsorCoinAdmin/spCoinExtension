@@ -4,12 +4,15 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // 2026-12-28 (owner: the ExchangeBuilder page shows the framed wallet's panel tree, to compare with /Test): a bridge to the page that frames the wallet.
 // The builder asks with 'merit-builder/hello'; the wallet answers with a copy of its exchange context and display stacks, and sends a new copy when they change.
 // The changes the builder can make are 'merit-builder/panel' {panel, open} (the same open and hide the wallet's own panel tree does) and 'merit-builder/reset-panels'. It cannot unlock, sign or edit anything.
+// 2026-12-29 (owner: move the framed wallet like a popup): dragging the header sends 'merit-frame/drag' {dx, dy}; the page moves the frame and answers 'merit-frame/dragged'.
+// 2026-12-30 (owner: saving or removing an account's website needs the account's key): 'merit-frame/sign-site' {id, action, role, address, digest} is approved in the wallet and answered with 'merit-frame/site-signed'. The wallet writes the words it signs, so the page cannot have anything else signed.
 // Rules: dev server only, only the listed parent origin, and anything that looks like a secret is blanked before it leaves.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
+import { clearRoleRecordCache, loadAccountRecord, setRecordServer, useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
 import { getEntryParms, getPanelParmsVersion, getStacksByName, subscribePanelParms } from '@sponsorcoin/spcoin-common/panels';
 import { PANEL_TREE_PROTECTED, useResetAllPanels } from '@sponsorcoin/spcoin-panels';
 import { startWalletTheme, setDeployerColors } from '@sponsorcoin/spcoin-common/styles';
+import { accountServiceUrl } from './accountServer';
 const BUILDER_ORIGINS = ['http://localhost:3000'];
 const SECRET_NAME = /password|passwd|secret|private|mnemonic|seed|phrase|masterkey|recovery|totp|otp|signature|authorization|apikey|jwt|sessionkey/i;
 function safeCopy(value) {
@@ -31,6 +34,68 @@ function naturalHeight() {
         element.scrollTop = top;
     return height;
 }
+let siteSigner = null;
+/** The wallet gives the bridge its way to sign once the person has approved. */
+export function setSiteSigner(signer) {
+    siteSigner = signer;
+}
+async function signSite(request, origin) {
+    const reply = (answer) => window.parent.postMessage({ type: 'merit-frame/site-signed', id: request.id, ...answer }, origin);
+    const action = request.action === 'remove' ? 'remove' : 'save';
+    const role = request.role === 'recipient' || request.role === 'agent' ? request.role : 'sponsor';
+    const address = String(request.address ?? '').toLowerCase();
+    const digest = String(request.digest ?? '');
+    if (!/^0x[0-9a-f]{40}$/.test(address) || !/^([0-9a-f]{64}|-)$/.test(digest))
+        return reply({ error: 'The request is not a website request.' });
+    if (!siteSigner)
+        return reply({ error: 'The wallet is not ready. Unlock it and try again.' });
+    const time = Date.now();
+    // the server rebuilds these words from the same values (ExchangeBuilder/website/route.ts)
+    const words = ['Merit website', `Action: ${action}`, `Account: ${address}`, `Role: ${role}`, `Content: ${digest}`, `Time: ${time}`].join('\n');
+    try {
+        reply({ signature: await siteSigner(address, words, action), time });
+    }
+    catch (error) {
+        reply({ error: error?.message || 'Not signed.' });
+    }
+}
+/** How far down from the top of the wallet a drag can start: the account header and the title under it. */
+const DRAG_HEIGHT = 130;
+/** Sends header drags to the framing page. Distances are inside the frame, which follows the pointer, so browser zoom does not matter. */
+function watchDrag() {
+    let grab = null;
+    // one move at a time: the next is measured after the frame has moved
+    let waiting = false;
+    const down = (event) => {
+        const target = event.target;
+        if (event.button !== 0 || event.clientY > DRAG_HEIGHT || target.closest('button, input, select, textarea, a, [role="button"]') || getComputedStyle(target).cursor === 'pointer')
+            return;
+        grab = { x: event.clientX, y: event.clientY };
+        waiting = false;
+        target.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    };
+    const move = (event) => {
+        if (!grab || waiting)
+            return;
+        const dx = event.clientX - grab.x;
+        const dy = event.clientY - grab.y;
+        if (!dx && !dy)
+            return;
+        waiting = true;
+        window.parent.postMessage({ type: 'merit-frame/drag', dx, dy }, '*');
+    };
+    const up = () => { grab = null; };
+    const moved = (event) => {
+        if (event.source === window.parent && event.data?.type === 'merit-frame/dragged')
+            waiting = false;
+    };
+    const listeners = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['message', moved]];
+    for (const [name, listener] of listeners)
+        window.addEventListener(name, listener);
+    return () => { for (const [name, listener] of listeners)
+        window.removeEventListener(name, listener); };
+}
 function Bridge() {
     const { exchangeContext } = useExchangeContext();
     const { displayStackIds } = useDisplayStack();
@@ -41,6 +106,7 @@ function Bridge() {
     const resetAllPanels = useResetAllPanels();
     // the framed page is the wallet: its body follows the theme
     useEffect(() => startWalletTheme(true), []);
+    useEffect(watchDrag, []);
     const controls = useRef({ tree, visibility, resetAllPanels });
     controls.current = { tree, visibility, resetAllPanels };
     const snapshot = useMemo(() => {
@@ -76,9 +142,18 @@ function Bridge() {
                 setDeployerColors(message.colors);
             if (!BUILDER_ORIGINS.includes(event.origin))
                 return;
+            if (message?.type === 'merit-frame/sign-site')
+                void signSite(message, event.origin);
             if (message?.type === 'merit-builder/hello') {
                 parent.current = event.origin;
+                setRecordServer(accountServiceUrl);
                 send();
+            }
+            // 2026-12-30: the builder saved or removed this account's website: read its records again
+            if (message?.type === 'merit-frame/account-changed') {
+                const address = String(message.address ?? '');
+                clearRoleRecordCache();
+                void loadAccountRecord(address, { forceRefresh: true }).catch(() => undefined);
             }
             // the same steps as "Reset All Panels" in Config > Exchange Context Layout
             if (message?.type === 'merit-builder/reset-panels') {

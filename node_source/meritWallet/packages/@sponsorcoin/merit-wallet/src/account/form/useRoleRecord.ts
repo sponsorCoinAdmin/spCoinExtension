@@ -12,7 +12,7 @@ import { clearAccountRoleListCache, fetchAccountRoleAddresses } from '@sponsorco
 import { clearRoleRecordCache, loadRoleRecord, peekRoleRecord, type RegistryRole, type RoleRecord } from '@sponsorcoin/spcoin-exchange-engine';
 import type { AccountRoleView } from './formTypes';
 
-export const EMPTY_ROLE_RECORD: RoleRecord = { exists: false, data: { name: '', symbol: '', email: '', website: '', phone: '', websiteAlias: '', emailAlias: '', emailVisibility: '', phoneAlias: '', phoneVisibility: '', websiteTarget: '', description: '' }, hasLogo: false };
+export const EMPTY_ROLE_RECORD: RoleRecord = { exists: false, data: { name: '', symbol: '', email: '', website: '', phone: '', websiteAlias: '', emailAlias: '', emailVisibility: '', phoneAlias: '', phoneVisibility: '', description: '' }, hasLogo: false };
 
 /** The registry a group is kept in ('sponsor' has none). */
 export function registryRoleOf(role: AccountRoleView): RegistryRole | undefined {

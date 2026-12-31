@@ -37,7 +37,7 @@ import { armSecurityResume, registerRecoveryFileOpener, registerRecoveryPasskeyO
 import { commitViaReceiver, loadStartupBundle, loadStartupPictures, getShownAccountType, subscribeShownAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import WalletImage from './WalletImage';
 import { AccountPicture } from './panels/AnonymousAvatar';
-import { engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle, startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
+import { popupStyle, engineTagStyle, lockLogoStyle, fitImageStyle, walletFrameStyle, walletFrameCss, walletFrameClassName, debugBugStyle, scrollBoxStyle, passwordRecoveryStyle, configSectionStyle, startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configTitle } from './walletType';
 import { requestDisplayStackReveal, PlatformCopyProvider, AccountRoleSourceContext, planSwapDirection, swapArrowAvailable } from '@sponsorcoin/spcoin-panels';
@@ -84,6 +84,7 @@ import ConnectedNetworkPanel from './ConnectedNetworkPanel';
 // deleted 2026-10-02 — see this package's index.ts header for why a
 // second store let a tree toggle silently do nothing.
 import ConnectedMessagePanel from './ConnectedMessagePanel';
+import { PanelPopupHost, panelPopupStore } from './panelPopupStore';
 import { useMeritApprovalMessagePanel } from './approval/useMeritApprovalMessagePanel';
 import { pendingApprovalMessageStore } from './approval/pendingApprovalMessageStore';
 import { useAccountRoles } from './panels/useAccountRoles';
@@ -281,13 +282,15 @@ function toChecksumAddress(address) {
 // PanelListSelectWrapper — those need the host's own wallet/network data,
 // not a generic feed.
 // 2026-12-22 (owner): the Send recipient's picture knows whether the chosen account is a recipient, an agent or a sponsor (from its saved roles), so a click opens the right account detail; with no saved role it stays a recipient
+// 2026-12-31 (owner: BIDEN's pill showed the Recipient picture and opened as Sponsor, blank): the folder the pill's picture comes from IS its type, the one source for the picture, the hover and what a click opens
+const roleOfPicture = (src) => /\/accounts\/(sponsor|recipient|agent)s\//i.exec(String(src ?? ''))?.[1]?.toLowerCase();
 function RoleRecipientAvatar(props) {
     const roleMode = useRoleAccountMode(props.address, 'RECIPIENT_ACCOUNT');
     // 2026-12-24 (owner: the hover must name the type the account was picked as: SPONSOR / RECIPIENT / AGENT ACCOUNT): the type chosen in the picker is kept per address (the Recents record); it wins over the saved roles, which stay the fallback
     React.useSyncExternalStore(recentAccountsStore.subscribe, recentAccountsStore.getSnapshot, recentAccountsStore.getSnapshot);
     // 2026-12-25 (owner: one place for the type of every account): the type saved WITH the Send recipient wins; the Recents record is the fallback for one saved before that
     const savedType = useExchangeContext().exchangeContext?.apiCoreSyncedMembers?.accounts?.sendRecipientAddress?.pickedAs;
-    const picked = savedType ?? (props.address ? recentAccountsStore.getType('sendRecipient', props.address) : undefined);
+    const picked = roleOfPicture(props.logoURL) ?? savedType ?? (props.address ? recentAccountsStore.getType('sendRecipient', props.address) : undefined);
     const mode = picked === 'sponsor' ? 'SPONSOR_ACCOUNT' : picked === 'agent' ? 'AGENT_ACCOUNT' : picked === 'recipient' ? 'RECIPIENT_ACCOUNT' : roleMode;
     return React.createElement(AccountAvatar, { ...props, mode });
 }
@@ -531,6 +534,10 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const { errorMessage: shownMessage } = useExchangeContext();
     const messageOwnTitle = messageVisible ? shownMessage?.title : undefined;
     const stepContentUp = React.useSyncExternalStore(stepPanelContentStore.subscribe, () => stepPanelContentStore.getSnapshot() != null, () => false) && messageVisible;
+    // 2026-12-31 (owner): a screen's popup drawn in the message panel
+    const panelPopup = React.useSyncExternalStore(panelPopupStore.subscribe, panelPopupStore.getSnapshot, panelPopupStore.getServerSnapshot);
+    const popupUp = !!panelPopup && messageVisible;
+    const underPopupRef = React.useRef(null);
     const stepTitle = React.useSyncExternalStore(stepPanelTitleStore.subscribe, stepPanelTitleStore.getSnapshot, stepPanelTitleStore.getServerSnapshot);
     // 2026-10-13: where the wallet asset files are served from, for the pill, the list and the panel alike (a host on another origin, the extension, passes the web app's address)
     if (accountServiceUrl !== undefined)
@@ -1319,6 +1326,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const [selectedAccount, setSelectedAccount] = useSelectedAccount();
     // 2026-12-15 (owner: each stack entry carries its own data): the account of the detail entry on the active tab's stack; the selected account (one shared value) is only the fallback for an open that carried no data.
     const accountEntryAddress = useTopPanelEntryData(['ACCOUNT_PANEL', 'AGENT_PANEL', 'SPONSOR_PANEL', 'RECIPIENT_PANEL', 'STAKED_RECIPIENT_PANEL'])?.address;
+    const openedFromHeader = !!useTopPanelEntryData(['SPONSOR_PANEL'])?.walletAccount;
     const accountDetailAddress = accountEntryAddress ? String(accountEntryAddress) : selectedAccount?.address ? String(selectedAccount.address) : null;
     const latestSelectedRef = useRef(null);
     const setAccountDetailAddress = (address) => {
@@ -1340,8 +1348,9 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // 2026-12-26 (owner): the panel title names the account type shown (Merit Sponsor Account Details), not "Local"
     const shownAccountType = React.useSyncExternalStore(subscribeShownAccountType, getShownAccountType, getShownAccountType);
     const withShownType = (title, type) => {
+        // 2026-12-31 (owner): an account this wallet does not hold is titled by the type shown too ("Recipient Account Details")
         if (!title)
-            return 'Account Details';
+            return `${type.charAt(0).toUpperCase()}${type.slice(1)} Account Details`;
         return title.replace(/ Local /, ` ${type.charAt(0).toUpperCase()}${type.slice(1)} `);
     };
     const accountDetailVisible = usePanelVisible('ACCOUNT_PANEL') && assetRadioOpen;
@@ -1915,6 +1924,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                 recipientAddress: selections.sendRecipient?.address,
                 // 2026-10-22 (owner report): iconFromSrc returned undefined with no recipient picked, leaving the pill's icon slot empty — AccountAvatar renders unconditionally and falls back to ANONYMOUS_ACCOUNT_AVATAR_URL on its own, matching every other account-style pill.
                 // 2026-12-13 (owner: the hover said ACCOUNT): this is the RECIPIENT row, so its avatar names that role, and with nobody picked yet it says what a click does
+                recipientPickedRole: roleOfPicture(selections.sendRecipient?.iconSrc),
                 recipientIcon: React.createElement(RoleRecipientAvatar, {
                     ...(selections.sendRecipient?.address ? {} : { title: 'Select a Recipient Account' }),
                     logoURL: selections.sendRecipient?.iconSrc,
@@ -2445,7 +2455,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     // eslint-disable-next-line react/no-children-prop
     // While a step popup is drawn in MESSAGE_PANEL the tab body stays mounted (hidden): the popup's flow (the Sponsor tab's confirm hook) lives in it.
     // 2026-12-02 (owner: on the Rewards page everything down to the SpCoins / Amount / Options row must not scroll): the gate's wrapper is a plain block, which left the Rewards table's own scrolling box no height to fill, so the whole page scrolled. On that tab the wrapper is a flex column that takes the room, so only the table's rows scroll.
-    const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp, style: activeTab === 'REWARDS' ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined, children: tabBody });
+    const gatedTabBody = React.createElement(PanelGate, { panel: TAB_PANEL_IDS[activeTab], lazyLoad: !stepContentUp && !panelPopup, style: activeTab === 'REWARDS' ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined, children: tabBody });
     // 2026-10-10: the shared Add a Wallet/Account flow (the host's addAccountHost), shown over the wallet like the profile editor.
     // docs/re-architect_WIP/meritMigration.txt row 19 (found by the deep walk, 2026-10-20, in BOTH apps): backing out of the Add a Wallet/Account screens left the tab's title over a BLANK body. "Add a Wallet" closes the account-list overlay and then opens the add flow, so when the flow is
     // popped there is no invoker for the panel tree to restore and no radio panel is visible; clicking the tab you are already on does nothing by rule (handleTabClick), so the blank stayed until another tab was chosen.
@@ -2774,7 +2784,11 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const stakingListNode = !passwordPanelShowing
         ? (stakingHost ? React.createElement(ConnectedSponsorStakingList, { host: stakingHost }) : React.createElement(SponsorStakingListPanel, { recipients: [], stakeInfoByAddress: {}, decimals: 18, loading: false }))
         : null;
-    const bodyWithTab = React.createElement(React.Fragment, null, body, showTabBody ? gatedTabBody : null);
+    // The screen that opened a message panel popup stays mounted (hidden) under it, or what was typed would be lost. It is the screen as it was drawn just before the popup went onto the stack.
+    if (!panelPopup)
+        underPopupRef.current = body === messageOverlay ? null : body;
+    const hiddenOrNot = (hidden) => ({ style: popupStyle.hiddenWhen(hidden) });
+    const bodyWithTab = React.createElement(PanelPopupHost.Provider, { value: true }, popupUp ? messageOverlay : null, React.createElement('div', hiddenOrNot(popupUp), popupUp ? underPopupRef.current : body), React.createElement('div', hiddenOrNot(popupUp), showTabBody || (popupUp && underPopupRef.current == null) ? gatedTabBody : null));
     // Matches the real app's own per-tab titles (useActiveWalletPanelTitle.tsx,
     // its `sponsorshipPanelVisible`/`tradingTabVisible`/`sendTabVisible`/
     // `rewardsTabVisible` ternary) — PanelTitle's own default ("Trading
@@ -2809,76 +2823,80 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     })();
     const panelTitle = messageVisible && confirmTitle
         ? confirmTitle
-        : stepContentUp && stepTitle
-            ? stepTitle
-            : messageOwnTitle && !stepContentUp
-                ? messageOwnTitle
-                : passwordOverlay
-                    ? passwordMode === 'setup' ? 'Create Account' : 'Account Login'
-                    : approvalOverlay
-                        ? approvalPage.title
-                        : remoteSelection
-                            // 2026-11-07 (owner): "Add Merit <app> Account(s)", the app whose accounts the person is choosing from (this one: the extension's vault, or the web app)
-                            ? `Add Merit ${nativeWalletId === 'localVault' ? 'Extension' : 'Web App'} Account(s)`
-                            : securitySetupVisible
-                                ? (securityAuthenticatorVisible ? 'Authenticator App Setup' : passwordSettingsVisible ? 'Password Settings' : recoverySettingsVisible ? 'Seed Phrase Recovery Settings' : recoveryCodeVisible ? 'One-Time Recovery Code' : recoveryFileVisible ? 'Recovery File or Paper Key' : recoveryPasskeyVisible ? 'Recovery Passkey' : recoveryQuestionsVisible ? 'Personal Questions' : 'Sign-In Passkeys')
-                                : importNetworkVisible
-                                    ? (editingChainId != null ? 'Edit Network' : 'Add Custom Network')
-                                    : importWalletPanelLeafVisible
-                                        ? 'Import Wallet'
-                                        : walletListLeafVisible
-                                            ? walletListScreenTitle
-                                            : createAccountLeafVisible && addMenuVisible && panelTreeListOpen
-                                                // 2026-11-07 (owner): Create a Merit Account is the Account Details screen in add mode
-                                                ? 'Add New Account'
-                                                : addMenuVisible && panelTreeListOpen
-                                                    ? `${pillWalletId ? walletName(pillWalletId) : 'Merit Wallet'} Manager`
-                                                    : panelTreeVisible
-                                                        ? 'Exchange Context'
-                                                        : meritInfoVisible
-                                                            ? 'About Merit Wallet'
-                                                            : accountDetailVisible
-                                                                ? withShownType(accountDetailTitle, shownAccountType)
-                                                                : tokenDetailVisible
-                                                                    ? 'Token Details'
-                                                                    : networkDetailVisible
-                                                                        ? 'Network Details'
-                                                                        : engineTokenTitle
-                                                                            ? engineTokenTitle
-                                                                            : (activeListMode && DEFAULTS_LIST_TITLES[activeListMode])
-                                                                                ? DEFAULTS_LIST_TITLES[activeListMode]
-                                                                                : activeListMode === 'sellToken' ||
-                                                                                    activeListMode === 'buyToken' ||
-                                                                                    activeListMode === 'sendToken'
-                                                                                    // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
-                                                                                    ? (activeListMode === 'sellToken' ? (activeTab === 'SPONSOR' ? 'Select Token to Sponsor' : 'Select Token to Sell') : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
-                                                                                    : activeListMode === 'rewardsAccount'
-                                                                                        ? (activeListParams?.title ?? 'Select Rewards Account')
-                                                                                        : activeListMode === 'sendRecipient'
-                                                                                            ? 'Select Recipient to Receive Token'
-                                                                                            : activeListMode === 'account'
-                                                                                                // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
-                                                                                                ? 'Select Active Wallet Account'
-                                                                                                : activeListMode === 'network'
-                                                                                                    ? 'Select Network'
-                                                                                                    : listPanelOpen && activeChild === 'ACCOUNT_LIST'
-                                                                                                        ? 'Select Recipient to Receive Token'
-                                                                                                        : listPanelOpen && activeChild === 'ACCOUNT_RECIPIENT_LIST'
-                                                                                                            // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
-                                                                                                            ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
-                                                                                                            : listPanelOpen && activeChild === 'ACCOUNT_AGENT_LIST'
-                                                                                                                ? 'Select Active Agent Account'
-                                                                                                                : activeTab === 'SWAP'
-                                                                                                                    ? 'Trading Station'
-                                                                                                                    : activeTab === 'SEND'
-                                                                                                                        ? 'Send Token'
-                                                                                                                        : activeTab === 'SPONSOR'
-                                                                                                                            ? 'Add Sponsorship'
-                                                                                                                            : activeTab === 'REWARDS'
-                                                                                                                                ? stakingListVisible
-                                                                                                                                    ? stakingListMode.kind === 'claim' ? `Claim ${stakingListMode.role} Rewards` : 'Unstake Sponsor Rewards'
-                                                                                                                                    : 'Rewards Management'
-                                                                                                                                : configTitle(walletType);
+        : popupUp
+            ? panelPopup.title
+            : stepContentUp && stepTitle
+                ? stepTitle
+                : messageOwnTitle && !stepContentUp
+                    ? messageOwnTitle
+                    : passwordOverlay
+                        ? passwordMode === 'setup' ? 'Create Account' : 'Account Login'
+                        : approvalOverlay
+                            ? approvalPage.title
+                            : remoteSelection
+                                // 2026-11-07 (owner): "Add Merit <app> Account(s)", the app whose accounts the person is choosing from (this one: the extension's vault, or the web app)
+                                ? `Add Merit ${nativeWalletId === 'localVault' ? 'Extension' : 'Web App'} Account(s)`
+                                : securitySetupVisible
+                                    ? (securityAuthenticatorVisible ? 'Authenticator App Setup' : passwordSettingsVisible ? 'Password Settings' : recoverySettingsVisible ? 'Seed Phrase Recovery Settings' : recoveryCodeVisible ? 'One-Time Recovery Code' : recoveryFileVisible ? 'Recovery File or Paper Key' : recoveryPasskeyVisible ? 'Recovery Passkey' : recoveryQuestionsVisible ? 'Personal Questions' : 'Sign-In Passkeys')
+                                    : importNetworkVisible
+                                        ? (editingChainId != null ? 'Edit Network' : 'Add Custom Network')
+                                        : importWalletPanelLeafVisible
+                                            ? 'Import Wallet'
+                                            : walletListLeafVisible
+                                                ? walletListScreenTitle
+                                                : createAccountLeafVisible && addMenuVisible && panelTreeListOpen
+                                                    // 2026-11-07 (owner): Create a Merit Account is the Account Details screen in add mode
+                                                    ? 'Add New Account'
+                                                    : addMenuVisible && panelTreeListOpen
+                                                        ? `${pillWalletId ? walletName(pillWalletId) : 'Merit Wallet'} Manager`
+                                                        : panelTreeVisible
+                                                            ? 'Exchange Context'
+                                                            : meritInfoVisible
+                                                                ? 'About Merit Wallet'
+                                                                : accountDetailVisible
+                                                                    ? withShownType(accountDetailTitle, shownAccountType)
+                                                                    : sponsorPanelVisible && openedFromHeader
+                                                                        ? 'Wallet Account'
+                                                                        : tokenDetailVisible
+                                                                            ? 'Token Details'
+                                                                            : networkDetailVisible
+                                                                                ? 'Network Details'
+                                                                                : engineTokenTitle
+                                                                                    ? engineTokenTitle
+                                                                                    : (activeListMode && DEFAULTS_LIST_TITLES[activeListMode])
+                                                                                        ? DEFAULTS_LIST_TITLES[activeListMode]
+                                                                                        : activeListMode === 'sellToken' ||
+                                                                                            activeListMode === 'buyToken' ||
+                                                                                            activeListMode === 'sendToken'
+                                                                                            // 2026-11-19 (owner): the title names the role the pick is for, not the shared list's generic "Select a Token"
+                                                                                            ? (activeListMode === 'sellToken' ? (activeTab === 'SPONSOR' ? 'Select Token to Sponsor' : 'Select Token to Sell') : activeListMode === 'buyToken' ? 'Select Token to Buy' : 'Select Token to Send')
+                                                                                            : activeListMode === 'rewardsAccount'
+                                                                                                ? (activeListParams?.title ?? 'Select Rewards Account')
+                                                                                                : activeListMode === 'sendRecipient'
+                                                                                                    ? 'Select Recipient to Receive Token'
+                                                                                                    : activeListMode === 'account'
+                                                                                                        // 2026-11-16 (owner): the account list picks the account that signs, which is the sponsor; the recipient and agent lists, opened from the Sponsor tab or the panel tree, are named for what they pick.
+                                                                                                        ? 'Select Active Wallet Account'
+                                                                                                        : activeListMode === 'network'
+                                                                                                            ? 'Select Network'
+                                                                                                            : listPanelOpen && activeChild === 'ACCOUNT_LIST'
+                                                                                                                ? 'Select Recipient to Receive Token'
+                                                                                                                : listPanelOpen && activeChild === 'ACCOUNT_RECIPIENT_LIST'
+                                                                                                                    // 2026-11-19 (owner): opened from the Sponsor tab, the recipient list is where the sponsor picks who to sponsor
+                                                                                                                    ? (activeTab === 'SPONSOR' ? 'Select Recipient To Sponsor' : 'Select Active Recipient Account')
+                                                                                                                    : listPanelOpen && activeChild === 'ACCOUNT_AGENT_LIST'
+                                                                                                                        ? 'Select Active Agent Account'
+                                                                                                                        : activeTab === 'SWAP'
+                                                                                                                            ? 'Trading Station'
+                                                                                                                            : activeTab === 'SEND'
+                                                                                                                                ? 'Send Token'
+                                                                                                                                : activeTab === 'SPONSOR'
+                                                                                                                                    ? 'Add Sponsorship'
+                                                                                                                                    : activeTab === 'REWARDS'
+                                                                                                                                        ? stakingListVisible
+                                                                                                                                            ? stakingListMode.kind === 'claim' ? `Claim ${stakingListMode.role} Rewards` : 'Unstake Sponsor Rewards'
+                                                                                                                                            : 'Rewards Management'
+                                                                                                                                        : configTitle(walletType);
     // 2026-11-09 (owner design): the refresh tree of this wallet (refresh/refreshTree.ts); every screen's loaded data is a node in it
     const refreshTreeRef = useRef(undefined);
     if (!refreshTreeRef.current)
@@ -2895,56 +2913,59 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
     const listOnThisTab = displayStackIds.some((id) => /LIST/.test(String(id)));
     // 2026-12-15 (owner: Back returns to the tab you came from): at a tab's root, with another tab visited before it, Back goes to that tab (as it was left). The visit order is read each render; a tab switch changes the stack, so this follows it.
     // 2026-12-16 (owner, ONE stack): Back pops one entry of the one stack and never crosses tabs; at a tab's own entry [0] there is nothing to pop (the arrow is red).
-    const handleBack = (approvalOverlay
-        ? approvalPage.onCancel
-        : remoteSelection
-            ? remoteSelection.onCancel
-            : accountDetailVisible
-                ? () => {
-                    setAccountDetailAddress(null);
-                    closePanel('NAV_POP:MeritWallet:accountDetailBack');
-                }
-                : tokenDetailVisible
+    const handleBack = (popupUp
+        ? () => { if (!panelPopupStore.takeBack())
+            closePanel('NAV_POP:MeritWallet:panelPopupBack'); }
+        : approvalOverlay
+            ? approvalPage.onCancel
+            : remoteSelection
+                ? remoteSelection.onCancel
+                : accountDetailVisible
                     ? () => {
-                        if (previewToken)
-                            setPreviewTokenContract(undefined);
-                        closePanel('NAV_POP:MeritWallet:tokenDetailBack');
+                        setAccountDetailAddress(null);
+                        closePanel('NAV_POP:MeritWallet:accountDetailBack');
                     }
-                    : networkDetailVisible
+                    : tokenDetailVisible
                         ? () => {
-                            setNetworkDetailId(null);
-                            closePanel('NAV_POP:MeritWallet:networkDetailBack');
+                            if (previewToken)
+                                setPreviewTokenContract(undefined);
+                            closePanel('NAV_POP:MeritWallet:tokenDetailBack');
                         }
-                        : securitySetupVisible
-                            ? () => closeSecuritySetup('NAV_POP:MeritWallet:securitySetupBack')
-                            : importNetworkVisible
-                                ? () => { setEditingChainId(null); closePanel('IMPORT_NETWORK', 'NAV_POP:MeritWallet:importNetworkBack'); }
-                                : addFlowTop != null
-                                    ? () => closePanel(addFlowTop, 'NAV_POP:MeritWallet:addFlowBack')
-                                    // 2026-10-28, real bug fix (live report, Test page:
-                                    // "the down chevron points up" after Back from the
-                                    // Sponsor tab's recipient list, and never reverts) —
-                                    // activeListMode is null for a list opened directly
-                                    // through openActiveListPanel rather than this
-                                    // component's own setActiveList (RecipientSelectDropDown.tsx's
-                                    // ACCOUNT_RECIPIENT_LIST among them — it only ever
-                                    // recognizes its own 'account'/'network' fallback modes,
-                                    // see this file's own activeListMode derivation comment),
-                                    // so Back fell through to the generic stack-pop below,
-                                    // which never calls closeActiveListPanel — the list's
-                                    // flags stayed stuck true, and the chevron (which reads
-                                    // ACCOUNT_RECIPIENT_LIST's own visibility) stayed
-                                    // pointing up forever. activeChild (useActiveListPanelChild,
-                                    // already this file's own single source of truth
-                                    // elsewhere) covers all six ACTIVE_LIST_PANEL_MODES
-                                    // members, not just two — same close action already
-                                    // proven correct for account/network.
-                                    // 2026-12-15 (owner: Back did nothing after the header logo opened About Merit Wallet over the open account list): Back pops the TOP of the display stack. The list branch applies only while the list IS the top screen; with another screen
-                                    // (About, a detail) above it, the stack pop below closes that screen first and the list is still under it.
-                                    // 2026-12-17 (owner: every screen is pushed, Back walks them in reverse): a list with another screen under it above the tab's own entry (the stack is longer than [tab, list]) goes back with a plain stack pop, which shows the screen under it; the list close below also closed the shared list containers and blanked that screen.
-                                    : (activeListMode || activeChild != null) && listOnThisTab && !screenAboveList && displayStackIds.length <= 2
-                                        ? () => setActiveList(null)
-                                        : () => { closePanel('MeritWallet:back'); activeListPanelStore.restoreCovered(); });
+                        : networkDetailVisible
+                            ? () => {
+                                setNetworkDetailId(null);
+                                closePanel('NAV_POP:MeritWallet:networkDetailBack');
+                            }
+                            : securitySetupVisible
+                                ? () => closeSecuritySetup('NAV_POP:MeritWallet:securitySetupBack')
+                                : importNetworkVisible
+                                    ? () => { setEditingChainId(null); closePanel('IMPORT_NETWORK', 'NAV_POP:MeritWallet:importNetworkBack'); }
+                                    : addFlowTop != null
+                                        ? () => closePanel(addFlowTop, 'NAV_POP:MeritWallet:addFlowBack')
+                                        // 2026-10-28, real bug fix (live report, Test page:
+                                        // "the down chevron points up" after Back from the
+                                        // Sponsor tab's recipient list, and never reverts) —
+                                        // activeListMode is null for a list opened directly
+                                        // through openActiveListPanel rather than this
+                                        // component's own setActiveList (RecipientSelectDropDown.tsx's
+                                        // ACCOUNT_RECIPIENT_LIST among them — it only ever
+                                        // recognizes its own 'account'/'network' fallback modes,
+                                        // see this file's own activeListMode derivation comment),
+                                        // so Back fell through to the generic stack-pop below,
+                                        // which never calls closeActiveListPanel — the list's
+                                        // flags stayed stuck true, and the chevron (which reads
+                                        // ACCOUNT_RECIPIENT_LIST's own visibility) stayed
+                                        // pointing up forever. activeChild (useActiveListPanelChild,
+                                        // already this file's own single source of truth
+                                        // elsewhere) covers all six ACTIVE_LIST_PANEL_MODES
+                                        // members, not just two — same close action already
+                                        // proven correct for account/network.
+                                        // 2026-12-15 (owner: Back did nothing after the header logo opened About Merit Wallet over the open account list): Back pops the TOP of the display stack. The list branch applies only while the list IS the top screen; with another screen
+                                        // (About, a detail) above it, the stack pop below closes that screen first and the list is still under it.
+                                        // 2026-12-17 (owner: every screen is pushed, Back walks them in reverse): a list with another screen under it above the tab's own entry (the stack is longer than [tab, list]) goes back with a plain stack pop, which shows the screen under it; the list close below also closed the shared list containers and blanked that screen.
+                                        : (activeListMode || activeChild != null) && listOnThisTab && !screenAboveList && displayStackIds.length <= 2
+                                            ? () => setActiveList(null)
+                                            : () => { closePanel('MeritWallet:back'); activeListPanelStore.restoreCovered(); });
     // 2026-12-17: lists covered by a newer list are forgotten once the stack is back to the tab's own entry.
     React.useEffect(() => { if (displayStackIds.length <= 1)
         activeListPanelStore.clearCovered(); }, [displayStackIds.length]);
@@ -3067,7 +3088,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                             // 2026-12-15 (owner): the back arrow is off when the active tab's display stack is at its root and nothing else (an overlay, a detail screen, a list) can be popped: canGoBack is false then
                                                                             // 2026-12-16 (owner: remove the rule that hides the back arrow at the top of Swap, Send, Sponsor and Rewards): the arrow is always drawn, except on the password screen. canGoBack still tells the host whether Back has somewhere to go.
                                                                             // 2026-12-17 (owner: instead of a red arrow when Back has nowhere to go, hide it): at the root of any of the four tabs (nothing to pop) the arrow is not drawn at all; it also stays off on the password screen.
-                                                                            hideBackButton: passwordPanelShowing || !canGoBack, hideMenuButton: passwordPanelShowing, 
+                                                                            hideBackButton: (passwordPanelShowing || !canGoBack), hideMenuButton: passwordPanelShowing, 
                                                                             // 2026-09-15 — the back arrow already existed (inert, no
                                                                             // onBackClick ever passed); now real whenever a list overlay is
                                                                             // open, closing it back to the tab it was opened from.
@@ -3081,7 +3102,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                                             // stack (usePanelTree.ts's closePanel pop-top branch). No-ops
                                                                             // safely when the stack is empty. Same call shape as the web
                                                                             // app's own ActiveWalletPanelTitle back button.
-                                                                            onBackClick: handleBack }) })), _jsx(MenuTabHeaderBar, { open: menuTabHeaderVisible && !passwordPanelShowing, activeTab: highlightedTab, onTabClick: handleTabClick, children: _jsxs(WalletRadioPanels, { children: [bodyWithTab, stakingListNode] }) })] }), _jsx(WalletSessionDialogs, { dialog: sessionDialog, onClose: () => setSessionDialog(null), session: walletSession })] }) }) }) }) }) }) }) }) }) }) }) }) }));
+                                                                            onBackClick: handleBack, backTitle: popupUp ? panelPopup.backTitle : undefined }) })), _jsx(MenuTabHeaderBar, { open: menuTabHeaderVisible && !passwordPanelShowing, activeTab: highlightedTab, onTabClick: handleTabClick, children: _jsxs(WalletRadioPanels, { children: [bodyWithTab, stakingListNode] }) })] }), _jsx(WalletSessionDialogs, { dialog: sessionDialog, onClose: () => setSessionDialog(null), session: walletSession })] }) }) }) }) }) }) }) }) }) }) }) }) }));
 }
 let warnedNoAccountSource = false;
 /**

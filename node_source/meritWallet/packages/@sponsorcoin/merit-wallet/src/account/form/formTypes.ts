@@ -17,8 +17,6 @@ export interface RoleMetaData {
   emailVisibility?: string;
   phoneAlias?: string;
   phoneVisibility?: string;
-  /** how the website link opens: 'app' (in the wallet's own site view) or 'tab' (a browser tab) */
-  websiteTarget?: string;
   description: string;
 }
 
@@ -43,8 +41,6 @@ export interface AccountFormData {
   emailVisibility?: string;
   phoneAlias?: string;
   phoneVisibility?: string;
-  /** how the website link opens: 'app' (in the wallet's own site view) or 'tab' (a browser tab) */
-  websiteTarget?: string;
   description: string;
   recipient: RoleMetaData;
   agent: RoleMetaData;
@@ -52,7 +48,7 @@ export interface AccountFormData {
 
 export type AccountFormField = 'name' | 'symbol' | 'email' | 'phone' | 'website' | 'description';
 /** 2026-12-28 (owner): the extra fields of the contact rows (alias, and for the email and phone a public / private choice), kept next to the row's own value. */
-export type ContactExtraField = 'websiteAlias' | 'emailAlias' | 'emailVisibility' | 'phoneAlias' | 'phoneVisibility' | 'websiteTarget';
+export type ContactExtraField = 'websiteAlias' | 'emailAlias' | 'emailVisibility' | 'phoneAlias' | 'phoneVisibility';
 /** The three rows with a popup: which value, alias and public / private fields each one owns. */
 export type ContactKind = 'website' | 'email' | 'phone';
 export type AccountFormErrors = Partial<Record<AccountFormField | 'publicKey', string>>;

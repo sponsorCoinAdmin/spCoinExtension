@@ -55,7 +55,7 @@ export default function ChangePasswordPanel({ changePassword, onDone, note, titl
       <PasswordField autoComplete="new-password" placeholder="Confirm new password" value={confirm} onChange={setConfirm} />
       {error && <p style={formKitStyle.error}>{error}</p>}
       <button type="submit" disabled={busy || !oldPw} style={formKitStyle.primaryDim(busy || !oldPw)}>{busy ? 'Changing…' : confirmLabel}</button>
-      {note && <p style={formKitStyle.note}>{note}</p>}
+      {note && <p style={formKitStyle.muted}>{note}</p>}
     </form>
   );
 }

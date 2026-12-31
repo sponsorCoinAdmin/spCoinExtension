@@ -5,6 +5,7 @@
 // base URL of the hosted API for the sign-in. Loading and saving the record use the engine's account store; messages go to the shared message panel.
 'use client';
 import { signInForToken } from '../signIn';
+import { panelPopupStore } from '../../panelPopupStore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STATUS } from '@sponsorcoin/spcoin-common/context';
 import { deleteRoleRecord, getAccountLogoURL, loadAccountRecord, peekAccountProfile, saveAccountLogo, saveAccountRecord, saveRoleLogo, saveRoleRecord, useCacheRefreshHandler, useErrorMessage, usePanelTree, getAccountServiceUrl, engineTrace, } from '@sponsorcoin/spcoin-exchange-engine';
@@ -531,7 +532,20 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             setIsSaving(false);
         }
     };
+    // 2026-12-31 (owner: after a popup's Save the popup comes back): the approval leaves the message panel open with nothing in it; closing it brings the account screen back, and the popup with it
+    const { closePanel } = usePanelTree();
+    const leaveEmptyPanel = () => { if (!panelPopupStore.getSnapshot())
+        closePanel('MESSAGE_PANEL', 'useAccountForm:popupSaved'); };
+    // however the save leaves (done, refused, an invalid field), a popup waiting on it is told
     const handleSubmit = async (e) => {
+        try {
+            await submitForm(e);
+        }
+        finally {
+            panelPopupStore.saveEnded();
+        }
+    };
+    const submitForm = async (e) => {
         e.preventDefault();
         if (!derived.isEditMode)
             return;
@@ -619,7 +633,10 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
                         ...(roleLogoFile ? ['Image: updated'] : []),
                     ].join('\n')
                     : `${word} image updated successfully`;
-                showStatusMessage(receipt, STATUS.SUCCESS, 'useAccountForm:save');
+                if (panelPopupStore.saveSucceeded())
+                    leaveEmptyPanel();
+                else
+                    showStatusMessage(receipt, STATUS.SUCCESS, 'useAccountForm:save');
                 return;
             }
             const shouldSaveAccount = derived.hasDataChanges || !accountExists;
@@ -659,15 +676,21 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
             // the host keeps its own copy current from here: the screen that started this save may be gone (the approval page replaces it while the person approves)
             engineTrace('accountForm: saved, host told', { address: derived.publicKeyTrimmed, hasHostHandler: !!host.onSaved });
             host.onSaved?.(derived.publicKeyTrimmed, normalizedForm, shouldSaveLogo);
+            const quiet = panelPopupStore.saveSucceeded();
             if (shouldSaveAccount && shouldSaveLogo) {
-                showStatusMessage('Account metadata and image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
+                if (!quiet)
+                    showStatusMessage('Account metadata and image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
             }
             else if (shouldSaveAccount) {
-                showStatusMessage('Account metadata updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
+                if (!quiet)
+                    showStatusMessage('Account metadata updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
             }
             else if (shouldSaveLogo) {
-                showStatusMessage('Account image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
+                if (!quiet)
+                    showStatusMessage('Account image updated successfully', STATUS.SUCCESS, 'useAccountForm:save');
             }
+            if (quiet)
+                leaveEmptyPanel();
         }
         catch (err) {
             engineTrace('accountForm: save failed', { address: derived.publicKeyTrimmed, error: err instanceof Error ? err.message : String(err) });
@@ -756,7 +779,7 @@ export function useAccountForm({ connected, activeAddress, targetAddress, initia
         // 2026-12-27 (owner: Edit Web Site Link popup): the alias and the link of the group on show, set together
         handleContactChange: (kind, change) => {
             const row = CONTACT_ROWS[kind];
-            const fields = { [row.valueField]: change.value, [row.aliasField]: change.alias, ...(row.visibilityField && change.visibility ? { [row.visibilityField]: change.visibility } : {}), ...(row.targetField && change.target ? { [row.targetField]: change.target } : {}) };
+            const fields = { [row.valueField]: change.value, [row.aliasField]: change.alias, ...(row.visibilityField && change.visibility ? { [row.visibilityField]: change.visibility } : {}) };
             if (shownRole) {
                 setRoleEdits((prev) => {
                     const key = initialAccountAddress.toLowerCase();

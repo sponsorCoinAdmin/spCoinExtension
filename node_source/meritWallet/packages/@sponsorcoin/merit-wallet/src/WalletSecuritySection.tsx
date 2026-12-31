@@ -91,7 +91,7 @@ function RevealRow({
 
   return (
     <div style={configSectionStyle.revealRow}>
-      <span style={configSectionStyle.revealTitle}>
+      <span style={configSectionStyle.revealGroupTitle}>
         {title}
         {note ? (
           <button type="button" aria-label={`About ${title}`} aria-expanded={noteOpen} title={note.heading} onClick={() => setNoteOpen((open) => !open)} style={recoveryPhraseStyle.optionInfo}>

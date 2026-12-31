@@ -2,19 +2,41 @@
 //
 // 2026-12-27 / 2026-12-28 (owner): the value of a Website, Email or Phone row: a pencil first (it opens that row's popup; drawn only where the table can be edited), then the value as its alias (the words the owner gave it, else the value
 // itself). A click on the words opens it (a website where the host shows sites, an email or phone in the mail / phone app); the pencil is the only way to change it.
+// 2026-12-30 (owner): only the pencil opens the row's popup. A click on the words opens the website itself.
 'use client';
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { accountTableStyle, WALLET_CLASS, withDefaultCursor, toneLinkStyle } from '@sponsorcoin/spcoin-common/styles';
 import { engineTrace } from '@sponsorcoin/spcoin-exchange-engine';
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { pendingApprovalMessageStore } from '../../approval/pendingApprovalMessageStore';
 import ContactDialog from '../../ContactDialog';
+import { panelPopupStore } from '../../panelPopupStore';
 import { usePlatform } from '../../platform/platform';
 import { CONTACT_ROWS, toPreviewHref, VALUE_TONE_COLOR } from './formHelpers';
-export default function ContactCell({ id, kind, alias, value, visibility, target, siteRole = 'recipient', placeholder, editable, preset, tone = 'plain', onConfirm }) {
+// 2026-12-30: saving from the popup can bring up the wallet's approval screen, which replaces this one; the popup is opened again when the row comes back
+let reopen = '';
+// 2026-12-31: the contact whose Save is running; forgotten once saved, or after this long (an approval that was refused)
+let savingFor = { key: '', at: 0 };
+const SAVING_LIMIT_MS = 120000;
+export default function ContactCell({ saved, account, id, kind, alias, value, visibility, siteRole = 'recipient', placeholder, editable, preset, tone = 'plain', onConfirm }) {
     const platform = usePlatform();
     const row = CONTACT_ROWS[kind];
-    const [open, setOpen] = useState(false);
+    const key = `${id}:${account ?? ''}`;
+    const [open, setOpen] = useState(() => reopen === key && panelPopupStore.saveState() !== 'failed');
+    const line = React.useRef(null);
+    // the account address arrives after the row is first drawn, so the reopening is checked again when it does
+    React.useEffect(() => { if (reopen === key)
+        setOpen(true); }, [key]);
     const [hovering, setHovering] = useState(false);
+    // the account holds what the popup sent: the save is over
+    const [, redraw] = useState(0);
+    const isStored = !!saved && saved.alias.trim() === alias.trim() && saved.value.trim() === value.trim() && (saved.visibility ?? '') === (visibility ?? '');
+    React.useEffect(() => { if (savingFor.key === key && isStored) {
+        savingFor = { key: '', at: savingFor.at };
+        redraw((n) => n + 1);
+    } });
+    React.useEffect(() => { if (savingFor.key !== key)
+        return undefined; const timer = setTimeout(() => redraw((n) => n + 1), SAVING_LIMIT_MS); return () => clearTimeout(timer); });
     const trimmed = value.trim();
     const href = kind === 'phone' ? (trimmed ? `tel:${trimmed.replace(/\s*x\s*\d+$/i, '').replace(/[^0-9+]/g, '')}${/x\s*(\d+)$/i.exec(trimmed)?.[1] ? `;ext=${/x\s*(\d+)$/i.exec(trimmed)[1]}` : ''}` : null) : toPreviewHref(kind, value);
     const shown = alias.trim() || trimmed;
@@ -22,8 +44,22 @@ export default function ContactCell({ id, kind, alias, value, visibility, target
     const isPrivate = !!row.visibilityField && visibility !== 'public' && !!trimmed;
     const [revealed, setRevealed] = useState(false);
     const concealed = isPrivate && (!editable || !revealed);
-    const label = isPrivate && !editable ? 'Private' : concealed ? 'Private: click to show' : shown;
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { style: accountTableStyle.inputLine, children: [editable ? (_jsx("button", { type: "button", id: `${id}_EDIT`, title: row.title, "aria-label": row.title, onClick: () => setOpen(true), style: accountTableStyle.copyButton, children: '\u270E' })) : null, _jsx("div", { id: id, className: WALLET_CLASS.editable(!!editable), style: withDefaultCursor(accountTableStyle.input({ wrap: true, link: !!(href && !concealed && hovering) })), children: _jsx("span", { role: href && !concealed ? 'link' : undefined, title: concealed ? (editable ? 'Private: click to show' : 'Private') : href ? value : placeholder, style: toneLinkStyle(VALUE_TONE_COLOR[tone], !!((href && !concealed) || (isPrivate && editable))), onMouseEnter: () => setHovering(true), onMouseLeave: () => setHovering(false), onClick: () => {
+    const label = isPrivate && !editable ? 'Hidden' : concealed ? 'Hidden: click to show' : shown;
+    // a website opens where the host shows sites: the web app's own site tab when the wallet is inside it, a browser tab otherwise
+    const openWebsite = (link) => {
+        if (!platform.openSite) {
+            platform.openUrl(link);
+            return;
+        }
+        // 2026-12-28 (owner: it takes long to open under Recipient Site): a timer in the Ladybug log, from this click until the Recipient Site page says the site is shown
+        const clickedAt = performance.now();
+        engineTrace('website: open requested', { href: link });
+        platform.onSiteLoaded?.((info) => engineTrace('website: shown in the app', { ms: Math.round(performance.now() - clickedAt), pageMs: info.msToLoad, url: info.url }));
+        platform.openSite(link, { role: siteRole });
+    };
+    const close = () => { reopen = ''; setOpen(false); };
+    const roleName = siteRole === 'sponsor' ? 'Sponsor' : siteRole === 'agent' ? 'Agent' : 'Recipient';
+    return (_jsxs(_Fragment, { children: [_jsxs("div", { ref: line, style: accountTableStyle.inputLine, children: [editable ? (_jsx("button", { type: "button", id: `${id}_EDIT`, title: row.title, "aria-label": row.title, onClick: () => setOpen(true), style: accountTableStyle.copyButton, children: '\u270E' })) : null, _jsx("div", { id: id, className: WALLET_CLASS.editable(!!editable), style: withDefaultCursor(accountTableStyle.input({ wrap: true, link: !!(href && !concealed && hovering) })), children: _jsx("span", { role: href && !concealed ? 'link' : undefined, title: concealed ? (editable ? 'Hidden: click to show' : 'Hidden') : href ? value : placeholder, style: toneLinkStyle(VALUE_TONE_COLOR[tone], !!((href && !concealed) || (isPrivate && editable))), onMouseEnter: () => setHovering(true), onMouseLeave: () => setHovering(false), onClick: () => {
                                 if (isPrivate && !editable)
                                     return;
                                 if (isPrivate && !revealed) {
@@ -32,21 +68,41 @@ export default function ContactCell({ id, kind, alias, value, visibility, target
                                 }
                                 if (!href)
                                     return;
-                                if (kind === 'website') {
-                                    // a website opens where the host shows sites (the web app's own page; a new window elsewhere)
-                                    if (target !== 'tab' && platform.openSite) {
-                                        // 2026-12-28 (owner: it takes long to open under Recipient Site): a timer in the Ladybug log, from this click until the Recipient Site page says the site is shown
-                                        const clickedAt = performance.now();
-                                        engineTrace('website: App requested', { href });
-                                        platform.onSiteLoaded?.((info) => engineTrace('website: App shown', { ms: Math.round(performance.now() - clickedAt), pageMs: info.msToLoad, url: info.url }));
-                                        platform.openSite(href, { sameTab: true, role: siteRole });
-                                    }
-                                    else if (platform.openSite)
-                                        platform.openSite(href, { role: siteRole });
-                                    else
-                                        platform.openUrl(href);
-                                }
+                                if (kind === 'website')
+                                    openWebsite(href);
                                 else
                                     platform.openUrl(href, { sameTab: true });
-                            }, children: label || placeholder }) })] }), open ? _jsx(ContactDialog, { kind: kind, alias: !alias.trim() && !trimmed && preset ? preset.alias : alias, value: !trimmed && preset ? preset.value : value, visibility: visibility, target: target, preset: preset, onConfirm: (change) => { setOpen(false); onConfirm(change); }, onClose: () => setOpen(false) }) : null] }));
+                            }, children: label || placeholder }) })] }), open ? _jsx(ContactDialog, { kind: kind, alias: !alias.trim() && !trimmed && preset ? preset.alias : alias, value: !trimmed && preset ? preset.value : value, visibility: visibility, preset: preset, saved: saved, typeName: roleName, account: account, saving: savingFor.key === key && panelPopupStore.saveState() === 'running', heading: kind === 'website' ? `Edit ${roleName} Web Site` : undefined, onCreate: kind === 'website' && editable && account && platform.openBuilder ? () => platform.openBuilder(account, roleName) : undefined, onConfirm: (change) => { close(); onConfirm(change); }, onOpen: kind === 'website' ? (link) => { const to = toPreviewHref(kind, link); if (to)
+                    openWebsite(to); } : undefined, onSave: (change) => {
+                    // the popup leaves the screen while the account saves, and is opened again when the row comes back from the approval
+                    reopen = key;
+                    savingFor = { key, at: Date.now() };
+                    panelPopupStore.startSave();
+                    setOpen(false);
+                    onConfirm(change);
+                    // the account form saves what it holds, once it holds the change
+                    const form = line.current?.closest('form');
+                    setTimeout(() => form?.requestSubmit(), 50);
+                    // 2026-12-31 (owner: saving does not leave the popup): with no approval screen the row stays, so the popup is brought back here
+                    // The approval can come up a moment later and hide the popup, so it is looked after until the account holds the change
+                    const back = () => {
+                        if (reopen !== key || !line.current?.isConnected || Date.now() - savingFor.at > SAVING_LIMIT_MS)
+                            return;
+                        // refused or failed: the message saying why stays on the screen
+                        if (panelPopupStore.saveState() === 'failed') {
+                            close();
+                            return;
+                        }
+                        const asking = !!pendingApprovalMessageStore.getSnapshot();
+                        setOpen(!asking);
+                        if (asking || panelPopupStore.saveState() === 'running')
+                            setTimeout(back, 300);
+                    };
+                    setTimeout(back, 300);
+                }, 
+                // hidden by the approval while saving: not closed by the person, so it is still to come back
+                onClose: () => { if (panelPopupStore.saveState() === 'running')
+                    setOpen(false);
+                else
+                    close(); } }, saved ? JSON.stringify(saved) : '') : null] }));
 }

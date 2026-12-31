@@ -36,6 +36,8 @@ export interface SendTabPanelProps {
   recipientSymbol?: string;
   recipientAddress?: string;
   recipientIcon?: React.ReactNode;
+  /** the type of the picture the recipient pill shows: what a click on it opens */
+  recipientPickedRole?: 'sponsor' | 'recipient' | 'agent';
   /** 2026-09-22 — the "You Send" row's real, editable amount. Omit onAmountChange to leave it inert (today's original look). */
   sendAmount?: string;
   onSendAmountChange?: (value: string) => void;
@@ -80,6 +82,7 @@ export default function SendTabPanel({
   recipientSymbol,
   recipientAddress,
   recipientIcon,
+  recipientPickedRole,
   sendAmount,
   onSendAmountChange,
   onSubmit,
@@ -156,7 +159,7 @@ export default function SendTabPanel({
       />
       </PanelGate>
       <PanelGate panel={'RECIPIENT_SELECT_PANEL'}>
-      <TradeAmountRow label="Recipient" assetKind="recipient" tokenPanelId={'SEND_SELECT_RECIPIENT_DROP_DOWN'} amountTitle={amountGate({ side: 'recipient', hasRecipient: !!recipientAddress }).title} listOwnerId="sendRecipient" emptyPillLabel="Select Recipient" balanceText={recipientBalanceText} balanceTitle={recipientBalanceTitle} balanceLoading={recipientBalanceLoading} tokenIcon={recipientIcon} tokenSymbol={recipientSymbol} tokenAddress={recipientAddress} onTokenPillClick={onRecipientClick} />
+      <TradeAmountRow label="Recipient" assetKind="recipient" tokenPanelId={'SEND_SELECT_RECIPIENT_DROP_DOWN'} amountTitle={amountGate({ side: 'recipient', hasRecipient: !!recipientAddress }).title} listOwnerId="sendRecipient" emptyPillLabel="Select Recipient" balanceText={recipientBalanceText} balanceTitle={recipientBalanceTitle} balanceLoading={recipientBalanceLoading} tokenIcon={recipientIcon} tokenSymbol={recipientSymbol} tokenAddress={recipientAddress} pickedRoleOverride={recipientPickedRole} onTokenPillClick={onRecipientClick} />
       </PanelGate>
       <PanelGate panel={'SEND_BUTTON'}>
       {/* The shared SendButton (it turns into the Connect button while no account is active). */}

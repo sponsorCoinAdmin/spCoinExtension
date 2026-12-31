@@ -121,7 +121,7 @@ export default function DeleteWalletDialog({ confirmDelete, onClose, warning, ti
         <button type="button" onClick={onClose} style={popupStyle.cancelButton}>
           Cancel
         </button>
-        {footnote && <p style={dialogStyle.footnote}>{footnote}</p>}
+        {footnote && <p style={dialogStyle.message}>{footnote}</p>}
       </form>
     </div>
     </DialogPortal>

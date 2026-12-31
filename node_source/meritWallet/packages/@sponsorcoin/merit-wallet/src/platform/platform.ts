@@ -28,13 +28,14 @@ export interface MeritPlatform {
   confirm?(message: string): boolean;
   /** Open an address: in a new window by default, in the current one with `sameTab` (a mailto: link). */
   openUrl(url: string, options?: { sameTab?: boolean }): void;
-  /** 2026-12-21 (owner: a website an account lists opens in the web app's own site page, not in a new browser tab): open the website `url` an account record lists. A host with its own site viewer (the web app's Recipient Site page) shows it there; omitted, it opens in a new window like openUrl. */
-  /** `sameTab` (the "App" choice of a website row): show the site in the web app's own Recipient Site page in the window the wallet sits in, instead of a browser tab. */
-  /** the host the app's own pages are on (this page's address); absent where the wallet has none */
-  siteOrigin?(): string;
+  /** 2026-12-31 (owner): whether a site kept on our own server (under /websites) has been made. Undefined: not one of ours, or no answer. */
+  siteExists?(url: string): Promise<boolean | undefined>;
   /** calls back once when the site page says it is shown (or never, after 60 s); returns a stop function */
   onSiteLoaded?(done: (info: { msToLoad?: number; url?: string }) => void): () => void;
-  openSite?(url: string, options?: { sameTab?: boolean; /** which site page: Recipient Site, Sponsor Site or Agent Site (default recipient) */ role?: 'recipient' | 'sponsor' | 'agent' }): void;
+  /** 2026-12-30 (owner): shows the ExchangeBuilder page for an account: the web app switches to its tab, elsewhere one named browser tab is opened or brought to the front. Given only on a development machine, where that page exists. */
+  openBuilder?(address: string, type: 'Sponsor' | 'Recipient' | 'Agent'): void;
+  /** 2026-12-21 / 2026-12-30 (owner): open the website `url` an account record lists: in the web app's own site page when the wallet is used inside it, else in a browser tab. Omitted: it opens in a new window like openUrl. */
+  openSite?(url: string, options?: { /** which site page: Recipient Site, Sponsor Site or Agent Site (default recipient) */ role?: 'recipient' | 'sponsor' | 'agent' }): void;
   /** 2026-11-11: take `text` off the clipboard again (a copied private key), putting `replacement` (default empty) in its place. Clears it when it still holds `text`; when the device will not say what it holds, it is cleared anyway (a key left behind is worse than a lost copy). Rejects when the device refuses. */
   clearClipboard?(text: string, replacement?: string): Promise<void>;
   /** Hand the person a file to keep (the wallet backup): a download in a browser, a share sheet on a phone. */

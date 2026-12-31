@@ -7,13 +7,14 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import React from 'react';
 import { usePlatform } from '../platform/platform';
-import { useAccountForType } from '@sponsorcoin/spcoin-exchange-engine';
+import { useAccountForType, useHeldRecipientType } from '@sponsorcoin/spcoin-exchange-engine';
 import { AccountAvatarWithOpen, AccountSelectDropDownHosted, SponsorPanelController } from '@sponsorcoin/spcoin-panels';
 import { recipientAvatarStyle } from '@sponsorcoin/spcoin-common/styles';
 import { ConfirmPopup, noConfirmHost } from '../trade/tradeHost';
 // 2026-12-25 (owner: "You are Sponsoring" takes the same account and type as the Sponsor Recipient dropdown, so the tiger shows, not Anonymous): the avatar reads the account by address, as a recipient, exactly as the dropdown does
 function SponsoringAvatar({ account }) {
-    const shown = useAccountForType(account?.address, account?.pickedAs ?? 'recipient', account) ?? account;
+    const type = useHeldRecipientType(account);
+    const shown = useAccountForType(account?.address, type, account) ?? account;
     return _jsx(AccountAvatarWithOpen, { account: shown, mode: 'RECIPIENT_ACCOUNT', size: "SM", style: recipientAvatarStyle }); // 2026-12-26: 22 px slot, the small file the lists already hold
 }
 export default function ConnectedSponsorPanel({ host }) {

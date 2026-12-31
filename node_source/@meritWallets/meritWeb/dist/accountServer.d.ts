@@ -5,6 +5,7 @@ export interface DataSource {
     url: string;
 }
 export declare const DATA_SOURCES: readonly DataSource[];
+export declare const devPopup: () => boolean;
 /** The sources this page may choose from, in the order the Config lists them: Local and Popup only on a localhost page. */
 export declare function availableDataSources(): readonly DataSource[];
 /** This machine's own server as this page reaches it: the page's own address on the popup, localhost:3000 on the web app's page. */
@@ -22,6 +23,8 @@ export declare function subscribeDataSource(listener: () => void): () => void;
 export declare function dataSourceUrl(id: DataSourceId): string;
 /** The address of the account service in use (the chosen data source). */
 export declare function accountServiceUrl(): string;
+/** Where the dev popup reads account records: the chosen source; for this machine, the web app itself (the popup's own address answers the accounts path from its bundle). */
+export declare function popupRecordUrl(): string;
 /** The site this wallet is open on: the Popup on a localhost page, Prod (sponsorcoin.org) anywhere else. */
 export declare function activeSiteId(): DataSourceId;
 /** The sites the Update Top Tokens section can tick: Popup only on a localhost page; Local is the same server as the Popup, so it is not offered. */

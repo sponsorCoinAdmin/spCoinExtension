@@ -16,6 +16,7 @@ import { useSyncExternalStore } from 'react';
 import { useExchangeContext, stepPanelContentStore } from '@sponsorcoin/spcoin-exchange-engine';
 import { MessageAccountRow, TokenLogo } from '@sponsorcoin/spcoin-panels';
 import { MessagePanelReal } from './panels';
+import { panelPopupStore } from './panelPopupStore';
 import { pendingApprovalMessageStore } from './approval/pendingApprovalMessageStore';
 import TransactionApprovalScreen from './approval/TransactionApprovalScreen';
 /** The web app's MessageTokenRow, unchanged. */
@@ -29,6 +30,7 @@ export default function ConnectedMessagePanel({ renderAccountRow, renderTokenRow
     // than as a prop, since this component is mounted in more than one place — see that store's own
     // doc comment for why.
     const pendingApproval = useSyncExternalStore(pendingApprovalMessageStore.subscribe, pendingApprovalMessageStore.getSnapshot, pendingApprovalMessageStore.getServerSnapshot);
+    const popup = useSyncExternalStore(panelPopupStore.subscribe, panelPopupStore.getSnapshot, panelPopupStore.getServerSnapshot);
     // A step-through popup published for MESSAGE_PANEL (the Swap tab's Steps flow) replaces the normal message while it is up.
     const stepContent = useSyncExternalStore(stepPanelContentStore.subscribe, stepPanelContentStore.getSnapshot, stepPanelContentStore.getServerSnapshot);
     // A write waiting on a person (Approve / Reject, the password) always comes first: the step popup returns once it is answered.
@@ -36,6 +38,8 @@ export default function ConnectedMessagePanel({ renderAccountRow, renderTokenRow
     if (pendingApproval?.screen && !pendingApproval.requirePassword) {
         return _jsx(TransactionApprovalScreen, { info: pendingApproval.screen.info, nativeSymbol: pendingApproval.screen.nativeSymbol, busy: pendingApproval.busy, onApprove: pendingApproval.onApprove, onReject: pendingApproval.onReject });
     }
+    if (popup && !pendingApproval)
+        return _jsx("div", { ref: panelPopupStore.setSlot });
     if (stepContent && !pendingApproval)
         return _jsx("div", { style: messageRowStyle.stepContent, children: stepContent });
     return (_jsx(MessagePanelReal, { errorMessage: errorMessage, renderAccountRow: renderAccountRow ?? ((entry, i) => _jsx(MessageAccountRow, { entry: entry }, `${entry.role}-${i}`)), renderTokenRow: renderTokenRow ?? ((entry, i) => _jsx(DefaultTokenRow, { entry: entry }, `token-${i}`)), pendingApproval: pendingApproval }));

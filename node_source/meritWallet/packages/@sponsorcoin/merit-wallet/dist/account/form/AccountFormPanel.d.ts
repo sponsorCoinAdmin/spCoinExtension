@@ -70,6 +70,8 @@ interface Props {
     baselineData?: Partial<Record<string, unknown>>;
     /** 2026-12-27 / 2026-12-28 (owner): the Email, Phone and Website rows show their value as its alias with a pencil that opens the row's popup; this takes what the popup confirmed. Omitted: the rows are plain text boxes. */
     onContactChange?: (kind: ContactKind, change: ContactChange) => void;
+    /** The account is saved and editable: the Website popup opens the link, or saves. */
+    savesFromPopup?: boolean;
     /** 2026-12-10 (owner): more table groups drawn under the Update / Revert row and the footer (the account screen's Recipient and Agent groups, each with its own button rows). */
     belowButtons?: React.ReactNode;
     /** 2026-12-09 (owner): draw the footer as the last row of the table (under Update Account / Revert Changes) instead of under it. */
@@ -79,5 +81,5 @@ interface Props {
     /** The words of the second button. Default "Revert Changes"; the Add New Account screen says "Cancel". */
     revertLabel?: string;
 }
-export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, noteRows, hideActionRow, hideFields, headLabels, fieldPrefix, hideActions, optionalPlaceholders, baselineData, onContactChange, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
+export default function CreateAccountFormPanel({ idPrefix, formHeading, topRowContent, connected, publicKey, publicKeyLocked, roleTable, privateKeyRow, connectButton, footer, bare, formData, errors, descriptionTextareaRef, inputLocked, isLoading, loadingInputMessage, isSaving, isEditMode, submitLabel, hasUnsavedChanges, disableSubmit, disableRevert, isRevertNoop, errorValueDisplay, onPublicKeyChange, onPublicKeyBlur, onChange, onFieldBlur, onRevert, revertLabel, hideSaveButton, aboveHeader, noteRows, hideActionRow, hideFields, headLabels, fieldPrefix, hideActions, optionalPlaceholders, baselineData, onContactChange, savesFromPopup, belowButtons, footerInTable, lastRow, }: Props): React.JSX.Element;
 export {};

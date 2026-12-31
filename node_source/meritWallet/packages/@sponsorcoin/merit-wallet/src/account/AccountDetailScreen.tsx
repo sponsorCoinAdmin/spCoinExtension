@@ -11,7 +11,7 @@ import { accountDetailStyle, accountTableStyle, avatarControlsStyle } from '@spo
 import { addPageMapping, type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { RoleTableComponent } from '@sponsorcoin/spcoin-panels';
-import { takePendingAccountRole, subscribeAccountRole, notifyAccountType } from '@sponsorcoin/spcoin-exchange-engine';
+import { roleForAccount, takePendingAccountRole, subscribeAccountRole, notifyAccountType } from '@sponsorcoin/spcoin-exchange-engine';
 import { useAccountForm, type AccountFormHost } from './form/useAccountForm';
 import AccountFormPanel from './form/AccountFormPanel';
 import DetailScreenLayout from './DetailScreenLayout';
@@ -124,9 +124,12 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
   const roleView: AccountRoleView = roleViewState && roleViewState.address === address ? roleViewState.role : openedAs;
   useEffect(() => {
     // 2026-12-27 (owner: the elephant was a Recipient, a reload brought it back as Sponsor): the screen always settles its type for this account here, from the pending role the caller left, else the default; the report below waits for it
-    const apply = () => { const role = takePendingAccountRole(address); setRoleViewState((prev) => (role ? { address, role } : prev && prev.address === address ? prev : { address, role: openedAs })); };
-    apply();
-    return subscribeAccountRole(apply);
+    let cancelled = false;
+    const apply = () => { const role = takePendingAccountRole(address); if (role) setRoleViewState({ address, role }); return role; };
+    // 2026-12-31: with no role left by the caller, the account's own records say which it is
+    if (!apply()) void roleForAccount(address).then((role) => { if (!cancelled) setRoleViewState((prev) => (prev && prev.address === address ? prev : { address, role })); });
+    const unsubscribe = subscribeAccountRole(apply);
+    return () => { cancelled = true; unsubscribe(); };
   }, [address]);
   // 2026-12-22 (owner): the caller's setAccountType hears the type shown, on open and on every role change
   // 2026-12-27: not before the type is settled. On open this ran once with the default (Sponsor) before the pending role was read, and the Sponsor Recipient row saved that Sponsor; the real type that followed was then skipped as "unchanged" by a stale copy of the held account, so a reload came back as Sponsor.
@@ -230,6 +233,7 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
             headLabels={{ name: 'Sponsor Field', value: 'Sponsor Value' }}
             fieldPrefix="Sponsor"
             onContactChange={form.handleContactChange}
+            savesFromPopup
             baselineData={form.baselineData as unknown as Record<string, unknown>}
             optionalPlaceholders={{ name: 'Name ( Optional )', symbol: 'Symbol ( Optional )', email: 'Email ( Optional )', phone: 'Phone ( Optional )', website: 'Website ( Optional )', description: 'Description ( Optional )' }}
             belowButtons={(

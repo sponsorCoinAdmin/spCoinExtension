@@ -7,7 +7,7 @@
 import React from 'react';
 import { WALLET_CLASS, WALLET_PLACEHOLDER_CLASS, accountTableStyle, copyHover, ensureWalletPlaceholderCss, withColor } from '@sponsorcoin/spcoin-common/styles';
 import type { ContactKind, RoleMetaData, RoleMetaField, RoleRegistrationPhase } from './form/formTypes';
-import { CONTACT_ROWS, defaultWebsiteAlias, defaultWebsiteLink, siteOrigin, valueTone, VALUE_TONE_COLOR } from './form/formHelpers';
+import { CONTACT_ROWS, defaultWebsiteAlias, ownPagePath, valueTone, VALUE_TONE_COLOR } from './form/formHelpers';
 import NoteSplitCell, { type NoteCellState } from './NoteSplitCell';
 import AutoTextarea from './form/AutoTextarea';
 import ContactCell from './form/ContactCell';
@@ -117,7 +117,7 @@ export default function RoleMetaTable({ id, role, visible, identity, data, saved
                 <div style={accountTableStyle.label(zebra)}>{required && REQUIRED_LABELS[field] ? REQUIRED_LABELS[field] : label}</div>
                 <div className={WALLET_CLASS.editCell} style={accountTableStyle.value(zebra)}>
                   {contactKind && onContactChange ? (
-                    <ContactCell id={`${id}_${field}`} siteRole={role === 'Agent' ? 'agent' : 'recipient'} kind={contactKind} alias={data[CONTACT_ROWS[contactKind].aliasField] ?? ''} value={data[contactKind] ?? ''} visibility={CONTACT_ROWS[contactKind].visibilityField ? data[CONTACT_ROWS[contactKind].visibilityField!] : undefined} target={CONTACT_ROWS[contactKind].targetField ? data[CONTACT_ROWS[contactKind].targetField!] : undefined} placeholder={placeholder} tone={tone} editable={!readOnly} preset={contactKind === 'website' ? { alias: defaultWebsiteAlias(data.symbol || identity.symbol || '', data.name || identity.name || ''), value: defaultWebsiteLink(siteOrigin(platform), identity.address, role === 'Agent' ? 'agent' : 'recipient') } : undefined} onConfirm={(change) => onContactChange(contactKind, change)} />
+                    <ContactCell account={identity.address} id={`${id}_${field}`} siteRole={role === 'Agent' ? 'agent' : 'recipient'} kind={contactKind} alias={data[CONTACT_ROWS[contactKind].aliasField] ?? ''} value={data[contactKind] ?? ''} visibility={CONTACT_ROWS[contactKind].visibilityField ? data[CONTACT_ROWS[contactKind].visibilityField!] : undefined} placeholder={placeholder} tone={tone} editable={!readOnly} preset={contactKind === 'website' ? { alias: defaultWebsiteAlias(role === 'Agent' ? 'agent' : 'recipient', data.symbol || identity.symbol || '', data.name || identity.name || ''), value: ownPagePath(identity.address, role === 'Agent' ? 'agent' : 'recipient') } : undefined} saved={savedData ? { alias: savedData[CONTACT_ROWS[contactKind].aliasField] ?? '', value: savedData[contactKind] ?? '', visibility: CONTACT_ROWS[contactKind].visibilityField ? savedData[CONTACT_ROWS[contactKind].visibilityField!] : undefined } : undefined} onConfirm={(change) => onContactChange(contactKind, change)} />
                   ) : (
                   <AutoTextarea
                     id={`${id}_${field}`}
@@ -138,7 +138,7 @@ export default function RoleMetaTable({ id, role, visible, identity, data, saved
                       if (!href || !shouldOpenLinkFromInputClick(e.currentTarget, data[field] ?? '', e)) return;
                       if (href.startsWith('mailto:')) platform.openUrl(href, { sameTab: true });
                       // a website opens where the host shows sites (the web app's own page; a new window elsewhere)
-                      else if (field === 'website' && platform.openSite) platform.openSite(href);
+                      else if (field === 'website' && platform.openSite) platform.openSite(href, { role: role === 'Agent' ? 'agent' : 'recipient' });
                       else platform.openUrl(href);
                     }}
                   />

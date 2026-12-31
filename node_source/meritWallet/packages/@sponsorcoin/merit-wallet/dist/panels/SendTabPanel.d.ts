@@ -6,6 +6,8 @@ export interface SendTabPanelProps {
     recipientSymbol?: string;
     recipientAddress?: string;
     recipientIcon?: React.ReactNode;
+    /** the type of the picture the recipient pill shows: what a click on it opens */
+    recipientPickedRole?: 'sponsor' | 'recipient' | 'agent';
     /** 2026-09-22 — the "You Send" row's real, editable amount. Omit onAmountChange to leave it inert (today's original look). */
     sendAmount?: string;
     onSendAmountChange?: (value: string) => void;
@@ -42,4 +44,4 @@ export interface SendTabPanelProps {
     onSendTokenClick?: (e: React.SyntheticEvent) => void;
     onRecipientClick?: (e: React.SyntheticEvent) => void;
 }
-export default function SendTabPanel({ sendTokenSymbol, sendTokenAddress, sendTokenIcon, recipientSymbol, recipientAddress, recipientIcon, sendAmount, onSendAmountChange, onSubmit, submitBusy, balanceText, balanceTitle, recipientBalanceText, recipientBalanceTitle, balanceLoading, recipientBalanceLoading, sendDecimals, sendBalanceRaw, sendHasRecipient, sendSymbol, onSendTokenClick, onRecipientClick, }: SendTabPanelProps): React.JSX.Element;
+export default function SendTabPanel({ sendTokenSymbol, sendTokenAddress, sendTokenIcon, recipientSymbol, recipientAddress, recipientIcon, recipientPickedRole, sendAmount, onSendAmountChange, onSubmit, submitBusy, balanceText, balanceTitle, recipientBalanceText, recipientBalanceTitle, balanceLoading, recipientBalanceLoading, sendDecimals, sendBalanceRaw, sendHasRecipient, sendSymbol, onSendTokenClick, onRecipientClick, }: SendTabPanelProps): React.JSX.Element;

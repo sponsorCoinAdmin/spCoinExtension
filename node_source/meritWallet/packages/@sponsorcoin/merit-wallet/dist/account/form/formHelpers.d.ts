@@ -20,7 +20,6 @@ export declare const CONTACT_ROWS: Record<ContactKind, {
     valueField: 'website' | 'email' | 'phone';
     aliasField: 'websiteAlias' | 'emailAlias' | 'phoneAlias';
     visibilityField?: 'emailVisibility' | 'phoneVisibility';
-    targetField?: 'websiteTarget';
     title: string;
     aliasLabel: string;
     valueLabel: string;
@@ -72,16 +71,12 @@ export { withCacheBust } from '@sponsorcoin/spcoin-exchange-engine';
 export declare function isValidEmail(value: string): boolean;
 /** 2026-12-21 (owner): a website kept as a path on the app itself (the page shown while an account has no site of its own: /websites/missing/index.html?siteKey=...), so it opens on whichever host the app runs on, local or sponsorcoin.org. */
 export declare function isAppSitePath(value: string): boolean;
-/** 2026-12-27 (owner): the words a website link is shown as, and the link a Recipient starts with: its own page on this app (the missing-site page, reached through the Recipient Site tab). `origin` is the host the app runs on. */
-export declare function defaultWebsiteAlias(symbol: string, name: string): string;
-/** The host the app's own pages are on: this page's address, or sponsorcoin.org where the wallet has no web address of its own (an extension page). */
-export declare function siteOrigin(platform: {
-    siteOrigin?(): string;
-}): string;
+/** 2026-12-27 / 2026-12-30 (owner): the words a website link is shown as, "<type>: <symbol>: <name>". */
+export declare function defaultWebsiteAlias(role: SiteRole, symbol: string, name: string): string;
 /** 2026-12-28 (owner): each kind of account has its own site tab: Recipient Site, Sponsor Site, Agent Site. */
 export type SiteRole = 'recipient' | 'sponsor' | 'agent';
-export declare const SITE_PATH: Record<SiteRole, string>;
-export declare function defaultWebsiteLink(origin: string, address: string, role?: SiteRole): string;
+/** 2026-12-30 (owner): each kind of account keeps its own page, where ExchangeBuilder saves it: /websites/accounts/<role>s/<address> (2026-12-31: the folder; index.html goes without saying). "Set default" fills it in; until the page is built the web app answers it with the "Not Found" page. */
+export declare function ownPagePath(address: string, role: SiteRole): string;
 export declare function isValidWebsite(value: string): boolean;
 export declare function toPreviewHref(field: keyof AccountFormData, rawValue: string): string | null;
 export declare function getAbsoluteFieldError(field: AccountFormField, rawValue: string): string | null;

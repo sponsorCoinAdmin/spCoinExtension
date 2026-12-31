@@ -17,6 +17,7 @@ import type { MessageAccountEntry, MessageTokenEntry } from '@sponsorcoin/spcoin
 import { useExchangeContext, stepPanelContentStore } from '@sponsorcoin/spcoin-exchange-engine';
 import { MessageAccountRow, TokenLogo } from '@sponsorcoin/spcoin-panels';
 import { MessagePanelReal } from './panels';
+import { panelPopupStore } from './panelPopupStore';
 import { pendingApprovalMessageStore } from './approval/pendingApprovalMessageStore';
 import TransactionApprovalScreen from './approval/TransactionApprovalScreen';
 
@@ -52,6 +53,7 @@ export default function ConnectedMessagePanel({ renderAccountRow, renderTokenRow
     pendingApprovalMessageStore.getSnapshot,
     pendingApprovalMessageStore.getServerSnapshot,
   );
+  const popup = useSyncExternalStore(panelPopupStore.subscribe, panelPopupStore.getSnapshot, panelPopupStore.getServerSnapshot);
   // A step-through popup published for MESSAGE_PANEL (the Swap tab's Steps flow) replaces the normal message while it is up.
   const stepContent = useSyncExternalStore(stepPanelContentStore.subscribe, stepPanelContentStore.getSnapshot, stepPanelContentStore.getServerSnapshot);
   // A write waiting on a person (Approve / Reject, the password) always comes first: the step popup returns once it is answered.
@@ -59,6 +61,7 @@ export default function ConnectedMessagePanel({ renderAccountRow, renderTokenRow
   if (pendingApproval?.screen && !pendingApproval.requirePassword) {
     return <TransactionApprovalScreen info={pendingApproval.screen.info} nativeSymbol={pendingApproval.screen.nativeSymbol} busy={pendingApproval.busy} onApprove={pendingApproval.onApprove} onReject={pendingApproval.onReject} />;
   }
+  if (popup && !pendingApproval) return <div ref={panelPopupStore.setSlot} />;
   if (stepContent && !pendingApproval) return <div style={messageRowStyle.stepContent}>{stepContent as React.ReactNode}</div>;
   return (
     <MessagePanelReal

@@ -85,7 +85,7 @@ export default function PhraseFreeSettings({ api, credentials }: { api: WalletSe
   const button = (id: string, text: string, onClick: () => void, off = false) => <button type="button" id={id} disabled={off} style={formKitStyle.primaryDim(off)} onClick={onClick}>{text}</button>;
   return (
     <div id="WALLET_PHRASE_FREE_SETTINGS" style={configSectionStyle.revealGroup}>
-      <span style={configSectionStyle.revealTitle}>Recover without the seed phrase</span>
+      <span style={configSectionStyle.revealGroupTitle}>Recover without the seed phrase</span>
       <span style={configSectionStyle.hint}>Optional, and off by default. If the password AND the seed phrase are both lost, TWO of your other methods together can still recover the wallet. It is weaker than the phrase route: anyone who gets both of those methods could open your wallet.</span>
       {on ? (
         <>

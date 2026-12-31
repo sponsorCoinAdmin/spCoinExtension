@@ -4,12 +4,12 @@
 // This is the extension's src/bundledFeeds.ts as a function of the snapshot, so the wallet never asks a hosted app for anything: the feeds answer from the snapshot first (bundledFirst, hostedAllowed false) and the engine's network helpers read the same data.
 // The snapshot is a parameter, not an import, so this package stays small and a host can supply a newer one. Call it once before the wallet mounts (registering twice is harmless).
 import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-feeds/shared';
-import { DATA_SOURCES, dataSourceUrl, readDataSourceId } from './accountServer';
+import { DATA_SOURCES, dataSourceUrl, devPopup, popupRecordUrl, readDataSourceId } from './accountServer';
 import { createSpCoinDirectory } from './spCoinDirectory';
 import { remoteActive, remoteFirst, type Handler } from './remoteTokens';
 import { createAccountsApi, createBundledAccountsStore, createBundledTokensStore, createTokensApi } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import { invalidateTokenListCache, loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerBundledActiveSpCoin, registerNetworkData, registerSpCoinAddress, resolveSpCoinDiskChainId } from '@sponsorcoin/spcoin-exchange-engine';
+import { invalidateTokenListCache, loadSpCoinDeploymentMap, registerBundledFeeds as registerEngineBundledFeeds, registerLocalApi, registerBundledActiveSpCoin, registerNetworkData, registerSpCoinAddress, resolveSpCoinDiskChainId, setRecordServer } from '@sponsorcoin/spcoin-exchange-engine';
 
 export type BrowserDataSnapshot = Record<string, unknown>;
 
@@ -90,6 +90,8 @@ export function registerBrowserData(data: BrowserDataSnapshot): void {
     defaultSettings: defaultSettings as never,
     configuredNetworks: configured as unknown[],
   });
+
+  if (devPopup()) setRecordServer(popupRecordUrl);
 
   // the token lists come from the same handler the web app serves at /api/spCoin/tokens, run in this page over the snapshot
   const store = createBundledTokensStore(data, { supportedChainIds: () => configured.map((n) => n.chainId), diskChainId: (chainId) => resolveSpCoinDiskChainId(chainId) });

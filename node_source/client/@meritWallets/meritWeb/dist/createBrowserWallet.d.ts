@@ -17,6 +17,8 @@ export interface BrowserWalletOptions {
     sessionStore?: VaultSessionStore;
     /** Lock after this long without activity. Default 15 minutes. */
     autoLockMs?: number;
+    /** Signers besides this browser's own vault (MetaMask, the Merit extension, a Ledger, a Trezor). Default: all of them in a browser, none outside one. */
+    externalSigners?: readonly Authenticator[];
 }
 export declare const BROWSER_AUTO_LOCK_MS: number;
 export interface BrowserOnboarding {

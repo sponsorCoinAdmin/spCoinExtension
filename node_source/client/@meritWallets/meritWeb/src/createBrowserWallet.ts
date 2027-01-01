@@ -8,6 +8,7 @@
 import { createAuthenticatorRegistry, createIndexedDbVaultStorage, createLocalVaultParts, createWebAttemptsStore, createVaultAuthenticator, createWallet, createRecoveryCode, createWebSessionStore, type Authenticator, type LocalVaultParts, type VaultCapability, type Wallet } from '@sponsorcoin/merit-wallet';
 import { ApprovalController, type VaultSessionStore, type VaultStorage } from '@sponsorcoin/merit-wallet/vault';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
+import { createExternalSigners, routeSigning } from './externalSigners';
 
 export interface BrowserChain {
   chainId: number;
@@ -27,6 +28,8 @@ export interface BrowserWalletOptions {
   sessionStore?: VaultSessionStore;
   /** Lock after this long without activity. Default 15 minutes. */
   autoLockMs?: number;
+  /** Signers besides this browser's own vault (MetaMask, the Merit extension, a Ledger, a Trezor). Default: all of them in a browser, none outside one. */
+  externalSigners?: readonly Authenticator[];
 }
 
 export const BROWSER_AUTO_LOCK_MS = 15 * 60_000;
@@ -105,7 +108,13 @@ export function createBrowserWallet(options: BrowserWalletOptions): BrowserWalle
   };
   const registry = createAuthenticatorRegistry();
   registry.register(authenticator);
+  for (const signer of options.externalSigners ?? (typeof window === 'undefined' ? [] : createExternalSigners(chains))) registry.register(signer);
   const wallet = createWallet({ registry, appDefault: () => 'browserVault' });
+  const holdsHere = (address: string) => { try { return parts.vault.accounts().some((row) => row.address.toLowerCase() === address.toLowerCase()); } catch { return false; } };
+  const signing = routeSigning(authenticator, (address) => {
+    const id = holdsHere(address) ? undefined : wallet.backendIdFor(address);
+    return id ? registry.get(id) : undefined;
+  });
 
   let restored: Promise<boolean> | undefined;
   const { vault } = parts;
@@ -113,7 +122,7 @@ export function createBrowserWallet(options: BrowserWalletOptions): BrowserWalle
     chains,
     vault,
     parts,
-    authenticator,
+    authenticator: signing,
     wallet,
     approvals,
     announceAccountsChanged: announceAccounts,

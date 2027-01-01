@@ -11,7 +11,7 @@ import DataSourcePanel from './DataSourcePanel';
 import { loadResourceBundle } from './resourceBundle';
 import { walletFrameClassName, walletFrameStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useWalletRefresh, MeritWalletType, accountDetailHostFromProfile, signInForToken, ensureAbsoluteAssetURL, MeritWalletHostView, createSecuritySetup, createBalanceReader, domPlatform, meritDebug } from '@sponsorcoin/merit-wallet';
-import { DisplaySizePanel, DisplayScaleProvider } from '@sponsorcoin/spcoin-panels';
+import { DisplaySizePanel, DisplayScaleProvider, walletListedStore } from '@sponsorcoin/spcoin-panels';
 import { DISPLAY_PERCENT_MAX, DISPLAY_PERCENT_MIN, useDisplayScale } from './displayScale';
 import { zoomProbe } from './zoomProbe';
 import { claimBrowserStorage } from './claimBrowserStorage';
@@ -29,6 +29,23 @@ import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData } from './registerBrowserData';
 import { createBrowserWallet } from './createBrowserWallet';
 import { STATIC_MERIT_LOGIN_ART_URL } from '@sponsorcoin/spcoin-feeds/shared';
+/** The active account when another wallet holds it (MetaMask, a hardware wallet): remembered on this device, an address only. */
+const EXTERNAL_ACTIVE_KEY = 'merit-browser-external-active';
+const externalActive = () => { try {
+    return window.localStorage.getItem(EXTERNAL_ACTIVE_KEY) ?? undefined;
+}
+catch {
+    return undefined;
+} };
+const setExternalActive = (address) => {
+    try {
+        if (address)
+            window.localStorage.setItem(EXTERNAL_ACTIVE_KEY, address);
+        else
+            window.localStorage.removeItem(EXTERNAL_ACTIVE_KEY);
+    }
+    catch { /* kept for this page life only */ }
+};
 /** 2026-11-20: inside the providers, the engine's app chain follows the wallet's chain pick (the Swap tab and the engine's clients read the app chain). Only when the pick changes, so the engine's own mapping of a chain (a Base fork) is not fought. */
 function ChainFollower({ chainId }) {
     const [, setAppChainId] = useAppChainId();
@@ -91,7 +108,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
         setPhraseFreeMethods((await core.vault.phraseFreeRecoveryMethods?.().catch(() => [])) ?? []);
         setRecoveryStatus(await core.vault.recoveryStatus().catch(() => ({ vaultVersion: null, recoveryMethodTypes: [] })));
         try {
-            setAddress(core.vault.isUnlocked() ? core.vault.activeAddress() ?? core.vault.accounts()[0]?.address : undefined);
+            setAddress(core.vault.isUnlocked() ? externalActive() ?? core.vault.activeAddress() ?? core.vault.accounts()[0]?.address : undefined);
         }
         catch {
             setAddress(undefined);
@@ -258,13 +275,19 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     }, []);
     const approverHost = useMemo(() => ({
         nativeWalletId: 'browserVault',
+        // this wallet's own group is on the account page only while "Merit (Web App)" is checked on the wallet list
+        nativeListedAs: 'merit',
         describeAccount,
         platform: 'web',
         setActiveAccount: async (picked) => {
-            await core.vault.setActive(picked); // the vault remembers the choice across reloads
+            // an account another wallet holds is not the vault's to remember: it is kept beside it
+            const ours = core.vault.accounts().some((row) => row.address.toLowerCase() === picked.toLowerCase());
+            setExternalActive(ours ? undefined : picked);
+            if (ours)
+                await core.vault.setActive(picked); // the vault remembers the choice across reloads
             setAddress(picked);
         },
-        clearActiveAccount: () => setAddress(undefined),
+        clearActiveAccount: () => { setExternalActive(undefined); setAddress(undefined); },
         setActiveAuthenticator: (picked, id) => core.wallet.setActiveAuthenticator(picked, id),
     }), [core, describeAccount, profilesVersion]);
     // the Rewards tab and the Sponsor tab's staking list: contract reads over the page's RPC, claims and un-stakes through the approval queue
@@ -324,6 +347,8 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
                 await core.onboarding.recoverBackup(file, methods, newPassword);
             },
             onDone: () => {
+                // a new wallet starts with its own row ("Merit (Web App)") checked, so its accounts are on the account page
+                walletListedStore.set('merit', true);
                 setSetupOpen(false);
                 void refresh();
             },

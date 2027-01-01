@@ -12,6 +12,7 @@ import { resolveWalletType } from './walletType';
 import { disableBrowserZoom } from './disableBrowserZoom';
 import { closeWallet } from './closeWindow';
 import CloseConfirm from './CloseConfirm';
+import { inPageHost } from './inPage';
 import { bootstrapPanelVisibility } from '@sponsorcoin/spcoin-exchange-engine';
 import { mountPiecesFromInjectables, type MeritWebInjectables } from './injectables';
 
@@ -45,9 +46,10 @@ function ClosableWallet({ close, children }: { close: (() => void) | undefined; 
 
 export function mountMeritWeb({ element, core, snapshot, injectables, walletType, platform, onClose, configTestAccountsContent, configTestSitesContent }: MountMeritWebOptions): void {
   // 2026-11-25 (owner): no browser pinch zoom; the wallet's own pinch (Display Size, Meta Table Size) still works
-  disableBrowserZoom();
-  // the page is the wallet here, so the colour around it follows the theme
-  startWalletTheme(true);
+  const inPage = inPageHost();
+  if (!inPage) disableBrowserZoom();
+  // when the page is the wallet, the colour around it follows the theme
+  startWalletTheme(!inPage);
   // 2026-12-10 (owner: the Trading Engines boxes in Config were not remembered): which panels are open (the engine checkboxes among them) is saved under its own key and read back BEFORE the first render, the way the extension's sidepanel does and the web app's providers do. Nothing wired it for the browser wallet, so every reload started from the defaults.
   bootstrapPanelVisibility();
   // 2026-11-26 (owner: "just do your best estimate and open once, stop the flashing"): a window opened from Config -> Test Sites is NOT resized, hidden or measured. It only tells the opener where it landed (rq = the width the opener asked window.open for), so the opener's estimate for the next window gets better.
@@ -68,9 +70,11 @@ export function mountMeritWeb({ element, core, snapshot, injectables, walletType
   }
   const injected = mountPiecesFromInjectables(injectables);
   const type = MeritWalletType[resolveWalletType(walletType ?? injected.walletType) as keyof typeof MeritWalletType];
-  const platformOptions = injected.platform || platform ? { ...injected.platform, ...platform } : undefined;
+  // in a page, dialogs stay inside the wallet's own box
+  const platformOptions = injected.platform || platform || inPage ? { ...(inPage ? { portalContainer: () => inPage } : {}), ...injected.platform, ...platform } : undefined;
   const merged = platformOptions ? ({ ...domPlatform, ...platformOptions } as MeritPlatform) : undefined;
-  const close = onClose ?? injected.onClose;
+  // in a page there is no window to close: the X puts the wallet's box away until the page is loaded again
+  const close = onClose ?? injected.onClose ?? (inPage ? () => { inPage.style.display = 'none'; } : undefined);
   // the wallet fills its window, side to side and top to bottom, with square corners: the holding container is the one that rounds them
   createRoot(element).render(
     <div style={{ height: '100%' }}>

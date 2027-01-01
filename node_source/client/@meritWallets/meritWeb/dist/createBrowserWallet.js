@@ -8,6 +8,7 @@
 import { createAuthenticatorRegistry, createIndexedDbVaultStorage, createLocalVaultParts, createWebAttemptsStore, createVaultAuthenticator, createWallet, createRecoveryCode, createWebSessionStore } from '@sponsorcoin/merit-wallet';
 import { ApprovalController } from '@sponsorcoin/merit-wallet/vault';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
+import { createExternalSigners, routeSigning } from './externalSigners';
 export const BROWSER_AUTO_LOCK_MS = 15 * 60000;
 export function createBrowserWallet(options) {
     if (!options.chains?.length)
@@ -60,14 +61,26 @@ export function createBrowserWallet(options) {
     };
     const registry = createAuthenticatorRegistry();
     registry.register(authenticator);
+    for (const signer of options.externalSigners ?? (typeof window === 'undefined' ? [] : createExternalSigners(chains)))
+        registry.register(signer);
     const wallet = createWallet({ registry, appDefault: () => 'browserVault' });
+    const holdsHere = (address) => { try {
+        return parts.vault.accounts().some((row) => row.address.toLowerCase() === address.toLowerCase());
+    }
+    catch {
+        return false;
+    } };
+    const signing = routeSigning(authenticator, (address) => {
+        const id = holdsHere(address) ? undefined : wallet.backendIdFor(address);
+        return id ? registry.get(id) : undefined;
+    });
     let restored;
     const { vault } = parts;
     return {
         chains,
         vault,
         parts,
-        authenticator,
+        authenticator: signing,
         wallet,
         approvals,
         announceAccountsChanged: announceAccounts,

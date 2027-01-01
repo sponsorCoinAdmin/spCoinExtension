@@ -4,6 +4,7 @@
 // so a phone shows it small. The size is a percentage kept in this browser (each person sets their own) and applied to the whole page with CSS zoom, which the wallet's width-filling layout follows without breaking.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { browserZoomCompensation } from '@sponsorcoin/merit-wallet';
+import { inPageHost } from './inPage';
 const KEY = 'merit.displayScale.v3';
 const V2_KEY = 'merit.displayScale.v2';
 const OLD_KEY = 'merit.displayScale.v1';
@@ -57,6 +58,9 @@ function save(percent) {
 }
 /** Scale the whole page (100 = the base size, DISPLAY_BASE_FACTOR of the size the wallet was drawn at). */
 export function applyDisplayPercent(percent) {
+    // drawn inside another page: the page is not ours to zoom
+    if (inPageHost())
+        return;
     // 2026-11-26 (owner): times the browser-zoom compensation, so a window looks the same size as the extension whatever its browser zoom (see merit-wallet walletFrameScale.tsx)
     document.documentElement.style.zoom = String((percent / 100) * DISPLAY_BASE_FACTOR * browserZoomCompensation());
     // 2026-11-28 (owner: on the iPhone the panels scaled but the text stayed the same size; the iPhone's own debug dump settled the cause): in iOS Safari a text-size-adjust of 100% or none makes the text IGNORE the CSS zoom while the boxes follow it, and auto lets the text follow. Tailwind's base styles set 100% on the page, so it is set back to auto here.

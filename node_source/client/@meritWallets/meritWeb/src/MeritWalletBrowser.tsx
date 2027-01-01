@@ -12,7 +12,7 @@ import DataSourcePanel from './DataSourcePanel';
 import { loadResourceBundle } from './resourceBundle';
 import { walletFrameClassName, walletFrameStyle } from '@sponsorcoin/spcoin-common/styles';
 import { useWalletRefresh, MeritWalletType, type MeritPlatform, accountDetailHostFromProfile, signInForToken, ensureAbsoluteAssetURL, type AddAccountHost, MeritWalletHostView, createSecuritySetup, type SecuritySetupHost, createBalanceReader, domPlatform, meritDebug, type BalanceClient, type StakeConfirmHostState, type TradeHost, type WalletSessionHost } from '@sponsorcoin/merit-wallet';
-import { DisplaySizePanel, DisplayScaleProvider } from '@sponsorcoin/spcoin-panels';
+import { DisplaySizePanel, DisplayScaleProvider, walletListedStore } from '@sponsorcoin/spcoin-panels';
 import { DISPLAY_PERCENT_MAX, DISPLAY_PERCENT_MIN, useDisplayScale } from './displayScale';
 import { zoomProbe } from './zoomProbe';
 import { claimBrowserStorage } from './claimBrowserStorage';
@@ -30,6 +30,13 @@ import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData, type BrowserDataSnapshot } from './registerBrowserData';
 import { createBrowserWallet, type BrowserChain, type BrowserWallet, type BrowserWalletOptions } from './createBrowserWallet';
 import { STATIC_MERIT_LOGIN_ART_URL } from '@sponsorcoin/spcoin-feeds/shared';
+
+/** The active account when another wallet holds it (MetaMask, a hardware wallet): remembered on this device, an address only. */
+const EXTERNAL_ACTIVE_KEY = 'merit-browser-external-active';
+const externalActive = (): string | undefined => { try { return window.localStorage.getItem(EXTERNAL_ACTIVE_KEY) ?? undefined; } catch { return undefined; } };
+const setExternalActive = (address: string | undefined): void => {
+  try { if (address) window.localStorage.setItem(EXTERNAL_ACTIVE_KEY, address); else window.localStorage.removeItem(EXTERNAL_ACTIVE_KEY); } catch { /* kept for this page life only */ }
+};
 
 export interface MeritWalletBrowserProps extends Omit<BrowserWalletOptions, 'chains'> {
   /** The chains the wallet works on. Ignored when `core` is given. */
@@ -121,7 +128,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
     setPhraseFreeMethods((await core.vault.phraseFreeRecoveryMethods?.().catch(() => [])) ?? []);
     setRecoveryStatus(await core.vault.recoveryStatus().catch(() => ({ vaultVersion: null, recoveryMethodTypes: [] })));
     try {
-      setAddress(core.vault.isUnlocked() ? core.vault.activeAddress() ?? core.vault.accounts()[0]?.address : undefined);
+      setAddress(core.vault.isUnlocked() ? externalActive() ?? core.vault.activeAddress() ?? core.vault.accounts()[0]?.address : undefined);
     } catch {
       setAddress(undefined);
     }
@@ -275,13 +282,18 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   const approverHost = useMemo(
     () => ({
       nativeWalletId: 'browserVault' as const,
+      // this wallet's own group is on the account page only while "Merit (Web App)" is checked on the wallet list
+      nativeListedAs: 'merit',
       describeAccount,
       platform: 'web' as const,
       setActiveAccount: async (picked: string) => {
-        await core.vault.setActive(picked); // the vault remembers the choice across reloads
+        // an account another wallet holds is not the vault's to remember: it is kept beside it
+        const ours = core.vault.accounts().some((row) => row.address.toLowerCase() === picked.toLowerCase());
+        setExternalActive(ours ? undefined : picked);
+        if (ours) await core.vault.setActive(picked); // the vault remembers the choice across reloads
         setAddress(picked);
       },
-      clearActiveAccount: () => setAddress(undefined),
+      clearActiveAccount: () => { setExternalActive(undefined); setAddress(undefined); },
       setActiveAuthenticator: (picked: string, id: Parameters<typeof core.wallet.setActiveAuthenticator>[1]) => core.wallet.setActiveAuthenticator(picked, id),
     }),
     [core, describeAccount, profilesVersion],
@@ -353,6 +365,8 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
             await core.onboarding.recoverBackup(file, methods, newPassword);
           },
           onDone: () => {
+            // a new wallet starts with its own row ("Merit (Web App)") checked, so its accounts are on the account page
+            walletListedStore.set('merit', true);
             setSetupOpen(false);
             void refresh();
           },

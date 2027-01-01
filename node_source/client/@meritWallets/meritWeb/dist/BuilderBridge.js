@@ -6,6 +6,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // The changes the builder can make are 'merit-builder/panel' {panel, open} (the same open and hide the wallet's own panel tree does) and 'merit-builder/reset-panels'. It cannot unlock, sign or edit anything.
 // 2026-12-29 (owner: move the framed wallet like a popup): dragging the header sends 'merit-frame/drag' {dx, dy}; the page moves the frame and answers 'merit-frame/dragged'.
 // 2026-12-30 (owner: saving or removing an account's website needs the account's key): 'merit-frame/sign-site' {id, action, role, address, digest} is approved in the wallet and answered with 'merit-frame/site-signed'. The wallet writes the words it signs, so the page cannot have anything else signed.
+// 2027-01-01: a wallet drawn straight into a page (inPage.ts) gets the same messages; the page and the wallet share one window, which is also its own parent.
 // Rules: dev server only, only the listed parent origin, and anything that looks like a secret is blanked before it leaves.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { clearRoleRecordCache, hydrateAccountFromAddress, loadAccountRecord, setRecordServer, useAgentAccount, useRecipientAccount, useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
@@ -13,6 +14,7 @@ import { getEntryParms, getPanelParmsVersion, getStacksByName, subscribePanelPar
 import { PANEL_TREE_PROTECTED, useResetAllPanels } from '@sponsorcoin/spcoin-panels';
 import { startWalletTheme, setDeployerColors } from '@sponsorcoin/spcoin-common/styles';
 import { accountServiceUrl } from './accountServer';
+import { inPageHost } from './inPage';
 const BUILDER_ORIGINS = ['http://localhost:3000'];
 const SECRET_NAME = /password|passwd|secret|private|mnemonic|seed|phrase|masterkey|recovery|totp|otp|signature|authorization|apikey|jwt|sessionkey/i;
 function safeCopy(value) {
@@ -26,9 +28,9 @@ function naturalHeight() {
     const lift = document.createElement('style');
     // 2026-12-29 (owner: the Login picture shrank and the frame followed it down): a screen that caps itself to the frame (inline max-height) is uncapped too, so its pictures are measured at full size.
     // A panel folded shut (max-height 0) stays shut.
-    lift.textContent = 'html,body,#root,[style*="height: 100%"]{height:auto!important}[style*="height: 100%"],[style*="max-height"]:not([style*="max-height: 0px"]){max-height:none!important;transition:none!important}';
+    lift.textContent = 'html,body,#root,#merit-wallet,[style*="height: 100%"]{height:auto!important}[style*="height: 100%"],[style*="max-height"]:not([style*="max-height: 0px"]){max-height:none!important;transition:none!important}';
     document.head.appendChild(lift);
-    const height = Math.ceil((document.getElementById('root') ?? document.body).getBoundingClientRect().height);
+    const height = Math.ceil((inPageHost()?.firstElementChild ?? document.getElementById('root') ?? document.body).getBoundingClientRect().height);
     lift.remove();
     for (const [element, top] of scrolled)
         element.scrollTop = top;
@@ -68,7 +70,11 @@ function watchDrag() {
     let waiting = false;
     const down = (event) => {
         const target = event.target;
-        if (event.button !== 0 || event.clientY > DRAG_HEIGHT || target.closest('button, input, select, textarea, a, [role="button"]') || getComputedStyle(target).cursor === 'pointer')
+        const box = inPageHost();
+        if (box && !box.contains(target))
+            return;
+        const fromTop = event.clientY - (box ? box.getBoundingClientRect().top : 0);
+        if (event.button !== 0 || fromTop > DRAG_HEIGHT || target.closest('button, input, select, textarea, a, [role="button"]') || getComputedStyle(target).cursor === 'pointer')
             return;
         grab = { x: event.clientX, y: event.clientY };
         waiting = false;
@@ -83,6 +89,9 @@ function watchDrag() {
         if (!dx && !dy)
             return;
         waiting = true;
+        // a frame moves under the pointer, so the grab point stays; in a page the pointer's own position moves on
+        if (inPageHost())
+            grab = { x: event.clientX, y: event.clientY };
         window.parent.postMessage({ type: 'merit-frame/drag', dx, dy }, '*');
     };
     const up = () => { grab = null; };
@@ -108,7 +117,8 @@ function Bridge() {
     const [, setRecipient] = useRecipientAccount();
     const [, setAgent] = useAgentAccount();
     useEffect(() => {
-        const asked = new URLSearchParams(window.location.search);
+        const box = inPageHost();
+        const asked = box ? new URLSearchParams(box.dataset) : new URLSearchParams(window.location.search);
         for (const [name, set] of [['recipient', setRecipient], ['agent', setAgent]]) {
             const address = asked.get(name) ?? '';
             if (/^0x[0-9a-f]{40}$/i.test(address))
@@ -117,11 +127,11 @@ function Bridge() {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page starts
     }, []);
     // the framed page is the wallet: its body follows the theme
-    useEffect(() => startWalletTheme(true), []);
+    useEffect(() => startWalletTheme(!inPageHost()), []);
     useEffect(watchDrag, []);
     // 2026-12-30: the builder's frame (and the websites it saves, which frame the same address and never say hello) reads account records from the data server
     useEffect(() => {
-        if (window.location.hostname === '[::1]')
+        if (window.location.hostname === '[::1]' || inPageHost())
             setRecordServer(accountServiceUrl);
     }, []);
     const controls = useRef({ tree, visibility, resetAllPanels });
@@ -203,5 +213,5 @@ function Bridge() {
 }
 export default function BuilderBridge() {
     const dev = import.meta.env?.DEV;
-    return dev && typeof window !== 'undefined' && window.parent !== window ? _jsx(Bridge, {}) : null;
+    return dev && typeof window !== 'undefined' && (window.parent !== window || inPageHost()) ? _jsx(Bridge, {}) : null;
 }

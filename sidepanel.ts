@@ -15,6 +15,7 @@ import { traceFrom } from './src/debugTrace';
 import { TestAccountsSection } from '@meritWallets/meritDevSite';
 import { importVaultWallet, vaultAccountsApi, vaultOnboarding, vaultStatus, vaultTestAccountsApi } from './src/vaultScreens';
 import { MeritWalletType, ConnectChoiceRequired, connectAccount, type AuthenticatorId, estimateRewardsByMethod, claimAmountsFor, throttleRead, AuthenticationType, MeritWalletHostView, createWalletRefresh, createWalletConfig, createWalletSession, walletName, type AccountProfileHost, type AddAccountHost, type WalletSessionHost, accountDetailHostFromProfile, PasswordRequiredError, type HostTransactionResult, sendOutcomeToHostResult, type RewardsHost, type SponsorStakingHost, meritDebug, registerHostDebug, readChainTimestamp } from '@sponsorcoin/merit-wallet';
+import { walletListedStore } from '@sponsorcoin/spcoin-panels';
 import { persistedTimeoutMs } from '@sponsorcoin/merit-wallet';
 import { APP_TYPE } from '@sponsorcoin/spcoin-common';
 import { startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
@@ -91,6 +92,9 @@ import { rpcUrlForChain } from './src/chainRpc';
 import { SPOIN_STAKE_ABI } from './src/spCoinStakeAbi';
 import { executeClaimTransaction, SPOIN_CLAIM_ABI } from './src/executeClaimTransaction';
 import { installServerPictures } from './src/serverPictures';
+
+// its own box on the wallet list starts checked (a choice already made is kept), so the account page is not empty the first time
+if (walletListedStore.get().meritExtension === undefined) walletListedStore.set('meritExtension', true);
 
 // 2026-12-12 (data centralization, row C5): account avatars and chain/token logos come from the server, not from the extension's files (src/serverPictures.ts)
 installServerPictures(getServerUrl);
@@ -972,6 +976,8 @@ async function renderWallet() {
                 approverHost: {
                   // the vault of this extension IS the Merit wallet here: listed first, always connected
                   nativeWalletId: 'localVault',
+                  // this wallet is a row of its own wallet list ("Merit (Ext)"): its group is on the account page only while that box is checked
+                  nativeListedAs: 'meritExtension',
                   platform: 'extension',
                   setActiveAccount: async (address: string) => {
                     await setActiveAccountOf(address);

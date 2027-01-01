@@ -10,6 +10,7 @@
 // on the person's NEXT touch (added on a touch, so the browser keeps it); two Backs in a row with no touch between them leave the site.
 import { useCallback, useEffect, useRef } from 'react';
 import { meritDebug } from '@sponsorcoin/merit-wallet';
+import { inPageHost } from './inPage';
 
 export interface WalletNavigationState {
   canGoBack: boolean;
@@ -51,7 +52,8 @@ export function useBackButtonSync(): (state: WalletNavigationState) => void {
   }, []);
 
   const sync = useCallback(() => {
-    if (typeof window === 'undefined') return;
+    // drawn inside another page: its history is not ours
+    if (typeof window === 'undefined' || inPageHost()) return;
     const target = (nav.current.canGoBack ? Math.max(1, nav.current.depth) : 0) + HOME_GUARDS;
     if (target > armed.current) {
       if (!touchedPage()) {

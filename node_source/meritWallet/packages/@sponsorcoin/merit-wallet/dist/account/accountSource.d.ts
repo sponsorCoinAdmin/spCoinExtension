@@ -25,8 +25,6 @@ export interface AccountRemoval {
 export interface AccountSource {
     /** The wallet that holds the account when it is not this app's own ("MetaMask", "Merit (Ext)"): the Private Key row says so. */
     heldBy?: string;
-    /** 2026-11-08 (owner): the screen's title names the wallet and whether the account is its own: "MetaMask Remote Account Details", "Merit Local Account Details". */
-    title: string;
     removal?: AccountRemoval;
 }
 /**

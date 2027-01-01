@@ -1,6 +1,6 @@
 // File: test/walletPageHeaders.test.mjs
 //
-// Pins the browser wallet page's security (docs/design/accountAuthDesign.txt 14.7, item V9): the content-security policy (the web app's lib/security/walletCsp.ts, issued per request by middleware.ts) lets only scripts that carry the
+// Pins the browser wallet page's security (docs/design/accountAuthDesign.txt 14.7, item V9): the content-security policy (spcoin-server-auth walletCsp.ts, issued per request by middleware.ts) lets only scripts that carry the
 // request's NONCE run (no inline script, no third-party script), forbids framing, plug-ins, a changed base URL and forms posted elsewhere; the fixed headers (next.config.js) send no referrer and stop sniffing and framing; the middleware
 // applies the policy to the wallet page and its sub-paths only, on the request (so Next can put the nonce on its scripts) and on the response; the page is rendered per request. Run: node test/walletPageHeaders.test.mjs
 // MUTANT=unsafeInline|thirdPartyScripts|framable|noObjectBlock|nonceFixed|devEvalInProduction|policyNotOnRequest|referrerDropped run against deliberately broken copies and must report failures.
@@ -18,7 +18,7 @@ const m = process.env.MUTANT;
 const read = (rel) => fs.readFileSync(path.join(WEB, rel), 'utf8').replace(/\r\n/g, '\n');
 const swap = (text, from, to) => { assert.ok(text.includes(from), 'mutant anchor missing: ' + from); return text.replace(from, to); };
 
-let csp = read('lib/security/walletCsp.ts');
+let csp = read('node_source/spCoinServerAuth/packages/@sponsorcoin/spcoin-server-auth/src/walletCsp.ts');
 if (m === 'unsafeInline') csp = swap(csp, "'nonce-${nonce}' 'strict-dynamic'", "'nonce-${nonce}' 'unsafe-inline' 'strict-dynamic'");
 if (m === 'thirdPartyScripts') csp = swap(csp, "script-src 'self' 'nonce-", "script-src 'self' https: 'nonce-");
 if (m === 'framable') csp = swap(csp, `"frame-ancestors 'none'",`, '');

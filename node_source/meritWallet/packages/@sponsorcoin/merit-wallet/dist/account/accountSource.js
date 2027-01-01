@@ -26,7 +26,6 @@ export async function resolveAccountSource(wallet, address, activeAddress, group
             ? 'This account was imported from a private key. Removing it erases the key from this wallet. Without that key the account cannot be recovered, and all assets associated with it will be lost.'
             : 'This account is made from your Recovery Phrase. Removing it hides it here; only your Recovery Phrase can bring it back. Without the phrase, anything it holds is lost.';
         return {
-            title: 'Merit Local Account Details',
             removal: {
                 label: `Remove Wallet ${what} from ${app}`,
                 destructive: true,
@@ -63,7 +62,7 @@ export async function resolveAccountSource(wallet, address, activeAddress, group
     }
     const owner = opened ?? holders[0];
     const wallets = authenticatorName(owner);
-    const source = { heldBy: wallets, title: `${wallets} Remote Account Details` };
+    const source = { heldBy: wallets };
     const remover = (opened ? [opened] : holders).find((a) => typeof a.removeAccount === 'function');
     if (remover) {
         const name = authenticatorName(remover);

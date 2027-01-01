@@ -1,7 +1,7 @@
 // File: test/devKeystoreGate.test.mjs
 //
 // Guards docs/design/accountAuthDesign.txt 14.6 (item V6): the server keystore is a dev authenticator, and a public release must not expose a route that decrypts or uses a key held on the server. Two checks:
-//   1. lib/server/devKeystoreGate.ts: open by default (nothing changes on development machines and current deployments), closed (a 404) when SPCOIN_PUBLIC_RELEASE=1.
+//   1. spcoin-server-auth devKeystoreGate.ts: open by default (nothing changes on development machines and current deployments), closed (a 404) when SPCOIN_PUBLIC_RELEASE=1.
 //   2. EVERY exported GET / POST / PUT / DELETE handler of every app/api/spCoin/meritConnect/*/route.ts starts with the guard (a new route or a new handler that forgets it fails this test).
 // Run: node test/devKeystoreGate.test.mjs
 // MUTANT=alwaysOpen|dropGuard|guardNotFirst|dropWriteGuard|guardLacksOrigin|guardLacksDevGate run against deliberately broken copies and must report failures.
@@ -17,12 +17,12 @@ const req = createRequire(import.meta.url);
 const ts = req('typescript');
 const m = process.env.MUTANT;
 
-let gateSrc = fs.readFileSync(path.join(WEB, 'lib', 'server', 'devKeystoreGate.ts'), 'utf8');
+let gateSrc = fs.readFileSync(path.join(WEB, 'node_source', 'spCoinServerAuth', 'packages', '@sponsorcoin', 'spcoin-server-auth', 'src', 'devKeystoreGate.ts'), 'utf8');
 if (m === 'alwaysOpen') gateSrc = gateSrc.replace("return String(env.SPCOIN_PUBLIC_RELEASE ?? '').trim() !== '1';", 'return true;');
 const js = ts.transpileModule(gateSrc, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const mod = { exports: {} };
-const fakeNext = { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
-new Function('require', 'module', 'exports', js)((id) => (id === 'next/server' ? fakeNext : req(id)), mod, mod.exports);
+const fakeResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) };
+new Function('require', 'module', 'exports', 'Response', js)(req, mod, mod.exports, fakeResponse);
 const { isDevKeystoreOpen, devKeystoreClosedResponse } = mod.exports;
 
 const routesDir = path.join(WEB, 'app', 'api', 'spCoin', 'meritConnect');
@@ -58,7 +58,7 @@ for (const file of routeFiles) {
       const first = body.replace(/^\s*(\/\/[^\n]*\n\s*)*/, '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('//')).slice(0, 2).join(' ');
       assert.ok(/const devClosed = devKeystoreClosedResponse\(\);\s+if \(devClosed\) return devClosed;/.test(first), `${verb} does not start with the guard`);
     }
-    assert.ok(src.includes("from '@/lib/server/devKeystoreGate'"), 'the guard is not imported');
+    assert.ok(/import \{[^}]*\bdevKeystoreClosedResponse\b[^}]*\} from '@sponsorcoin\/spcoin-server-auth'/.test(src), 'the guard is not imported');
   });
 }
 

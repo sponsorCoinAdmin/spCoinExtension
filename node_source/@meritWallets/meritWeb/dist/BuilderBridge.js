@@ -8,7 +8,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // 2026-12-30 (owner: saving or removing an account's website needs the account's key): 'merit-frame/sign-site' {id, action, role, address, digest} is approved in the wallet and answered with 'merit-frame/site-signed'. The wallet writes the words it signs, so the page cannot have anything else signed.
 // Rules: dev server only, only the listed parent origin, and anything that looks like a secret is blanked before it leaves.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { clearRoleRecordCache, loadAccountRecord, setRecordServer, useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
+import { clearRoleRecordCache, hydrateAccountFromAddress, loadAccountRecord, setRecordServer, useAgentAccount, useRecipientAccount, useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
 import { getEntryParms, getPanelParmsVersion, getStacksByName, subscribePanelParms } from '@sponsorcoin/spcoin-common/panels';
 import { PANEL_TREE_PROTECTED, useResetAllPanels } from '@sponsorcoin/spcoin-panels';
 import { startWalletTheme, setDeployerColors } from '@sponsorcoin/spcoin-common/styles';
@@ -104,9 +104,26 @@ function Bridge() {
     const parent = useRef('');
     const tree = usePanelTree();
     const resetAllPanels = useResetAllPanels();
+    // 2026-12-31 (owner): a site names its accounts on the wallet's address; the Recipient and Agent are selected at the start. The Sponsor is whoever signs in, so that one is not set.
+    const [, setRecipient] = useRecipientAccount();
+    const [, setAgent] = useAgentAccount();
+    useEffect(() => {
+        const asked = new URLSearchParams(window.location.search);
+        for (const [name, set] of [['recipient', setRecipient], ['agent', setAgent]]) {
+            const address = asked.get(name) ?? '';
+            if (/^0x[0-9a-f]{40}$/i.test(address))
+                void hydrateAccountFromAddress(address).then(set);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page starts
+    }, []);
     // the framed page is the wallet: its body follows the theme
     useEffect(() => startWalletTheme(true), []);
     useEffect(watchDrag, []);
+    // 2026-12-30: the builder's frame (and the websites it saves, which frame the same address and never say hello) reads account records from the data server
+    useEffect(() => {
+        if (window.location.hostname === '[::1]')
+            setRecordServer(accountServiceUrl);
+    }, []);
     const controls = useRef({ tree, visibility, resetAllPanels });
     controls.current = { tree, visibility, resetAllPanels };
     const snapshot = useMemo(() => {
@@ -144,9 +161,13 @@ function Bridge() {
                 return;
             if (message?.type === 'merit-frame/sign-site')
                 void signSite(message, event.origin);
+            // 2026-12-30 (owner): a website is saved for the account the wallet is signed in as; the saved page asks which that is
+            if (message?.type === 'merit-frame/account?') {
+                const now = latest.current;
+                window.parent.postMessage({ type: 'merit-frame/account', address: String(now.exchangeContext?.accounts?.activeAccount?.address ?? '') }, event.origin);
+            }
             if (message?.type === 'merit-builder/hello') {
                 parent.current = event.origin;
-                setRecordServer(accountServiceUrl);
                 send();
             }
             // 2026-12-30: the builder saved or removed this account's website: read its records again

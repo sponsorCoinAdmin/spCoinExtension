@@ -13,7 +13,9 @@ const page = (hostname, port, saved) => {
   globalThis.window = { location: { hostname, port, origin: `http://${hostname}:${port}` }, localStorage: { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => void m.set(k, v) } };
 };
 
-await test('a localhost page with nothing saved reads from sponsorcoin.org', () => { page('localhost', '3101'); assert.equal(server.readDataSourceId(), 'prod'); assert.equal(server.dataSourceUrl('prod'), 'https://sponsorcoin.org'); });
+await test('a localhost page with nothing saved reads from sponsorcoin.org', () => { page('localhost', '3000'); assert.equal(server.readDataSourceId(), 'prod'); assert.equal(server.dataSourceUrl('prod'), 'https://sponsorcoin.org'); });
+// 2026-12-30 (owner): a website saved on this machine shows in the dev popup, so it reads this machine unless another source was chosen
+await test('the dev popup with nothing saved reads this machine', () => { page('localhost', '3101'); assert.equal(server.readDataSourceId(), 'popup'); });
 await test('sponsorcoin.org with nothing saved reads from sponsorcoin.org', () => { page('sponsorcoin.org', ''); assert.equal(server.readDataSourceId(), 'prod'); });
 await test('a localhost page is offered sponsorcoin.org and Localhost', () => {
   page('localhost', '3101');

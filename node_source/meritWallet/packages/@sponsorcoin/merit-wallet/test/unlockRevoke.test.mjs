@@ -1,7 +1,7 @@
 // File: test/unlockRevoke.test.mjs
 //
 // Guards docs/design/accountAuthDesign.txt section 15, item H4: locking the wallet ends the unlock tokens on the SERVER, not only in the browser. Three pieces:
-//   1. lib/server/meritUnlockSession.server.ts: a revoked token no longer returns its key (and another token is untouched).
+//   1. spcoin-wallet-key-server meritUnlockSession.server.ts: a revoked token no longer returns its key (and another token is untouched).
 //   2. components/wallet/lib/meritConnect/unlockSession.ts: clearAllCachedUnlockTokens sends every cached token to /api/spCoin/meritConnect/revoke, then forgets them.
 //   3. app/api/spCoin/meritConnect/revoke/route.ts: starts with the dev keystore gate, refuses a cross-origin request, and revokes each token it is given.
 // Run: node test/unlockRevoke.test.mjs
@@ -26,7 +26,7 @@ const compile = (src, requireFn) => {
 };
 
 // 1. the server store
-let serverSrc = read('lib', 'server', 'meritUnlockSession.server.ts');
+let serverSrc = read('node_source', 'spCoinWalletKeyServer', 'packages', '@sponsorcoin', 'spcoin-wallet-key-server', 'src', 'server', 'meritUnlockSession.server.ts');
 if (m === 'revokeIsNoop') serverSrc = serverSrc.replace('unlockStore.delete(String(token ?? \'\').trim());', '/* nothing */');
 const server = compile(serverSrc, (id) => (id === 'crypto' ? { default: req('crypto'), ...req('crypto') } : req(id)));
 const ADDR = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
@@ -49,9 +49,8 @@ const revoked = [];
 let sameOrigin = true;
 const route = compile(routeSrc, (id) => {
   if (id === 'next/server') return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
-  if (id === '@/lib/server/devKeystoreGate') return { devKeystoreClosedResponse: () => undefined };
-  if (id === '@/lib/server/spCoinAuth') return { isSameOriginRequest: () => sameOrigin };
-  if (id === '@/lib/server/meritUnlockSession.server') return { revokeUnlockToken: (t) => revoked.push(t) };
+  if (id === '@sponsorcoin/spcoin-server-auth') return { devKeystoreClosedResponse: () => undefined, isSameOriginRequest: () => sameOrigin };
+  if (id === '@sponsorcoin/spcoin-wallet-key-server/server') return { revokeUnlockToken: (t) => revoked.push(t) };
   return {};
 });
 const jsonRequest = (body) => ({ json: async () => body });

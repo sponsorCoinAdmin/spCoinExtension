@@ -47,6 +47,7 @@ import { usePeerStates } from './peer/peerConnection';
 import { WALLET_SLUG_ID } from './wallet/walletSlugs';
 import { getAddress, formatUnits } from 'viem';
 import { addPageMapping, ACTIVE_LIST_PANEL_MODES, getActiveStackName, getStacksByName, useTopPanelEntryData, setEntryData } from '@sponsorcoin/spcoin-common/panels';
+import { getEntryData } from '@sponsorcoin/spcoin-common/panels';
 import { useWalletDefaults } from './settings/useWalletDefaults';
 import WalletSettingsSection from './settings/WalletSettingsSection';
 import { NATIVE_TOKEN_ADDRESS as DEFAULT_NATIVE_TOKEN_ADDRESS, viewFor as defaultsViewFor, tradeTokenFrom } from './settings/walletDefaults';
@@ -1342,17 +1343,10 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                 setSelectedAccount(hydrated);
         }).catch(() => undefined);
     };
-    // 2026-11-08 (owner): the group of the row the details were opened from (the same address can be in two groups), and what the wallet said about it (the screen's title)
+    // 2026-11-08 (owner): the group of the row the details were opened from (the same address can be in two groups)
     const [accountDetailGroup, setAccountDetailGroup] = useState(null);
-    const [accountDetailTitle, setAccountDetailTitle] = useState(null);
-    // 2026-12-26 (owner): the panel title names the account type shown (Merit Sponsor Account Details), not "Local"
+    // 2026-12-31 (owner): the panel title is the account type shown and nothing else ("Sponsor Account Details"): no wallet name, no Local/Remote
     const shownAccountType = React.useSyncExternalStore(subscribeShownAccountType, getShownAccountType, getShownAccountType);
-    const withShownType = (title, type) => {
-        // 2026-12-31 (owner): an account this wallet does not hold is titled by the type shown too ("Recipient Account Details")
-        if (!title)
-            return `${type.charAt(0).toUpperCase()}${type.slice(1)} Account Details`;
-        return title.replace(/ Local /, ` ${type.charAt(0).toUpperCase()}${type.slice(1)} `);
-    };
     const accountDetailVisible = usePanelVisible('ACCOUNT_PANEL') && assetRadioOpen;
     // The role detail panels (an agent, a sponsor, a recipient) show the same account detail screen for the account the exchange context holds in that role.
     const agentPanelVisible = usePanelVisible('AGENT_PANEL') && assetRadioOpen;
@@ -1509,7 +1503,6 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             if (accountDetailVisibleRef.current)
                 return;
             setAccountDetailGroup(null);
-            setAccountDetailTitle(null);
         }, 60);
         return () => clearTimeout(timer);
     }, [accountDetailVisible, messageVisible]);
@@ -2554,7 +2547,6 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             ...hostForDetail,
             accountSource: hostForDetail.accountSource ?? (async (address, symbol) => {
                 const value = await resolveAccountSource(wallet, address, activeAccountAddress, accountDetailGroup ?? undefined, symbol);
-                setAccountDetailTitle(value?.title ?? null);
                 return value;
             }),
             accountBalance: hostForDetail.accountBalance ?? (fetchBalance
@@ -2576,17 +2568,33 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
             },
         }
         : hostForDetail;
+    // 2027-01-01: the account type the details show is kept with the account's stack entry; opening an account again replaces the entry, and with it the type
+    const detailEntry = useTopPanelEntryData(['ACCOUNT_PANEL', 'AGENT_PANEL', 'SPONSOR_PANEL', 'RECIPIENT_PANEL', 'STAKED_RECIPIENT_PANEL']);
+    const keptTypeProps = (address) => {
+        const shownFor = String(address ?? '').toLowerCase();
+        return {
+            keptType: detailEntry?.shownFor === shownFor ? detailEntry?.shownType : undefined,
+            onKeepType: (shownType) => {
+                const top = String(displayStackIds[displayStackIds.length - 1] ?? '');
+                // a panel opened from the header carries no data of its own, so it is given some here
+                if (!['ACCOUNT_PANEL', 'AGENT_PANEL', 'SPONSOR_PANEL', 'RECIPIENT_PANEL', 'STAKED_RECIPIENT_PANEL'].includes(top))
+                    return;
+                setEntryData(top, { ...getEntryData(top), shownFor, shownType });
+            },
+        };
+    };
     const accountDetailOverlay = !detailHost
         ? null
         : roleDetail
             ? roleDetail.account
-                ? React.createElement(AccountDetailScreen, { account: roleDetail.account, role: roleDetail.role, host: detailHost })
+                ? React.createElement(AccountDetailScreen, { account: roleDetail.account, role: roleDetail.role, host: detailHost, ...keptTypeProps(roleDetail.account.address) })
                 : React.createElement('div', { style: walletFrameStyle.roleEmpty }, roleDetail.empty)
             : accountDetailVisible && detailAddress
                 ? React.createElement(AccountDetailScreen, {
                     account: { address: detailAddress, ...(accountDetail?.address === detailAddress ? { name: accountDetail.name, symbol: accountDetail.symbol, logoURL: accountDetail.avatarSrc } : {}) },
                     role: 'ACTIVE_ACCOUNT',
                     host: detailHost,
+                    ...keptTypeProps(detailAddress),
                 })
                 // 2026-11-09 (owner: a panel open in the tree must not be blank): ACCOUNT_PANEL with no address to show (nothing picked, no active account) says so, as the role panels do
                 : accountDetailVisible
@@ -2854,7 +2862,7 @@ function MeritWalletInner({ docked = false, walletType, fullWidth = false, onClo
                                                             : meritInfoVisible
                                                                 ? 'About Merit Wallet'
                                                                 : accountDetailVisible
-                                                                    ? withShownType(accountDetailTitle, shownAccountType)
+                                                                    ? `${shownAccountType.charAt(0).toUpperCase()}${shownAccountType.slice(1)} Account Details`
                                                                     : sponsorPanelVisible && openedFromHeader
                                                                         ? 'Wallet Account'
                                                                         : tokenDetailVisible

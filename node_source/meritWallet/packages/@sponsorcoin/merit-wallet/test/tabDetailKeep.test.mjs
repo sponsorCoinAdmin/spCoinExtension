@@ -25,7 +25,7 @@ await test('a tab click leaves the detail records alone', () => {
 });
 await test('each detail record is cleared when its own panel closes', () => {
   // 2026-11-11: the account record is cleared when its panel is closed AND no message (the Remove confirmation) is up, a beat later, so backing out of the confirmation finds it still there
-  assert.match(wallet, /if \(accountDetailVisible \|\| messageVisible\) return undefined;\n\s+const timer = setTimeout\(\(\) => \{\n\s+if \(accountDetailVisibleRef\.current\) return;\n\s+setAccountDetailGroup\(null\);\n\s+setAccountDetailTitle\(null\);/);
+  assert.match(wallet, /if \(accountDetailVisible \|\| messageVisible\) return undefined;\n\s+const timer = setTimeout\(\(\) => \{\n\s+if \(accountDetailVisibleRef\.current\) return;\n\s+setAccountDetailGroup\(null\);/);
   // the token record clears only on a genuine was-open-now-closed transition (a wasVisible ref), never on "has not opened yet"
   assert.match(wallet, /const wasVisible = tokenDetailWasVisibleRef\.current;\n\s+tokenDetailWasVisibleRef\.current = tokenDetailVisible;\n\s+if \(!wasVisible \|\| tokenDetailVisible\) return;/);
   // 2026-12-15: cleared when the panel is closed (it left every stack), not when a tab switch only hides it

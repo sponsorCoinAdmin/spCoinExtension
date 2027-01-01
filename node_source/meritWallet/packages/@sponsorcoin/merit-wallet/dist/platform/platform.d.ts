@@ -28,6 +28,8 @@ export interface MeritPlatform {
     }) => void): () => void;
     /** 2026-12-30 (owner): shows the ExchangeBuilder page for an account: the web app switches to its tab, elsewhere one named browser tab is opened or brought to the front. Given only on a development machine, where that page exists. */
     openBuilder?(address: string, type: 'Sponsor' | 'Recipient' | 'Agent'): void;
+    /** 2026-12-31 (owner): makes the account's page from the standard skeleton when there is none (one already there is left as it is). False when it was not made. Given only on a development machine. */
+    createSite?(address: string, type: 'Sponsor' | 'Recipient' | 'Agent'): Promise<boolean>;
     /** 2026-12-21 / 2026-12-30 (owner): open the website `url` an account record lists: in the web app's own site page when the wallet is used inside it, else in a browser tab. Omitted: it opens in a new window like openUrl. */
     openSite?(url: string, options?: {
         role?: 'recipient' | 'sponsor' | 'agent';

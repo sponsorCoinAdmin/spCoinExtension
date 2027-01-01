@@ -31,8 +31,8 @@ await test('the guards run first and in order: dev keystore gate, same origin, r
   assert.ok(at("consumeAuthRateLimit('unlock'") < at('removeMeritWalletKeyStoreEntry(address)'));
 });
 await test('the password is checked before the entry is removed, for both key shapes; a wrong one is 401 and nothing is removed', () => {
-  // the route asks the shared check (lib/server/meritKeyStorePasswordCheck.server.ts, also used by reveal) and stops on a failure; the check covers both key shapes
-  const check = fs.readFileSync(path.join(WEB, 'lib', 'server', 'meritKeyStorePasswordCheck.server.ts'), 'utf8').replace(/\r\n/g, '\n');
+  // the route asks the shared check (spcoin-wallet-key-server meritKeyStorePasswordCheck.server.ts, also used by reveal) and stops on a failure; the check covers both key shapes
+  const check = fs.readFileSync(path.join(WEB, 'node_source', 'spCoinWalletKeyServer', 'packages', '@sponsorcoin', 'spcoin-wallet-key-server', 'src', 'server', 'meritKeyStorePasswordCheck.server.ts'), 'utf8').replace(/\r\n/g, '\n');
   assert.ok(at('checkKeyStorePassword(address, match, password, false)') < at('removeMeritWalletKeyStoreEntry(address)'));
   assert.ok(at('if (!check.ok) return reply({ ok: false, message: check.message }, check.status);') < at('removeMeritWalletKeyStoreEntry(address)'));
   assert.ok(check.indexOf('resolveMeritWalletSignerPrivateKey(address, password)') >= 0, 'the encrypted shape is checked like every signer');

@@ -1,6 +1,7 @@
 import { type PanelName } from '@sponsorcoin/spcoin-common/panels';
 import type { spCoinAccount } from '@sponsorcoin/spcoin-common/context';
 import { type AccountFormHost } from './form/useAccountForm';
+import { type AccountRoleView } from './AccountRolesRow';
 import type { AccountSource } from './accountSource';
 export interface AccountDetailHost {
     /** How a save is signed, who may edit whom, and how the picked avatar is processed. */
@@ -30,8 +31,10 @@ export interface AccountDetailHost {
 export type AccountDetailRole = 'ACTIVE_ACCOUNT' | 'SPONSOR_ACCOUNT' | 'RECIPIENT_ACCOUNT' | 'AGENT_ACCOUNT';
 /** The avatar and table flags of a role: each role has its own pair, so toggling one in the panel tree does not affect the others. */
 export declare function flagsForRole(role: AccountDetailRole | undefined): [PanelName, PanelName];
-export default function AccountDetailScreen({ account, role, host }: {
+export default function AccountDetailScreen({ account, role, host, keptType, onKeepType }: {
     account: spCoinAccount | undefined;
     role?: AccountDetailRole;
     host: AccountDetailHost;
+    keptType?: AccountRoleView;
+    onKeepType?: (type: AccountRoleView) => void;
 }): import("react").JSX.Element | null;

@@ -1,6 +1,6 @@
 // File: test/devKeyChainGate.test.mjs
 //
-// Guards docs/design/accountAuthDesign.txt section 15, item H3 (lib/server/devKeyChainGate.ts): a development key (one of Hardhat's PUBLISHED keys, marked devOrigin) may sign only where the RPC answers chain 31337.
+// Guards docs/design/accountAuthDesign.txt section 15, item H3 (spcoin-server-auth devKeyChainGate.ts): a development key (one of Hardhat's PUBLISHED keys, marked devOrigin) may sign only where the RPC answers chain 31337.
 // The gate asks each RPC URL for eth_chainId and FAILS CLOSED: a different chain, an unreachable RPC, an HTTP error and an unreadable answer are all refused; a key that is not a dev key is not probed at all;
 // the answer is cached per URL. Also checks that run-script calls the gate before it resolves the key. Run: node test/devKeyChainGate.test.mjs
 // MUTANT=failOpen|skipWriteRpc|noDevCheck|noCache|runScriptSkipsGate run against deliberately broken copies and must report failures.
@@ -16,7 +16,7 @@ const req = createRequire(path.join(WEB, 'package.json'));
 const ts = req('typescript');
 const m = process.env.MUTANT;
 
-let src = fs.readFileSync(path.join(WEB, 'lib', 'server', 'devKeyChainGate.ts'), 'utf8').replace(/\r\n/g, '\n');
+let src = fs.readFileSync(path.join(WEB, 'node_source', 'spCoinServerAuth', 'packages', '@sponsorcoin', 'spcoin-server-auth', 'src', 'devKeyChainGate.ts'), 'utf8').replace(/\r\n/g, '\n');
 // a probe that fails lets the key through
 if (m === 'failOpen') src = src.replace('throw new Error(`A development key may sign only on the local Hardhat chain (${DEV_KEY_CHAIN_ID}), and the chain of the RPC could not be checked', 'return; throw new Error(`x');
 // only the first URL is checked (the write endpoint is the one that signs)

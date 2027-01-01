@@ -1,6 +1,6 @@
 // File: test/keystoreStore.test.mjs
 //
-// Guards docs/design/accountAuthDesign.txt section 15, item H1, on the dev keystore store (components/wallet/lib/meritConnect/keystore.server.ts): writes are atomic (a failed write leaves the old store
+// Guards docs/design/accountAuthDesign.txt section 15, item H1, on the dev keystore store (spcoin-wallet-key-server keystore.server.ts): writes are atomic (a failed write leaves the old store
 // and no temporary file), every change goes through one lock (25 concurrent upserts all survive), and the store is validated on load (an index key that is not its entry's address, a newer version,
 // a torn file and a missing `accounts` object are all refused). Real fs in a scratch directory. Run: node test/keystoreStore.test.mjs
 // MUTANT=nonAtomic|noLock|noValidation run against deliberately broken copies and must report failures.
@@ -17,7 +17,7 @@ const req = createRequire(path.join(WEB, 'package.json'));
 const ts = req('typescript');
 const m = process.env.MUTANT;
 
-let src = fs.readFileSync(path.join(WEB, 'components', 'wallet', 'lib', 'meritConnect', 'keystore.server.ts'), 'utf8').replace(/\r\n/g, '\n');
+let src = fs.readFileSync(path.join(WEB, 'node_source', 'spCoinWalletKeyServer', 'packages', '@sponsorcoin', 'spcoin-wallet-key-server', 'src', 'server', 'keystore.server.ts'), 'utf8').replace(/\r\n/g, '\n');
 // writes go straight into the store file (a crash mid-write leaves a truncated file)
 if (m === 'nonAtomic') src = src.replace(/async function writeStoreAtomically[\s\S]*?\n}\n/, "async function writeStoreAtomically(keyStorePath: string, file: MeritWalletKeyStoreFile): Promise<void> {\n  await fs.writeFile(keyStorePath, JSON.stringify(file, null, 2), 'utf8');\n}\n");
 // no lock: the work runs at once
@@ -34,7 +34,7 @@ new Function('require', 'module', 'exports', js)((id) => {
   if (id === 'fs') return fakeFs;
   if (id === 'path') return Object.assign({ default: path }, path);
   // the web file imports these two helpers straight from the engine (2026-10-21: the one-line web wrapper lib/accounts/accountAddress.ts is gone)
-  if (id === '@/lib/accounts/accountAddress' || id === '@sponsorcoin/spcoin-exchange-engine') return { normalizeAccountAddress: (v) => (/^0[xX][0-9a-fA-F]{40}$/.test(String(v ?? '').trim()) ? '0x' + String(v).trim().slice(2).toLowerCase() : undefined), toAccountDiskFolderName: (v) => String(v) };
+  if (id === '@sponsorcoin/spcoin-exchange-engine') return { normalizeAccountAddress: (v) => (/^0[xX][0-9a-fA-F]{40}$/.test(String(v ?? '').trim()) ? '0x' + String(v).trim().slice(2).toLowerCase() : undefined), toAccountDiskFolderName: (v) => String(v) };
   return {};
 }, mod, mod.exports);
 const K = mod.exports;

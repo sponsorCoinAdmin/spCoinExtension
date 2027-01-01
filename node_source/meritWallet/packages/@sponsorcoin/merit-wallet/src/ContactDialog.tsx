@@ -57,9 +57,8 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
   const changed = !!saved && (aliasValue.trim() !== saved.alias.trim() || trimmed !== saved.value.trim() || (!!row.visibilityField && !!trimmed && shown !== (saved.visibility === 'public' ? 'public' : 'private')));
   // 2026-12-30 (owner): a website is shown as one link, its alias leading to its address; "Add <type> URL" opens the two boxes
   const linked = !!onOpen && !isPhone && !editing && !!trimmed && !error;
-  // 2026-12-31 (owner): with the boxes open and something changed in them, "Add <type> URL" reads "Update <type> URL"; pressing it closes them, leaving the link
+  // what "Revert Changes" puts back: the alias and URL as they were when the boxes were opened
   const [before, setBefore] = useState({ alias, value });
-  const boxesChanged = !linked && (aliasValue.trim() !== before.alias.trim() || trimmed !== before.value.trim());
   // 2026-12-31 (owner): in a wallet the website, email and phone popups open in the message panel, on the screen stack (Back closes it)
   const inPanel = useContext(PanelPopupHost);
   const { openPanel, closePanel } = usePanelTree();
@@ -94,7 +93,8 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
   const [warning, setWarning] = useState(false);
   const unsaved = saved ? changed : aliasValue.trim() !== alias.trim() || trimmed !== value.trim();
   useEffect(() => {
-    if (inPanel) panelPopupStore.guardBack(owner.current, () => { if (!unsaved || warning) return false; setWarning(true); return true; });
+    // while Save flashes (saving, or a page or site loading), Back does nothing
+    if (inPanel) panelPopupStore.guardBack(owner.current, () => { if (locked) return true; if (!unsaved || warning) return false; setWarning(true); return true; });
   });
   // 2026-12-31 (owner): under the mouse, the Back arrow (Return in a dialog) warns of what is not saved
   const leaveWarning = unsaved ? `Warning: ${kind === 'website' ? 'site' : 'changes'} not saved\nReturn anyway` : undefined;
@@ -105,28 +105,50 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
   // 2026-12-31 (owner): a site kept on our server is flagged as made or not; an outside address cannot be checked and has no flag
   const platform = usePlatform();
   const [site, setSite] = useState<{ url: string; exists: boolean | undefined }>();
+  // 2026-12-31 (owner): on opening, Save reads "Loading <type> Data" until it is known whether the account's page (its index.html) is there, and nothing takes input meanwhile
+  const [loadingData, setLoadingData] = useState(() => kind === 'website' && !!saved && !!value.trim() && !!platform.siteExists);
+  useEffect(() => {
+    if (!loadingData) return undefined;
+    // a server that never answers does not keep the popup shut
+    const limit = setTimeout(() => setLoadingData(false), 15_000);
+    return () => clearTimeout(limit);
+  }, [loadingData]);
   useEffect(() => {
     if (kind !== 'website' || !trimmed || !platform.siteExists) return undefined;
     let cancelled = false;
-    const timer = setTimeout(() => { void platform.siteExists!(trimmed).then((exists) => { if (!cancelled) setSite({ url: trimmed, exists }); }); }, 250);
+    const timer = setTimeout(() => { void platform.siteExists!(trimmed).then((exists) => { if (!cancelled) { setSite({ url: trimmed, exists }); setLoadingData(false); } }); }, 250);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [kind, trimmed, platform]);
   const siteState = site && site.url === trimmed ? site.exists : undefined;
   const newSite = siteState === false;
+  // 2026-12-31 (owner): "Create New <type> Site" makes the missing page from the standard skeleton, for the account's own address on this server only
+  // (links saved before 2026-12-31 name the index.html)
+  const ownPage = !!account && trimmed.toLowerCase().replace(/\/index\.html$/, '') === `/websites/accounts/${typeName.toLowerCase()}s/${account.toLowerCase()}`;
+  const canCreate = !!saved && newSite && ownPage && !!platform.createSite;
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  // 2026-12-31 (owner): with the page there and nothing to save, the button reads "Edit <type> Site" and opens it in the builder
+  const canEdit = kind === 'website' && !!saved && !changed && siteState === true && !!onCreate;
+  const idle = !!saved && !changed && !canCreate && !canEdit;
   // 2026-12-31 (owner): after a click on the link, Save reads "Loading <type> Site" until the site has arrived (at least a second, so it can be read)
   const [siteLoading, waitForSite] = useShownWait(1000);
-  const openLink = () => { waitForSite(); onOpen?.(trimmed); };
+  const openLink = () => { if (locked) return; waitForSite(); onOpen?.(trimmed); };
   // 2026-12-31 (owner): Save reads "Saving Site" in pulsing orange until the account holds the change, and turns green under the mouse
   const busy = saving && changed;
   const saveRef = useRef<HTMLButtonElement>(null);
+  // 2026-12-31 (owner): "Edit <type> Page" stays on this screen; until the page says it is shown, Save reads "Loading <type> Page" in pulsing red and nothing takes input. Pressed again it brings the open page to the front
+  const [pageLoading, waitForPage] = useShownWait(1000);
+  const openPage = () => { waitForPage(); onCreate?.(); };
+  // 2026-12-31 (owner): while Save flashes, orange or red, the popup is modal
+  const locked = loadingData || busy || creating || siteLoading || pageLoading;
   useEffect(() => {
-    if (!busy && !siteLoading) return undefined;
+    if (!loadingData && !busy && !creating && !siteLoading && !pageLoading) return undefined;
     const pulse = saveRef.current?.animate?.([{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }], { duration: 1100, iterations: Infinity });
     return () => pulse?.cancel();
-  }, [busy, siteLoading]);
-  // 2026-12-31 (owner): "Edit <type> Page" stays on this screen; it reads "Loading <type> Page" until the page says it is shown, then goes back. Pressed again it brings the open page to the front
-  const [pageLoading, waitForPage] = useShownWait(0);
-  const openPage = () => { waitForPage(); onCreate?.(); };
+  }, [loadingData, busy, creating, siteLoading, pageLoading]);
+  const changeNow = (): ContactChange => ({ alias: aliasValue.trim(), value: trimmed, ...(row.visibilityField ? { visibility: shown } : {}) });
+  // 2026-12-31 (owner): "Close <type> URL" saves the alias and link only, when they changed; it never makes or opens the page (index.html)
+  const saveLink = () => { if (error || !saved || !changed) return; leave(); onSave?.(changeNow()); };
   // the panel shares its scroll with the screen under it: the popup starts at its top
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => { if (inPanel) formRef.current?.scrollIntoView?.({ block: 'start' }); }, [inPanel, popup?.slot]);
@@ -138,14 +160,25 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
             e.preventDefault();
             // 2026-12-28: a portal's events still travel up the React tree, so without this the popup's submit reached the account form around its pencil and saved the account before this Confirm had set anything
             e.stopPropagation();
-            if (error) return;
-            const change = { alias: aliasValue.trim(), value: trimmed, ...(row.visibilityField ? { visibility: shown } : {}) };
-            if (saved && !changed) return;
-            leave();
-            if (saved) onSave?.(change);
-            else onConfirm(change);
+            if (error || locked) return;
+            const change = changeNow();
+            if (idle) return;
+            if (canEdit) { openPage(); return; }
+            // the account is saved only when the link or alias differs from what it holds
+            const finish = () => { if (saved && !changed) return; leave(); if (saved) onSave?.(change); else onConfirm(change); };
+            if (!canCreate) { finish(); return; }
+            setCreating(true);
+            setCreateError('');
+            void platform.createSite!(account!, typeName as 'Sponsor' | 'Recipient' | 'Agent').then((made) => {
+              setCreating(false);
+              if (!made) { setCreateError('The site was not made.'); return; }
+              setSite({ url: trimmed, exists: true });
+              finish();
+            });
           }}
         >
+          {locked ? <div style={popupStyle.modalCover} aria-hidden="true" onClick={(e) => e.stopPropagation()} /> : null}
+          <fieldset disabled={locked} aria-busy={locked} style={popupStyle.modalFields}>
           {inPanel ? null : <p style={popupStyle.title}>{title}</p>}
           {warning ? (
             <div role="alertdialog" aria-label={question} style={popupStyle.card}>
@@ -162,7 +195,7 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
               {account ? <AccountAvatar account={{ address: account } as spCoinAccount} mode={typeName === 'Recipient' ? 'RECIPIENT_ACCOUNT' : typeName === 'Agent' ? 'AGENT_ACCOUNT' : 'SPONSOR_ACCOUNT'} className="" style={popupStyle.linkAvatar} /> : null}
               <div style={popupStyle.linkColumn}>
               <div style={popupStyle.plainLink}>
-                <span role="link" tabIndex={0} title={newSite ? 'This site does not exist yet: save the site' : trimmed} onClick={openLink} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); openLink(); } }} style={popupStyle.linkWords(VALUE_TONE_COLOR.plain)}>{aliasValue.trim() || trimmed}</span>
+                <span role="link" tabIndex={0} title={newSite ? 'This site does not exist yet: create it' : trimmed} onClick={openLink} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); openLink(); } }} style={popupStyle.linkWords(VALUE_TONE_COLOR.plain)}>{aliasValue.trim() || trimmed}</span>
               </div>
               </div>
               </div>
@@ -172,9 +205,10 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
           {/* 2026-12-31 (owner): the two URL buttons sit above the Alias and URL boxes they open */}
           {onOpen && !isPhone ? (
             <div style={popupStyle.pairRow}>
-              <button type="button" title={boxesChanged ? 'Keep these and close the boxes' : 'Type or paste the address of a page'} disabled={boxesChanged && (!!error || !trimmed)} onClick={() => { setBefore({ alias: aliasValue, value: valueValue }); setEditing(!boxesChanged); }} {...pairHover('url')}>{boxesChanged ? 'Update' : 'Edit'} {typeName} URL</button>
+              {/* 2026-12-31 (owner): with the boxes open it reads "Close <type> URL": it closes them and leaves the link showing (saveLink) */}
+              <button type="button" title={linked ? 'Type or paste the address of a page' : 'Close the boxes, saving a changed alias or link'} disabled={!linked && !!error} onClick={() => { setBefore({ alias: aliasValue, value: valueValue }); setEditing(linked); if (!linked) saveLink(); }} {...pairHover('url')}>{linked ? 'Edit' : 'Close'} {typeName} URL</button>
               {/* 2026-12-31 (owner): while the boxes are open, Create gives way to Revert Changes: close them and put back the alias and URL */}
-              {editing ? <button type="button" title="Put the alias and URL back and close the boxes" onClick={() => { setAliasValue(before.alias); setValueValue(before.value); setEditing(false); }} {...pairHover('page')}>Revert Changes</button> : onCreate ? <button type="button" title="Build a page for this account" onClick={openPage} {...pairHover('page')}>{pageLoading ? `Loading ${typeName} Page` : `Edit ${typeName} Page`}</button> : null}
+              {editing ? <button type="button" title="Put the alias and URL back and close the boxes" onClick={() => { setAliasValue(before.alias); setValueValue(before.value); setEditing(false); }} {...pairHover('page')}>Revert Changes</button> : onCreate ? <button type="button" title="Build a page for this account" onClick={openPage} {...pairHover('page')}>Edit {typeName} Page</button> : null}
             </div>
           ) : null}
           {linked ? null : (
@@ -219,11 +253,11 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
               <RadioRow label="Hidden" active={shown === 'private'} name={`${kind}-visibility`} value="private" title={`Keep the ${kind} to the owner`} onSelect={() => setShown('private')} />
             </div>
           ) : null}
-          {error && <p style={dialogStyle.error}>{error}</p>}
+          {error || createError ? <p style={dialogStyle.error}>{error || createError}</p> : null}
           {/* 2026-12-31 (owner): Save, and Return where there is no Back arrow, share one row */}
           <div style={popupStyle.pairRow}>
-            <button type="submit" ref={saveRef} disabled={busy || !!error || (!!saved && !changed)} onMouseEnter={() => setOver('save')} onMouseLeave={() => setOver('')} style={popupStyle.saveButton(!!error || (!!saved && !changed), busy || siteLoading, over === 'save' && !error && (!saved || changed))}>
-              {!saved ? 'Confirm' : busy ? (kind === 'website' ? 'Saving Site' : 'Saving') : siteLoading ? `Loading ${typeName} Site` : newSite ? 'Save New Site' : 'Save'}
+            <button type="submit" ref={saveRef} disabled={loadingData || busy || creating || pageLoading || !!error || idle} onMouseEnter={() => setOver('save')} onMouseLeave={() => setOver('')} style={popupStyle.saveButton(!!error || idle, loadingData || busy || creating || siteLoading, over === 'save' && !error && !idle, pageLoading)}>
+              {pageLoading ? `Loading ${typeName} Page` : !saved ? 'Confirm' : loadingData ? `Loading ${typeName} Data` : creating ? `Creating ${typeName} Site` : busy ? (kind === 'website' ? 'Saving Site' : 'Saving') : siteLoading ? `Loading ${typeName} Site` : kind !== 'website' ? 'Save' : canCreate ? `Create New ${typeName} Site` : canEdit ? `Edit ${typeName} Site` : `Save ${typeName} Site`}
             </button>
             {/* 2026-12-31 (owner): in the message panel the Back arrow is the way out; a dialog over a page has none, so it keeps Return */}
             {inPanel ? null : (
@@ -244,6 +278,7 @@ export default function ContactDialog({ kind, alias, value, visibility, preset, 
               Set default
             </label>
           ) : null}
+          </fieldset>
         </form>
   );
   const id = `EDIT_${kind.toUpperCase()}_DIALOG`;

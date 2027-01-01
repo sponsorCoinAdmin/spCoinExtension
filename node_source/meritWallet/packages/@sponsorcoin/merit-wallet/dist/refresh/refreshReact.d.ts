@@ -15,13 +15,16 @@ export declare const ImageCacheContext: React.Context<{
     baseUrl: string;
 } | undefined>;
 export type CachedImageKind = 'account' | 'token' | 'network' | 'wallet';
-export declare function useCachedImage(src: string, kind: CachedImageKind | undefined): string;
 /**
- * 2026-12-24 (owner: the Add Account picture is blurry; "load the small, which we already have, and then the large"): the icon caches keep only the SMALL file (64 px), which is right for a list row but soft in a detail panel that draws the picture at 300+ px.
- * A detail panel shows the small picture at once (already in the cache: no new request), then this loads the original (large) file once, in the background, and swaps it in when it has arrived. A failed or missing large file keeps the small one.
- * `small` is what useCachedImage answered; `src` is the picture's address as the record gives it.
+ * An image the wallet's image cache owns (2026-11-09, owner: "it is supposed to be a cache recall"). It is shown the way the lists show their icons: read through the cache (the stored copy when there is one, fetched and stored when not),
+ * and read again when the cache announces a change to it. It is a node of the refresh tree: step 1 of a refresh forces the entry to be fetched again and stored (once per image, however many nodes show it).
+ * Until the cache answers, and for data/blob URLs or an image with no kind, the URL itself is shown.
  */
-export declare function useLargePicture(src: string, kind: CachedImageKind | undefined, small: string): string;
+/**
+ * A detail panel's picture. 2027-01-01 (owner: one source of truth): what is drawn is fetchAsset's rule (useAssetPicture); this only gives it the wallet's saved image cache to read through,
+ * and reads the picture again when that cache announces it changed, or on Refresh.
+ */
+export declare function useAssetImage(src: string, kind: CachedImageKind | undefined): string;
 /** MeritWallet's: make the tree available to everything inside, and refresh it each time the host's refresh token changes (not on the first render). */
 export declare function RefreshTreeProvider({ tree, refreshToken, onDone, children }: {
     tree: RefreshTree;

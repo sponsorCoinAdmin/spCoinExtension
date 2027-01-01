@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { remoteFirst } from '../src/remoteTokens.ts';
+import { remoteActive, remoteFirst } from '../src/remoteTokens.ts';
 
 const req = (o = {}) => ({ method: 'GET', query: { chainId: '8453' }, headers: {}, params: {}, ...o });
 const local = async () => ({ status: 200, body: 'bundled' });
@@ -39,4 +39,33 @@ test('a 404 falls back; a changed server runs onBaseChange once', async () => {
   base = 'http://b';
   await h(req()); await h(req());
   assert.equal(changes, 1);
+});
+
+const snap = async () => ({ status: 200, body: { activeSpCoin: '0xold' } });
+
+test('active spCoin: the server answer wins over the snapshot', async () => {
+  let url;
+  const h = remoteActive('/api/spCoin/lab/networks/31337/activeSpCoin', snap, { base: () => 'http://s', fetch: async (u) => { url = u; return ok({ activeSpCoin: '0xnew' })(); } });
+  assert.deepEqual(await h(req()), { status: 200, body: { activeSpCoin: '0xnew' } });
+  assert.equal(url, 'http://s/api/spCoin/lab/networks/31337/activeSpCoin');
+});
+
+test('active spCoin: a 404 means none, the snapshot is NOT used', async () => {
+  const h = remoteActive('/p', snap, { base: () => 'http://s', fetch: async () => ({ status: 404, ok: false, json: async () => ({}) }) });
+  assert.equal((await h(req())).status, 404);
+});
+
+test('active spCoin: an unreachable or failing server falls back to the snapshot and is left alone for a minute', async () => {
+  let calls = 0; let t = 0;
+  const h = remoteActive('/p', snap, { base: () => 'http://s', now: () => t, fetch: async () => { calls++; throw new Error('down'); } });
+  assert.equal((await h(req())).body.activeSpCoin, '0xold');
+  await h(req());
+  assert.equal(calls, 1);
+  const h5 = remoteActive('/p', snap, { base: () => 'http://s', fetch: async () => ({ status: 502, ok: false, json: async () => ({}) }) });
+  assert.equal((await h5(req())).body.activeSpCoin, '0xold');
+});
+
+test('active spCoin: no server chosen uses the snapshot', async () => {
+  const h = remoteActive('/p', snap, { base: () => '', fetch: async () => { throw new Error('no'); } });
+  assert.equal((await h(req())).body.activeSpCoin, '0xold');
 });

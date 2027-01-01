@@ -35,7 +35,7 @@ export function flagsForRole(role) {
         return ['RECIPIENT_LOGO', 'RECIPIENT_META_DATA'];
     return ['ACCOUNT_LOGO', 'ACCOUNT_META_DATA'];
 }
-export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', host }) {
+export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', host, keptType, onKeepType }) {
     const [logoFlag, metaDataFlag] = flagsForRole(role);
     const address = String(account?.address ?? '').trim();
     const symbol = account?.symbol;
@@ -89,28 +89,40 @@ export default function AccountDetailScreen({ account, role = 'ACTIVE_ACCOUNT', 
         await form.handleSubmit(e);
     };
     // 2026-12-10 (owner): the gold header bars have no click; the box of each role shows or hides its header and table. The Sponsor box starts ticked, Recipient and Agent follow the registry.
-    const [roleViewState, setRoleViewState] = useState(undefined);
+    const [roleViewState, setRoleViewState] = useState(() => (keptType ? { address, role: keptType } : undefined));
     // 2026-12-19: the Recipient / Agent groups the person has opened for a new registration (keyed by account and group)
     const [openedRoles, setOpenedRoles] = useState({});
     // 2026-12-23 (owner): an account opened from a recipient list opens on its Recipient radio, from an agent list on Agent, from a sponsor list (or the wallet's own) on Sponsor; a click on an S / R / A box, or the person's own radio choice, wins over it
     const openedAs = 'sponsor'; // the panel never picks the radio (2026-12-23: only the dropdown or list that opened it does, through the pending role below)
     const roleView = roleViewState && roleViewState.address === address ? roleViewState.role : openedAs;
+    // 2027-01-01 (owner: Back from the account list showed the anonymous picture): the screen is rebuilt after Back, so the type it showed is kept on its stack entry
+    const keptTypeRef = useRef(keptType);
+    keptTypeRef.current = keptType;
+    const keepTypeRef = useRef(onKeepType);
+    keepTypeRef.current = onKeepType;
     useEffect(() => {
         // 2026-12-27 (owner: the elephant was a Recipient, a reload brought it back as Sponsor): the screen always settles its type for this account here, from the pending role the caller left, else the default; the report below waits for it
         let cancelled = false;
         const apply = () => { const role = takePendingAccountRole(address); if (role)
             setRoleViewState({ address, role }); return role; };
         // 2026-12-31: with no role left by the caller, the account's own records say which it is
-        if (!apply())
-            void roleForAccount(address).then((role) => { if (!cancelled)
-                setRoleViewState((prev) => (prev && prev.address === address ? prev : { address, role })); });
+        const kept = keptTypeRef.current;
+        if (!apply()) {
+            if (kept)
+                setRoleViewState({ address, role: kept });
+            else
+                void roleForAccount(address).then((role) => { if (!cancelled)
+                    setRoleViewState((prev) => (prev && prev.address === address ? prev : { address, role })); });
+        }
         const unsubscribe = subscribeAccountRole(apply);
         return () => { cancelled = true; unsubscribe(); };
     }, [address]);
     // 2026-12-22 (owner): the caller's setAccountType hears the type shown, on open and on every role change
     // 2026-12-27: not before the type is settled. On open this ran once with the default (Sponsor) before the pending role was read, and the Sponsor Recipient row saved that Sponsor; the real type that followed was then skipped as "unchanged" by a stale copy of the held account, so a reload came back as Sponsor.
-    useEffect(() => { if (roleViewState && roleViewState.address === address)
-        notifyAccountType(address, roleView); }, [address, roleView, roleViewState]);
+    useEffect(() => { if (roleViewState && roleViewState.address === address) {
+        notifyAccountType(address, roleView);
+        keepTypeRef.current?.(roleView);
+    } }, [address, roleView, roleViewState]);
     const sponsorShown = roleView === 'sponsor';
     const signer = host.canEdit ? address : host.activeAddress;
     const form = useAccountForm({

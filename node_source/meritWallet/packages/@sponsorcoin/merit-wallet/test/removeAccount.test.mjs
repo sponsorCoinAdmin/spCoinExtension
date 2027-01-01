@@ -117,7 +117,6 @@ await test('an account a VAULT holds (a local account): no "Held by", a red Dele
   const w = walletOf(auth('server', 'Merit (Web App)', { vault, accounts: [A] }), auth('mm', 'MetaMask', { accounts: [A], removed: [] }));
   const s = await resolveAccountSource(w, A, B);
   assert.equal(s.heldBy, undefined);
-  assert.equal(s.title, 'Merit Local Account Details');
   assert.match(s.removal.label, /^Remove Wallet Account from /);
   assert.equal(s.removal.destructive, true);
   assert.equal(s.removal.disabledReason, undefined);
@@ -147,14 +146,11 @@ await test('the SAME address in two groups: the row opened decides (MetaMask row
   const w = walletOf(auth('server', 'Merit (Web App)', { vault: true, accounts: [A] }), auth('mm', 'MetaMask', { accounts: [A], removed }));
   const remote = await resolveAccountSource(w, A, B, 'mm', 'Doggie');
   assert.equal(remote.heldBy, 'MetaMask');
-  assert.equal(remote.title, 'MetaMask Remote Account Details');
   assert.match(remote.removal.label, /^Remove Remote Doggie from .+/);
   await remote.removal.remove();
   assert.deepEqual(removed, [A]);
   const local = await resolveAccountSource(w, A, B, 'server', 'Doggie');
-  assert.equal(local.title, 'Merit Local Account Details');
   assert.match(local.removal.label, /^Remove Wallet Doggie from .+/);
-  assert.equal((await resolveAccountSource(w, A, B)).title, 'Merit Local Account Details');
 });
 
 await test('a wallet that cannot remove accounts: "Held by" only, no button', async () => {
@@ -199,7 +195,7 @@ await test('the screen: Account Details asks the host who holds the account, dra
   const wallet = read('MeritWallet.tsx');
   assert.match(wallet, /resolveAccountSource\(wallet, address, activeAccountAddress, accountDetailGroup \?\? undefined, symbol\)/);
   assert.match(wallet, /openAccountDetail\(account\.address!, group\.id\)/);
-  assert.match(wallet, /withShownType\(accountDetailTitle, shownAccountType\)/); assert.match(wallet, /'Account Details'/);
+  assert.match(wallet, /\? `\$\{shownAccountType\.charAt\(0\)\.toUpperCase\(\)\}\$\{shownAccountType\.slice\(1\)\} Account Details`/);
   // 2026-11-11 (owner): after a removal MESSAGE_PANEL and ACCOUNT_PANEL are closed BY NAME, never one pop of whatever is on top (a single pop left ACCOUNT_PANEL on the stack under the list)
   assert.match(wallet, /closePanel\('MESSAGE_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);
   assert.match(wallet, /closePanel\('ACCOUNT_PANEL', 'NAV_CLOSE:MeritWallet:accountRemoved'\)/);

@@ -130,6 +130,16 @@ export const domPlatform: MeritPlatform = {
         window.parent.postMessage({ type: 'spcoin:open-site', path }, '*');
       }
     : undefined,
+  createSite: typeof window !== 'undefined' && window.location.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)
+    ? async (address, type) => {
+        try {
+          const answer = await fetch(`${ownSite()}/ExchangeBuilder/website/default`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address, role: type.toLowerCase() }) });
+          return answer.ok;
+        } catch {
+          return false;
+        }
+      }
+    : undefined,
   async siteExists(url) {
     const own = ownSite();
     const path = url.trim().replace(own, '').replace(onDevPopup() ? 'http://localhost:3101' : own, '');

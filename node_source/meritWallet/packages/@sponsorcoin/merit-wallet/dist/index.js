@@ -7,7 +7,7 @@ export { default as MeritWallet } from './MeritWallet';
 export { MeritWalletType, walletTypeLabel, configTitle } from './walletType';
 export { createWalletRefresh, useWalletRefresh } from './walletRefresh';
 export { createRefreshTree } from './refresh/refreshTree';
-export { RefreshBranch, useRefreshNode, useCachedImage } from './refresh/refreshReact';
+export { RefreshBranch, useRefreshNode, useAssetImage } from './refresh/refreshReact';
 export { default as ConnectedAgentSelectDropDown } from './AgentSelectDropDown';
 export { DEFAULT_WALLET_CONFIG, sanitizeWalletConfig, parseMeritWalletStored, clampPersistedPasswordTimeoutHours, persistedTimeoutMs, isIdleLockDue, passwordDescriptionFor, extensionDownloadPathFor, createWalletConfig, useWalletConfig, } from './walletConfig';
 export { WalletDataProvider, useWalletData } from './walletData';

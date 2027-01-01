@@ -9,7 +9,7 @@ import { registerBundledFeeds, setFeedNetworkPolicy } from '@sponsorcoin/spcoin-
 import { registerBundledFeeds as registerEngineBundledFeeds, registerNetworkData, registerLocalApi, registerBundledActiveSpCoin, resolveSpCoinDiskChainId, tokenListsFromSnapshot } from '@sponsorcoin/spcoin-exchange-engine';
 import { createTokensApi, createBundledTokensStore, createAccountsApi, createBundledAccountsStore } from '@sponsorcoin/spcoin-feeds/api';
 import { listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import snapshot from '../node_source/spCoinData/packages/@sponsorcoin/spcoin-data/bundledFeedData.json';
+import snapshot from '../node_source/shared/spcoin-data/bundledFeedData.json';
 
 registerBundledFeeds(snapshot as Record<string, unknown>);
 // localAssets (2026-10-12): the token and network logos ship inside the extension (the data package's assets/blockchains, copied by vite.config.ts), so those paths are read from its own files.

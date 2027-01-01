@@ -7,7 +7,7 @@ import path from 'node:path';
 
 // The images of the shared data package (@sponsorcoin/spcoin-data assets/: token and network logos under blockchains/, account avatars under accounts/), copied into the build output under assets/ so the
 // side panel finds the same /assets/... paths the feeds ask for, with no request to any app (the extension does not depend on the web app).
-const DATA_ASSETS = path.resolve('node_source/spCoinData/packages/@sponsorcoin/spcoin-data/assets');
+const DATA_ASSETS = path.resolve('node_source/shared/spcoin-data/assets');
 // 2026-12-12 (docs/design/dataCentralizationDesign.txt, row C5; owner: pictures come from the server, not from copies in a wallet): accounts/ (avatars) and blockchains/ (token and network logos) are NOT copied into the extension any more. src/serverPictures.ts sends those picture requests to the server the extension uses.
 // miscellaneous/ and wallets/ stay (the first screen and every fallback image draw with no network).
 const FROM_SERVER = new Set(['accounts', 'blockchains']);

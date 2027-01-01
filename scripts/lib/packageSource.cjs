@@ -27,8 +27,8 @@ function scanSources(root) {
   const base = path.join(root, 'node_source');
   const found = {};
   if (!fs.existsSync(base)) return found;
-  for (const top of fs.readdirSync(base)) {
-    const scopeDir = path.join(base, top, 'packages', '@sponsorcoin');
+  for (const top of ['server', 'shared', 'client']) {
+    const scopeDir = path.join(base, top);
     if (!fs.existsSync(scopeDir)) continue;
     for (const name of fs.readdirSync(scopeDir)) {
       const dir = path.join(scopeDir, name);
@@ -39,7 +39,7 @@ function scanSources(root) {
       for (const key of [...DEP_KEYS, 'peerDependencies']) {
         for (const dep of Object.keys(pkg[key] || {})) if (dep.startsWith(SCOPE) && dep !== pkg.name) deps.add(dep);
       }
-      found[pkg.name] = { dir, rel: `node_source/${top}/packages/@sponsorcoin/${name}`, version: pkg.version, deps: [...deps] };
+      found[pkg.name] = { dir, rel: `node_source/${top}/${name}`, version: pkg.version, deps: [...deps] };
     }
   }
   return found;

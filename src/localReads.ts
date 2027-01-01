@@ -5,7 +5,7 @@
 // the access modules' own readWalletMethod (the code the web route calls too) over a contract built from the extension's RPC, the deployed address and the bundled spCoin ABI. No request leaves for any web app. The chain library stays inside the shared package
 // (createWalletReadAccess), so this file imports no ethers (scripts/check-no-ethers.mjs still holds for the extension's own source).
 import type { RunScriptParams } from '@sponsorcoin/spcoin-onchain';
-import { createParamReaders, createWalletReadAccess, isWalletReadMethod, readWalletMethod, sanitizeJsonValue } from '@sponsorcoin/spcoin-access-modules';
+import { createParamReaders, createWalletReadAccess, isWalletReadMethod, readWalletMethod, sanitizeJsonValue } from '@sponsorcoin/spcoin-contract-access';
 import { findSpCoinDeploymentVersion, spCoinAbiPathForVersion } from '@sponsorcoin/spcoin-exchange-engine';
 import { bundledFeedData } from './bundledFeeds';
 

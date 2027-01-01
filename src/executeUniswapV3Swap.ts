@@ -13,11 +13,7 @@
 // TradeExecutor.execute) — this file only supplies the Merit-backed
 // TradeExecutorContext.
 
-import {
-  executeUniswapV3Swap as executeSwapPortable,
-  type ExecuteUniswapV3SwapResult,
-  type ExecuteUniswapV3SwapParams as PortableSwapParams,
-} from '@sponsorcoin/spcoin-onchain';
+import { executeUniswapV3Swap as executeSwapPortable, type ExecuteUniswapV3SwapResult, type ExecuteUniswapV3SwapParams as PortableSwapParams } from '@sponsorcoin/spcoin-trading-engines/uniswapV3';
 import { withSwapApprovalDisplay, type SwapConfirmCopy } from '@sponsorcoin/merit-wallet';
 import { buildMeritTradeExecutorContext } from './tradeExecutorMerit';
 import type { TradeExecutorContext, TradeExecutorAccount } from '@sponsorcoin/spcoin-exchange-engine';

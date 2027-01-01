@@ -28,7 +28,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const liveSource = join(repoRoot, 'node_source/spCoinCommon/packages/@sponsorcoin/spcoin-common');
+const liveSource = join(repoRoot, 'node_source/shared/spcoin-common');
 
 if (!existsSync(liveSource)) {
   console.warn('[fix-nested-spcoin-common] live source not found, skipping:', liveSource);
@@ -38,13 +38,8 @@ if (!existsSync(liveSource)) {
 const packagesRoot = join(repoRoot, 'node_source');
 let fixedCount = 0;
 
-for (const groupDir of readdirSync(packagesRoot, { withFileTypes: true })) {
-  if (!groupDir.isDirectory()) continue;
-  const nestedPath = join(
-    packagesRoot,
-    groupDir.name,
-    'packages/@sponsorcoin',
-  );
+for (const side of ['server', 'shared', 'client']) {
+  const nestedPath = join(packagesRoot, side);
   if (!existsSync(nestedPath)) continue;
 
   for (const pkgDir of readdirSync(nestedPath, { withFileTypes: true })) {

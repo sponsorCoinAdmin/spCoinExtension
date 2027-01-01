@@ -4,7 +4,7 @@
   "packageSources": {
     "@sponsorcoin/merit-connect": "source",
     "@sponsorcoin/merit-wallet": "source",
-    "@sponsorcoin/spcoin-access-modules": "source",
+    "@sponsorcoin/spcoin-contract-access": "source",
     "@sponsorcoin/spcoin-common": "source",
     "@sponsorcoin/spcoin-data": "source",
     "@sponsorcoin/spcoin-exchange-engine": "source",
@@ -28,21 +28,21 @@
   "dependencies": {
     "@ledgerhq/hw-app-eth": "^7.10.0",
     "@ledgerhq/hw-transport-webhid": "^6.36.0",
-    "@meritWallets/meritDevSite": "file:./node_source/@meritWallets/meritDevSite",
-    "@meritWallets/meritExtension": "file:./node_source/@meritWallets/meritExtension",
-    "@meritWallets/meritPopup": "file:./node_source/@meritWallets/meritPopup",
-    "@meritWallets/meritWeb": "file:./node_source/@meritWallets/meritWeb",
-    "@sponsorcoin/merit-connect": "file:./node_source/meritConnect/packages/@sponsorcoin/merit-connect",
-    "@sponsorcoin/merit-wallet": "file:./node_source/meritWallet/packages/@sponsorcoin/merit-wallet",
-    "@sponsorcoin/spcoin-access-modules": "file:node_source/spCoinAccess/packages/@sponsorcoin/spcoin-access-modules",
-    "@sponsorcoin/spcoin-common": "file:./node_source/spCoinCommon/packages/@sponsorcoin/spcoin-common",
-    "@sponsorcoin/spcoin-data": "file:./node_source/spCoinData/packages/@sponsorcoin/spcoin-data",
-    "@sponsorcoin/spcoin-exchange-engine": "file:./node_source/spCoinExchangeEngine/packages/@sponsorcoin/spcoin-exchange-engine",
-    "@sponsorcoin/spcoin-feeds": "file:./node_source/spCoinFeeds/packages/@sponsorcoin/spcoin-feeds",
-    "@sponsorcoin/spcoin-lib": "file:node_source/spCoinLib/packages/@sponsorcoin/spcoin-lib",
-    "@sponsorcoin/spcoin-onchain": "file:./node_source/spCoinOnChain/packages/@sponsorcoin/spcoin-onchain",
-    "@sponsorcoin/spcoin-panels": "file:./node_source/spCoinPanels/packages/@sponsorcoin/spcoin-panels",
-    "@sponsorcoin/spcoin-trading-engines": "file:./node_source/tradingEngines/packages/@sponsorcoin/spcoin-trading-engines",
+    "@meritWallets/meritDevSite": "file:./node_source/client/@meritWallets/meritDevSite",
+    "@meritWallets/meritExtension": "file:./node_source/client/@meritWallets/meritExtension",
+    "@meritWallets/meritPopup": "file:./node_source/client/@meritWallets/meritPopup",
+    "@meritWallets/meritWeb": "file:./node_source/client/@meritWallets/meritWeb",
+    "@sponsorcoin/merit-connect": "file:./node_source/client/merit-connect",
+    "@sponsorcoin/merit-wallet": "file:./node_source/client/merit-wallet",
+    "@sponsorcoin/spcoin-contract-access": "file:node_source/shared/spcoin-contract-access",
+    "@sponsorcoin/spcoin-common": "file:./node_source/shared/spcoin-common",
+    "@sponsorcoin/spcoin-data": "file:./node_source/shared/spcoin-data",
+    "@sponsorcoin/spcoin-exchange-engine": "file:./node_source/client/spcoin-exchange-engine",
+    "@sponsorcoin/spcoin-feeds": "file:./node_source/shared/spcoin-feeds",
+    "@sponsorcoin/spcoin-lib": "file:node_source/shared/spcoin-lib",
+    "@sponsorcoin/spcoin-onchain": "file:./node_source/shared/spcoin-onchain",
+    "@sponsorcoin/spcoin-panels": "file:./node_source/client/spcoin-panels",
+    "@sponsorcoin/spcoin-trading-engines": "file:./node_source/shared/spcoin-trading-engines",
     "@tanstack/react-query": "^5.104.0",
     "buffer": "^6.0.3",
     "ethers": "^6.17.0",
@@ -62,6 +62,6 @@
     "vite": "^8.2.2"
   },
   "overrides": {
-    "@sponsorcoin/spcoin-common": "file:./node_source/spCoinCommon/packages/@sponsorcoin/spcoin-common"
+    "@sponsorcoin/spcoin-common": "file:./node_source/shared/spcoin-common"
   }
 }

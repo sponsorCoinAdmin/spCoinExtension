@@ -13,6 +13,10 @@ export { default as MeritWalletBrowser } from './MeritWalletBrowser';
 export type { MeritWalletBrowserProps } from './MeritWalletBrowser';
 export { createBrowserWallet, BROWSER_AUTO_LOCK_MS } from './createBrowserWallet';
 export type { BrowserChain, BrowserOnboarding, BrowserWallet, BrowserWalletOptions } from './createBrowserWallet';
+// 2027-01-01 (AgentWallet split, step 4): the signers a wallet with no vault works with
+export { createExternalSigners, routeSigning } from './externalSigners';
+export { mountBareWallet } from './mountBareWallet';
+export type { MountBareWalletOptions } from './mountBareWallet';
 export { createBrowserSend } from './browserSend';
 export type { BrowserSendOptions, BrowserSendParams } from './browserSend';
 export { useBrowserApproval } from './useBrowserApproval';

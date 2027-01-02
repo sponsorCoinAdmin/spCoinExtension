@@ -90,7 +90,14 @@ export function startDappApprovals(): void {
   let running = false;
 
   async function drain() {
-    if (running) return;
+    if (running) {
+      // 2027-01-02 (owner: the site's Connect button did nothing): an account list left open for a site must not keep a NEWER request waiting behind it: the list closes (what is connected stays) and the new request is shown
+      if (remoteSelectionStore.get()) {
+        const waiting = (await worker({ type: 'merit/signing/pending' }).catch(() => undefined))?.pending ?? [];
+        if (waiting.some((p) => p.origin !== 'wallet' && !handled.has(p.id))) remoteSelectionStore.cancel();
+      }
+      return;
+    }
     running = true;
     try {
       for (;;) {

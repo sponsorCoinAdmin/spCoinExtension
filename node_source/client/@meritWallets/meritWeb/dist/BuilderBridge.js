@@ -9,11 +9,11 @@ import { jsx as _jsx } from "react/jsx-runtime";
 // 2027-01-01: a wallet drawn straight into a page (inPage.ts) gets the same messages; the page and the wallet share one window, which is also its own parent.
 // Rules: dev server only, only the listed parent origin, and anything that looks like a secret is blanked before it leaves.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { clearRoleRecordCache, hydrateAccountFromAddress, loadAccountRecord, setRecordServer, useAgentAccount, useRecipientAccount, useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
+import { clearRoleRecordCache, hydrateAccountFromAddress, loadAccountRecord, useAgentAccount, useRecipientAccount, useDisplayStack, useExchangeContext, usePanelTree, usePanelVisibilityMap } from '@sponsorcoin/spcoin-exchange-engine';
 import { getEntryParms, getPanelParmsVersion, getStacksByName, subscribePanelParms } from '@sponsorcoin/spcoin-common/panels';
 import { PANEL_TREE_PROTECTED, useResetAllPanels } from '@sponsorcoin/spcoin-panels';
 import { startWalletTheme, setDeployerColors } from '@sponsorcoin/spcoin-common/styles';
-import { accountServiceUrl } from './accountServer';
+import { readsRecordServer, startBatches } from './startBatches';
 import { inPageHost } from './inPage';
 const BUILDER_ORIGINS = ['http://localhost:3000'];
 const SECRET_NAME = /password|passwd|secret|private|mnemonic|seed|phrase|masterkey|recovery|totp|otp|signature|authorization|apikey|jwt|sessionkey/i;
@@ -131,8 +131,9 @@ function Bridge() {
     useEffect(watchDrag, []);
     // 2026-12-30: the builder's frame (and the websites it saves, which frame the same address and never say hello) reads account records from the data server
     useEffect(() => {
-        if (window.location.hostname === '[::1]' || inPageHost())
-            setRecordServer(accountServiceUrl);
+        // 2027-01-02 (owner: spinners in the wallet with no login): the account records arrive in one batch
+        if (readsRecordServer())
+            startBatches();
     }, []);
     const controls = useRef({ tree, visibility, resetAllPanels });
     controls.current = { tree, visibility, resetAllPanels };

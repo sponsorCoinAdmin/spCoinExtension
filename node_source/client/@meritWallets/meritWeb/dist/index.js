@@ -8,6 +8,9 @@ export { mountPiecesFromInjectables, mergeInjectables } from './injectables';
 export { installDebugCapture } from './debugCapture';
 export { default as MeritWalletBrowser } from './MeritWalletBrowser';
 export { createBrowserWallet, BROWSER_AUTO_LOCK_MS } from './createBrowserWallet';
+// 2027-01-01 (AgentWallet split, step 4): the signers a wallet with no vault works with
+export { createExternalSigners, routeSigning } from './externalSigners';
+export { mountBareWallet } from './mountBareWallet';
 export { createBrowserSend } from './browserSend';
 export { useBrowserApproval } from './useBrowserApproval';
 export { describeApproval } from './describeApproval';

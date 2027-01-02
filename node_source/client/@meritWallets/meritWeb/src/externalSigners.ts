@@ -9,6 +9,7 @@ import {
 } from '@sponsorcoin/merit-wallet';
 import { getNetworkConfiguration } from '@sponsorcoin/spcoin-feeds/networks';
 import type { BrowserChain } from './createBrowserWallet';
+import { withExtensionRows, withMetaMaskRows } from './rowConnections';
 
 const METAMASK_RDNS = 'io.metamask';
 
@@ -31,9 +32,12 @@ export function createExternalSigners(chains: readonly BrowserChain[]): Authenti
       (await discoverWallets(window as never, 150).catch(() => [])).find((d) => d.info.rdns === METAMASK_RDNS)?.provider
       ?? (window as unknown as { ethereum?: InjectedProvider }).ethereum,
   });
+  // 2027-01-02 (owner: changes must show at once): finding the extension waits a fixed 300 ms for every wallet to announce itself, and the account list asks several times per change, so the one found is kept
+  let merit: InjectedProvider | undefined;
+  const meritProvider = async () => (merit ??= (await findMeritWallet(window))?.provider);
   const extension = createInjectedAuthenticator({
     id: 'injected:org.sponsorcoin.merit', label: 'Merit extension', displayName: 'Merit (Ext)', badge: 'Extension',
-    getProvider: async () => (await findMeritWallet(window))?.provider,
+    getProvider: meritProvider,
     connectMethod: 'merit_requestConnection',
   });
   const ledger = hardware(createLedgerTransport({
@@ -46,7 +50,8 @@ export function createExternalSigners(chains: readonly BrowserChain[]): Authenti
     manifest: { appName: 'SponsorCoin', appUrl: window.location.origin, email: 'support@sponsorcoin.org' },
     rpc,
   }));
-  return [extension, metaMask, ledger, trezor];
+  // every account row of the two software wallets has its Connect / Disconnect button
+  return [withExtensionRows(extension, meritProvider), withMetaMaskRows(metaMask), ledger, trezor];
 }
 
 /** The signer every part of the app signs with: the vault for the vault's own accounts, otherwise the registered wallet that holds the account. */

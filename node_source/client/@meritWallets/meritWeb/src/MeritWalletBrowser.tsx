@@ -21,10 +21,11 @@ import { publicClientFor } from './chainClients';
 import BrowserProviders from './BrowserProviders';
 import { setSiteSigner } from './BuilderBridge';
 import { getNetworkConfiguration, listConfiguredNetworks } from '@sponsorcoin/spcoin-feeds/networks';
-import { describeRecents, engineTrace, loadAccountRecord, peekAccountProfile, resolveAccountProfile, subscribeProfileEpoch, triggerCacheRefresh, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
+import { describeRecents, engineTrace, loadAccountRecord, triggerCacheRefresh, useAppChainId } from '@sponsorcoin/spcoin-exchange-engine';
 import { createBrowserSponsorHosts } from './browserSponsor';
 import { createBrowserSend, type BrowserSendParams } from './browserSend';
 import { useBrowserApproval } from './useBrowserApproval';
+import { useDescribeAccount } from './useDescribeAccount';
 import { registerBrowserEngineHosts } from './registerBrowserEngineHosts';
 import { registerBrowserDebug } from './registerBrowserDebug';
 import { registerBrowserData, type BrowserDataSnapshot } from './registerBrowserData';
@@ -253,32 +254,7 @@ export default function MeritWalletBrowser({ chains, core: given, onClose, walle
   }, [chain.chainId]);
 
   // The account list and its selection: the wallet builds the list from the vault (the wallet object) and asks the host to make an account active. Without this the list falls back to SAMPLE rows and a pick saves nothing.
-  // 2026-11-30 (owner: the account list and header read "N/A | Hardhat 3" while the account's own profile says "HH_BASE_3 | Wilma Flintstone"): the list is asked for each account's public profile (name and symbol), as the web app's list is. What is held already answers at once; the rest is
-  // read once per address (the same profile reader every dropdown uses) and the list is built again when it lands, or when a refresh forgets the held profiles.
-  const [profilesVersion, setProfilesVersion] = useState(0);
-  const profilesAsked = useRef(new Set<string>());
-  const profileRetries = useRef(new Map<string, number>());
-  // 2026-12-30 (owner: after a reload the header read "N/A | Account 1"): a read profile is kept here too; the engine's caches can be emptied after the read, and an address already asked for is not asked again
-  const profilesRead = useRef(new Map<string, { name?: string; symbol?: string }>());
-  useEffect(() => subscribeProfileEpoch(() => { profilesAsked.current.clear(); profilesRead.current.clear(); setProfilesVersion((n) => n + 1); }), []);
-  const describeAccount = useCallback((address: string) => {
-    const held = peekAccountProfile(address);
-    const key = address.toLowerCase();
-    if (!profilesAsked.current.has(key)) {
-      profilesAsked.current.add(key);
-      // 2026-12-02 (owner: the header read "N/A | Hardhat 7" for an account whose profile says "HH_BASE_7 | Jane Baby Girl"): an answer with no name (the account service not ready yet, a failed read) used to be final, so the vault's name stayed for the whole session.
-      // It is forgotten after a few seconds, so the next time the list is built the profile is asked for again.
-      // (at most 3 more asks per account: an account that really has no profile must not be asked for for ever)
-      const forget = () => {
-        const tries = profileRetries.current.get(key) ?? 0;
-        if (tries >= 3) return;
-        profileRetries.current.set(key, tries + 1);
-        setTimeout(() => { profilesAsked.current.delete(key); setProfilesVersion((n) => n + 1); }, 4000);
-      };
-      void resolveAccountProfile(address).then((profile) => { if (profile?.name || profile?.symbol) { profilesRead.current.set(key, { name: profile.name, symbol: profile.symbol }); setProfilesVersion((n) => n + 1); } else forget(); }).catch(forget);
-    }
-    return held && (held.name || held.symbol) ? { name: held.name, symbol: held.symbol } : profilesRead.current.get(key);
-  }, []);
+  const { describeAccount, profilesVersion } = useDescribeAccount();
   const approverHost = useMemo(
     () => ({
       nativeWalletId: 'browserVault' as const,

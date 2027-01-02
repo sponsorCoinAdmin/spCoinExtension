@@ -61,16 +61,13 @@ async function rpc(chainId: number, method: string, params: unknown[]): Promise<
 }
 
 /** Tell the pages of one origin (or every page) about an event; a tab without our content script is not an error. */
-async function sendToTabs(origin: string | undefined, message: unknown) {
+// 2027-01-02 (owner: accounts connected in the extension did not appear in the framed wallet until it was reopened): a site can be a FRAME whose origin differs from its tab's, so the tab's address cannot decide
+// who gets an event. Every tab is sent it with the origin it is for, and each frame's content script passes it on only when that origin is its own.
+async function sendToTabs(origin: string | undefined, message: Record<string, unknown>) {
   const tabs = await chrome.tabs.query({}).catch(() => [] as chrome.tabs.Tab[]);
   for (const tab of tabs) {
-    if (tab.id === undefined || !tab.url) continue;
-    try {
-      if (origin && new URL(tab.url).origin !== origin) continue;
-    } catch {
-      continue;
-    }
-    chrome.tabs.sendMessage(tab.id, message).catch(() => undefined);
+    if (tab.id === undefined) continue;
+    chrome.tabs.sendMessage(tab.id, origin ? { ...message, origin } : message).catch(() => undefined);
   }
 }
 

@@ -43,12 +43,13 @@ window.addEventListener('message', (event: MessageEvent) => {
   void chrome.runtime.sendMessage({ type: 'merit/relay/result', id: d.id, ok: !!d.ok, result: d.result, error: d.error }).catch(() => undefined);
 });
 
-chrome.runtime.onMessage.addListener((message: { type?: string; event?: string; data?: unknown; id?: number; method?: string; params?: unknown }) => {
+chrome.runtime.onMessage.addListener((message: { type?: string; origin?: string; event?: string; data?: unknown; id?: number; method?: string; params?: unknown }) => {
   if (message?.type === 'merit/relay/call' && isRelayPage() && typeof message.id === 'number' && typeof message.method === 'string') {
     window.postMessage({ target: 'merit-wallet-relay', id: message.id, method: message.method, params: message.params }, '*');
     return false;
   }
-  if (message?.type === 'merit/provider/event' && typeof message.event === 'string') {
+  // an event for one site reaches only the frames of that site (walletProvider.ts sendToTabs)
+  if (message?.type === 'merit/provider/event' && typeof message.event === 'string' && (!message.origin || message.origin === window.location.origin)) {
     window.postMessage({ target: TO_PAGE, type: 'event', event: message.event, data: message.data }, '*');
   }
   return false;

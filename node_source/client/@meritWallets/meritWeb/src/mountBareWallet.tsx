@@ -6,13 +6,15 @@ import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startWalletTheme } from '@sponsorcoin/spcoin-common/styles';
 import { ApprovalController, BareMeritWalletHostView, MeritWalletType, authenticatorProbe, createAuthenticatorRegistry, createBalanceReader, createWallet, createWalletConnections, domPlatform, useWalletConnections, type Authenticator, type AuthenticatorId, type BalanceClient, type MeritPlatform, type Wallet, type WalletConnections } from '@sponsorcoin/merit-wallet';
-import { bootstrapPanelVisibility } from '@sponsorcoin/spcoin-exchange-engine';
+import { bootstrapPanelVisibility, disableHostApi } from '@sponsorcoin/spcoin-exchange-engine';
 import BrowserProviders from './BrowserProviders';
 import { publicClientFor } from './chainClients';
 import { createExternalSigners, routeSigning } from './externalSigners';
+import { useDescribeAccount } from './useDescribeAccount';
 import { registerBrowserData, type BrowserDataSnapshot } from './registerBrowserData';
 import { registerBrowserEngineHosts } from './registerBrowserEngineHosts';
 import { inPageHost } from './inPage';
+import { startBatches } from './startBatches';
 import type { BrowserChain } from './createBrowserWallet';
 
 export interface MountBareWalletOptions {
@@ -52,12 +54,15 @@ function BareWallet({ wallet, signerFor, links, chain, platform }: BareWalletPro
     const client = publicClientFor(chain.rpcUrl);
     return createBalanceReader(() => client as unknown as BalanceClient);
   }, [chain.rpcUrl]);
+  const { describeAccount, profilesVersion } = useDescribeAccount();
   const approverHost = useMemo(() => ({
     platform: 'web' as const,
+    describeAccount,
     setActiveAccount: async (picked: string) => setAddress(picked),
     clearActiveAccount: () => setAddress(''),
     setActiveAuthenticator: (picked: string, id: Parameters<Wallet['setActiveAuthenticator']>[1]) => wallet.setActiveAuthenticator(picked, id),
-  }), [wallet]);
+    // profilesVersion: a name that has just arrived rebuilds the list
+  }), [wallet, describeAccount, profilesVersion]);
   // no keys here, so nothing is created or imported: accounts come from the wallet or device that holds them
   const addAccountHost = useMemo(() => ({
     targets: [],
@@ -88,6 +93,9 @@ export function mountBareWallet({ element, chains, snapshot }: MountBareWalletOp
   startWalletTheme(!inPage);
   bootstrapPanelVisibility();
   registerBrowserData(snapshot as BrowserDataSnapshot);
+  // both batches are asked for before the wallet is drawn, so its rows find them on the way and wait
+  disableHostApi();
+  startBatches(chains[0].chainId);
   const signers = createExternalSigners(chains);
   const registry = createAuthenticatorRegistry();
   for (const signer of signers) registry.register(signer);
